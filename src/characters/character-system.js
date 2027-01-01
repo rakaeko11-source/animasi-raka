@@ -35,6 +35,7 @@ export class CharacterController {
     this.instance = instance;
     this.definition = definition;
     this.mixer = mixer;
+    this.proceduralUpdate = instance.proceduralUpdate || null;
     this.actions = new Map();
     this.activeAction = null;
     this.state = "idle";
@@ -78,7 +79,9 @@ export class CharacterController {
 
   update(deltaSeconds) {
     if (this.disposed) return;
-    this.mixer?.update(Math.min(Math.max(deltaSeconds, 0), 0.05));
+    const delta = Math.min(Math.max(deltaSeconds, 0), 0.05);
+    this.mixer?.update(delta);
+    this.proceduralUpdate?.({ deltaSeconds: delta, state: this.state, instance: this.instance });
   }
 
   dispose() {
@@ -111,6 +114,7 @@ export class CharacterFactory {
     const instance = {
       instanceId, characterId, root: object3D, animations,
       metadata: { ...(options.metadata || {}) },
+      proceduralUpdate: typeof options.update === "function" ? options.update : null,
       controller: null
     };
     instance.controller = new CharacterController(instance, definition, mixer);
