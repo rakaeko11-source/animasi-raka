@@ -59,3 +59,17 @@ test("reports missing facial morph targets instead of claiming an expression wor
   assert.equal(result.ok, false);
   assert.equal(result.reason, "morph-targets-not-found");
 });
+
+
+test("uses semantic bones resolved by the anatomy adapter", () => {
+  const hips = makeBone("pelvis_custom");
+  const head = makeBone("skull_custom");
+  const rig = new CharacterRigController({
+    rigValidation: { rigType: "custom", resolved: { hips, head } },
+    root: { traverse(callback) { callback(hips); callback(head); } }
+  });
+  assert.equal(rig.setBoneRotation("hips", { y: 0.25 }).ok, true);
+  assert.equal(hips.rotation.y, 0.25);
+  assert.equal(rig.setBoneRotation("head", { x: 0.2 }).ok, true);
+  assert.equal(head.rotation.x, 0.2);
+});
