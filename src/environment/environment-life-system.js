@@ -65,7 +65,7 @@ export class EnvironmentLifeSystem {
         wings.push({ pivot: wing, side });
       }
       this.scene.add(root);
-      this.birds.push({ root, wings, phase: this.random() * Math.PI * 2, speed: 0.7 + this.random() * 0.5 });
+      this.birds.push({ root, wings, phase: this.random() * Math.PI * 2, speed: 0.7 + this.random() * 0.5, baseY: root.position.y });
     }
   }
 
@@ -91,7 +91,7 @@ export class EnvironmentLifeSystem {
         wings.push({ pivot, side });
       }
       this.scene.add(root);
-      this.butterflies.push({ root, wings, phase: this.random() * Math.PI * 2, baseY: root.position.y });
+      this.butterflies.push({ root, wings, phase: this.random() * Math.PI * 2, baseX: root.position.x, baseY: root.position.y, baseZ: root.position.z });
     }
   }
 
@@ -141,15 +141,15 @@ export class EnvironmentLifeSystem {
       const phase = this.time * 9 * bird.speed + bird.phase;
       bird.root.position.x += dt * 0.55 * bird.speed;
       if (bird.root.position.x > 11) bird.root.position.x = -11;
-      bird.root.position.y += Math.sin(this.time * 1.2 + bird.phase) * dt * 0.12;
+      bird.root.position.y = bird.baseY + Math.sin(this.time * 1.2 + bird.phase) * 0.12;
       bird.root.rotation.y = Math.sin(phase) * 0.08;
       for (const wing of bird.wings) wing.pivot.rotation.x = Math.sin(phase) * 0.75 * wing.side;
     }
     for (const butterfly of this.butterflies) {
       const phase = this.time * 7 + butterfly.phase;
-      butterfly.root.position.x += Math.sin(phase * 0.35) * dt * 0.32;
+      butterfly.root.position.x = butterfly.baseX + Math.sin(phase * 0.35) * 0.7;
       butterfly.root.position.y = butterfly.baseY + Math.sin(phase) * 0.22;
-      butterfly.root.position.z += Math.cos(phase * 0.25) * dt * 0.25;
+      butterfly.root.position.z = butterfly.baseZ + Math.cos(phase * 0.25) * 0.6;
       for (const wing of butterfly.wings) wing.pivot.rotation.y = Math.sin(phase * 1.8) * 0.85 * wing.side;
     }
     for (let i = 0; i < this.grass.length; i++) {
