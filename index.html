@@ -80,7 +80,7 @@ import { applyAnimeCelShading } from "./src/render/anime-cel-shading.js";
 
 /* PENGATURAN DASAR */
 const scene = new THREE.Scene();
-const vehicleSceneSystem = new VehicleSceneSystem({ scene });
+const vehicleSceneSystem = new VehicleSceneSystem({ scene, THREE });
 // Add imported Three.js vehicle models through this runtime API; physics updates with the scene.
 window.__ANIMASI_VEHICLES__ = vehicleSceneSystem;
 scene.background = new THREE.Color(0x87ceeb);
