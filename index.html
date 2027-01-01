@@ -41,6 +41,7 @@ import * as THREE from "three";
 import { CharacterRegistry, CharacterFactory } from "./src/characters/character-system.js";
 import { UniversalAnimationSystem } from "./src/characters/animation-system.js";
 import { BehaviorRegistry, CharacterBehaviorSystem } from "./src/characters/behavior-system.js";
+import { AnimationSequence, TimelinePlayer } from "./src/animation/timeline.js";
 
 /* PENGATURAN DASAR */
 const scene = new THREE.Scene();
@@ -452,6 +453,50 @@ createClassmate(2.25, 13.1, 0xffffff, 0x253b65);
 camera.position.set(0, 3.4, -11);
 camera.lookAt(0, 1.5, 0);
 
+// Timeline contoh: gerak maju Arka dan sapaan tangan kanan dikendalikan keyframe.
+const timelineTargets = new Map([
+  ["arka", arka],
+  ["right-arm", arms[1]]
+]);
+const arkaSequence = new AnimationSequence({
+  id: "arka-school-arrival",
+  name: "Arka berjalan ke sekolah lalu menyapa",
+  duration: 26,
+  tracks: [
+    {
+      target: "arka",
+      path: "position.z",
+      keyframes: [
+        { time: 0, value: -4, easing: "easeInOut" },
+        { time: 20, value: 10.5, easing: "easeOut" },
+        { time: 26, value: 10.5 }
+      ]
+    },
+    {
+      target: "right-arm",
+      path: "rotation.z",
+      keyframes: [
+        { time: 0, value: 0 },
+        { time: 20, value: 0 },
+        { time: 21, value: -0.75 },
+        { time: 21.4, value: -0.3 },
+        { time: 21.8, value: -0.75 },
+        { time: 22.2, value: -0.3 },
+        { time: 22.6, value: -0.75 },
+        { time: 23, value: -0.3 },
+        { time: 23.4, value: -0.75 },
+        { time: 23.8, value: -0.3 },
+        { time: 24.2, value: -0.75 },
+        { time: 24.6, value: -0.3 },
+        { time: 25, value: -0.75 },
+        { time: 26, value: -0.12 }
+      ]
+    }
+  ]
+});
+const timelinePlayer = new TimelinePlayer(id => timelineTargets.get(id) || null);
+timelinePlayer.play(arkaSequence);
+
 /* ANIMASI */
 const clock = new THREE.Clock();
 const duration = 20;
@@ -463,6 +508,7 @@ function animate() {
 
   const delta = Math.min(clock.getDelta(), 0.05);
   if (!paused) elapsed += delta;
+  if (!paused) timelinePlayer.update(delta);
   const t = elapsed;
   const progress = Math.min(t / duration, 1);
   const walking = t < duration;
@@ -474,7 +520,6 @@ function animate() {
   animationSystem.update(delta);
 
   /* ARKA BERJALAN MENDEKATI GERBANG */
-  arka.position.z = -4 + progress * 14.5;
   document.getElementById("progressFill").style.width = (progress * 100).toFixed(1) + "%";
   document.getElementById("info").firstChild.textContent =
     walking ? "ARKA — MENUJU SEKOLAH" :
@@ -494,11 +539,7 @@ function animate() {
     legs.forEach(l => l.rotation.x = 0);
     arms.forEach(a => a.rotation.x = 0);
     arka.position.y = 0;
-    /* Arka mengangkat tangan untuk menyapa teman-temannya */
-    const greetingTime = t - duration;
-    arms[1].rotation.z = greetingTime < 6
-      ? -0.75 + Math.sin(greetingTime * 7) * 0.42
-      : -0.12;
+    // Rotasi sapaan dikendalikan keyframe pada arkaSequence.
   }
 
   /* KEDIPAN MATA ALAMI: KEDIP SINGKAT SECARA BERKALA */
@@ -540,14 +581,18 @@ function animate() {
 /* KONTROL UNTUK HP */
 document.getElementById("pauseBtn").addEventListener("click", () => {
   paused = !paused;
+  if (paused) timelinePlayer.pause();
+  else timelinePlayer.resume();
   document.getElementById("pauseBtn").textContent = paused ? "LANJUT" : "JEDA";
   clock.getDelta();
 });
 document.getElementById("restartBtn").addEventListener("click", () => {
   elapsed = 0;
   paused = false;
+  timelinePlayer.play(arkaSequence);
   behaviorSystem.transition("arka-main", "idle", "restart");
   arka.position.set(0, 0, -4);
+  arms[1].rotation.z = 0;
   camera.position.set(0, 3.4, -11);
   document.getElementById("pauseBtn").textContent = "JEDA";
 });
