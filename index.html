@@ -69,7 +69,9 @@ renderer.outputColorSpace = THREE.SRGBColorSpace;
 document.body.appendChild(renderer.domElement);
 
 /* CAHAYA */
-const ambientLight = new THREE.HemisphereLight(0xffffff, 0x78905b, 2);\nscene.add(ambientLight);\nconst lampHeads = [];
+const ambientLight = new THREE.HemisphereLight(0xffffff, 0x78905b, 2);
+scene.add(ambientLight);
+const lampHeads = [];
 
 const sunlight = new THREE.DirectionalLight(0xffffff, 2.2);
 sunlight.position.set(-8, 15, 8);
