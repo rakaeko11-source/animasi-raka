@@ -35,13 +35,26 @@ try {
     headless: true,
     args: ["--enable-webgl", "--ignore-gpu-blocklist", "--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"]
   });
-  for (const route of ["/index.html", "/studio-humanoid.html"]) {
+  for (const route of ["/index.html", "/studio-humanoid.html", "/studio-vehicles.html"]) {
     const page = await browser.newPage({ viewport: { width: 412, height: 915 }, deviceScaleFactor: 1 });
     const errors = [];
     page.on("pageerror", error => errors.push(error.message));
     await page.goto("http://127.0.0.1:4173" + route, { waitUntil: "domcontentloaded", timeout: 60000 });
     await page.waitForSelector("canvas", { timeout: 60000 });
-    if (route === "/studio-humanoid.html") {
+    if (route === "/studio-vehicles.html") {
+      await page.waitForFunction(() => window.__VEHICLE_DIAGNOSTICS__?.ready === true, null, { timeout: 30000 });
+      const types = ["car","motorcycle","bicycle","truck","bus","boat","airplane","helicopter"];
+      for (const type of types) {
+        await page.locator("#type").selectOption(type);
+        const actual = await page.evaluate(() => window.__VEHICLE_DIAGNOSTICS__.type);
+        if (actual !== type) throw new Error("Vehicle selection failed: " + type);
+      }
+      await page.locator("#throttle").dispatchEvent("pointerdown");
+      await page.waitForTimeout(500);
+      const speed = await page.evaluate(() => window.__VEHICLE_DIAGNOSTICS__.state.speed);
+      await page.locator("#throttle").dispatchEvent("pointerup");
+      if (!(speed > 0)) throw new Error("Vehicle throttle did not accelerate");
+    } else if (route === "/studio-humanoid.html") {
       await page.waitForFunction(() => document.querySelector("#status")?.textContent.includes("berhasil dimuat"), null, { timeout: 60000 });
       for (const mode of ["idle", "walk", "run"]) {
         await page.locator('[data-mode="' + mode + '"]').click();
