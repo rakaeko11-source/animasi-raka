@@ -70,7 +70,7 @@ export class CharacterRigController {
         const name = normalize(node.name);
         this.boneRest.set(node, node.quaternion?.clone?.() || null);
         for (const [semantic, aliases] of Object.entries(boneNames)) {
-          if (!this.bones.has(semantic) && aliases.some(alias => name === normalize(alias) || (name.length > normalize(alias).length && name.endsWith(normalize(alias)))) {
+          if (!this.bones.has(semantic) && aliases.some(alias => name === normalize(alias) || (name.length > normalize(alias).length && name.endsWith(normalize(alias))))) {
             this.bones.set(semantic, node);
           }
         }
