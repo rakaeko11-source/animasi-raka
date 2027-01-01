@@ -179,3 +179,92 @@ export function createAutoRiggedMesh(THREE, mesh, type="humanoid", options={}) {
     method:"procedural-template-distance-skinning",requiresHumanReview:true
   }};
 }
+
+
+/**
+ * Rig every mesh in a character as one coherent model.
+ * All source mesh transforms are baked into model-local geometry so that
+ * separate hair, clothing, body and accessory meshes share one skeleton.
+ * This does not infer anatomy: the selected profile remains a template and
+ * the resulting weights still require visual inspection.
+ */
+export function createAutoRiggedModel(THREE, model, type="humanoid", options={}) {
+  if(!THREE?.Bone||!THREE?.Skeleton||!THREE?.SkinnedMesh||!THREE?.Matrix4) {
+    throw new Error("Three.js skeletal and matrix classes are required.");
+  }
+  if(!model?.isObject3D) throw new Error("A Three.js character Group/Object3D is required.");
+  model.updateMatrixWorld(true);
+  const inverseRoot=model.matrixWorld.clone().invert();
+  const sources=[];
+  model.traverse(object=>{
+    if(object===model||!object.isMesh)return;
+    if(object.isSkinnedMesh) throw new Error("Model already contains a skinned mesh; remove or merge its existing rig first.");
+    if(!object.geometry?.getAttribute("position")) throw new Error("Every character mesh must contain vertex positions.");
+    const geometry=object.geometry.clone();
+    const relative=inverseRoot.clone().multiply(object.matrixWorld);
+    geometry.applyMatrix4(relative);
+    geometry.computeBoundingBox();
+    sources.push({source:object,geometry});
+  });
+  if(!sources.length) throw new Error("Character model contains no mesh objects.");
+  const bounds=new THREE.Box3();
+  for(const item of sources) bounds.union(item.geometry.boundingBox);
+  const definition=buildAutoRigDefinition(bounds,type);
+  const boneMap=new Map();
+  for(const joint of definition.joints) {
+    const bone=new THREE.Bone();
+    bone.name=joint.name;
+    boneMap.set(joint.name,bone);
+  }
+  for(const joint of definition.joints) {
+    const bone=boneMap.get(joint.name);
+    if(joint.parent) {
+      const parentJoint=definition.joints.find(item=>item.name===joint.parent);
+      boneMap.get(joint.parent).add(bone);
+      bone.position.set(
+        joint.position[0]-parentJoint.position[0],
+        joint.position[1]-parentJoint.position[1],
+        joint.position[2]-parentJoint.position[2]
+      );
+    } else {
+      bone.position.set(...joint.position);
+    }
+  }
+  const skeleton=new THREE.Skeleton([...boneMap.values()]);
+  const rootBone=boneMap.get(definition.joints.find(joint=>!joint.parent).name);
+  model.add(rootBone);
+  const riggedMeshes=[];
+  for(const {source,geometry} of sources) {
+    const position=geometry.getAttribute("position");
+    const weighted=computeAutoSkinWeights(position.array,definition,options.influenceCount||4);
+    const boneIndexByName=new Map(definition.joints.map((joint,index)=>[joint.name,index]));
+    const skinIndices=Uint16Array.from(weighted.skinIndex,segmentIndex=>boneIndexByName.get(weighted.jointNames[segmentIndex])??0);
+    geometry.setAttribute("skinIndex",new THREE.Uint16BufferAttribute(skinIndices,4));
+    geometry.setAttribute("skinWeight",new THREE.Float32BufferAttribute(weighted.skinWeight,4));
+    const skinned=new THREE.SkinnedMesh(geometry,source.material);
+    skinned.name=source.name||"CharacterMesh";
+    skinned.castShadow=source.castShadow;
+    skinned.receiveShadow=source.receiveShadow;
+    skinned.visible=source.visible;
+    skinned.renderOrder=source.renderOrder;
+    skinned.frustumCulled=source.frustumCulled;
+    skinned.layers.mask=source.layers.mask;
+    skinned.userData={...source.userData,autoRig:{type,method:"shared-template-distance-skinning",requiresReview:true}};
+    if(source.morphTargetDictionary) skinned.morphTargetDictionary={...source.morphTargetDictionary};
+    if(source.morphTargetInfluences) skinned.morphTargetInfluences=[...source.morphTargetInfluences];
+    model.add(skinned);
+    source.parent?.remove(source);
+    riggedMeshes.push(skinned);
+  }
+  model.updateMatrixWorld(true);
+  for(const mesh of riggedMeshes) mesh.bind(skeleton);
+  const vertexCount=sources.reduce((sum,item)=>sum+item.geometry.getAttribute("position").count,0);
+  return {
+    model,meshes:riggedMeshes,skeleton,definition,
+    report:{
+      anatomy:type,jointCount:skeleton.bones.length,meshCount:riggedMeshes.length,
+      vertexCount,skinWeightCount:vertexCount,sharedSkeleton:true,
+      method:"shared-template-distance-skinning",requiresHumanReview:true
+    }
+  };
+}
