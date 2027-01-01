@@ -1,0 +1,46 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { EnvironmentLifeSystem } from "../src/environment/environment-life-system.js";
+
+class Node {
+  constructor() { this.position = { x: 0, y: 0, z: 0, set(x,y,z) { this.x=x; this.y=y; this.z=z; } }; this.rotation = { x: 0, y: 0, z: 0 }; this.children = []; }
+  add(child) { this.children.push(child); }
+}
+class Geometry { constructor() {} }
+class Material { constructor(options) { Object.assign(this, options); } }
+class Mesh extends Node { constructor(geometry, material) { super(); this.geometry=geometry; this.material=material; this.scale={x:1,y:1,z:1,set(x,y,z){this.x=x;this.y=y;this.z=z;}}; } }
+class Group extends Node {}
+const THREE = {
+  Group, Mesh,
+  MeshBasicMaterial: Material,
+  SphereGeometry: Geometry,
+  BoxGeometry: Geometry,
+  CylinderGeometry: Geometry,
+  PlaneGeometry: Geometry
+};
+const scene = { children: [], add(node) { this.children.push(node); }, remove(node) { this.children = this.children.filter(item => item !== node); } };
+
+test("environment life creates ambient elements and updates them", () => {
+  const life = new EnvironmentLifeSystem({ THREE, scene, seed: 4 });
+  assert.equal(life.birds.length, 5);
+  assert.equal(life.butterflies.length, 4);
+  assert.equal(life.grass.length, 24);
+  assert.ok(life.flag);
+  const before = life.birds[0].root.position.x;
+  life.setWind(2);
+  life.update(0.05);
+  assert.ok(life.birds[0].root.position.x > before);
+  assert.equal(life.wind, 2);
+  life.dispose();
+  assert.equal(life.birds.length, 0);
+  assert.equal(life.flag, null);
+});
+
+test("environment life validates required dependencies and clamps wind", () => {
+  assert.throws(() => new EnvironmentLifeSystem({ scene }), /requires THREE and scene/);
+  const life = new EnvironmentLifeSystem({ THREE, scene: { add() {}, remove() {} } });
+  life.setWind(9);
+  assert.equal(life.wind, 3);
+  life.setWind(-2);
+  assert.equal(life.wind, 0);
+});
