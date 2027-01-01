@@ -38,11 +38,16 @@ try {
   for (const route of ["/index.html", "/studio-humanoid.html", "/studio-vehicles.html"]) {
     const page = await browser.newPage({ viewport: { width: 412, height: 915 }, deviceScaleFactor: 1 });
     const errors = [];
-    page.on("pageerror", error => errors.push(error.message));
+    page.on("pageerror", error => errors.push(error.stack || error.message));
+    page.on("console", message => { if (message.type() === "error") errors.push("console: " + message.text()); });
     await page.goto("http://127.0.0.1:4173" + route, { waitUntil: "domcontentloaded", timeout: 60000 });
     await page.waitForSelector("canvas", { timeout: 60000 });
     if (route === "/studio-vehicles.html") {
-      await page.waitForFunction(() => window.__VEHICLE_DIAGNOSTICS__?.ready === true, null, { timeout: 30000 });
+      try {
+        await page.waitForFunction(() => window.__VEHICLE_DIAGNOSTICS__?.ready === true, null, { timeout: 30000 });
+      } catch (error) {
+        throw new Error("Vehicle studio failed to initialize. " + errors.join(" | ") + " " + error.message);
+      }
       const types = ["car","motorcycle","bicycle","truck","bus","boat","airplane","helicopter"];
       for (const type of types) {
         await page.locator("#type").selectOption(type);
