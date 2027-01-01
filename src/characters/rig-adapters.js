@@ -76,7 +76,7 @@ export class RigAdapter {
     for (const [semantic, candidates] of Object.entries(this.aliases)) {
       resolved[semantic] = candidates.map(normalizeBoneName)
         .map(name => byName.get(name) || normalizedBones.find(item =>
-          item.name.endsWith(name) || name.endsWith(item.name)
+          item.name.length > name.length && item.name.endsWith(name)
         )?.bone).find(Boolean) || null;
     }
     const missing = this.required.filter(name => !resolved[name]);
@@ -103,7 +103,7 @@ export class RigAdapter {
 }
 
 export class HumanoidRigAdapter extends RigAdapter {
-  constructor() { super("humanoid", HUMANOID_ALIASES); }
+  constructor() { super("humanoid", HUMANOID_ALIASES, validateAnatomyProfile("humanoid").required); }
 }
 
 export class QuadrupedRigAdapter extends RigAdapter {
