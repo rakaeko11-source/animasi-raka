@@ -137,7 +137,7 @@ try {
         const hairBefore = [];
         for (let i = 0; i < hairRig.geometry.getAttribute("position").count; i++) {
           for (let k = 0; k < 4; k++) {
-            if (hairIndices.getComponent(i, k) === headIndexInSkeleton && hairWeights.getComponent(i, k) > 0.01) {
+            if (hairIndices.array[i * 4 + k] === headIndexInSkeleton && hairWeights.array[i * 4 + k] > 0.01) {
               headInfluencedHairVertices++;
               break;
             }
