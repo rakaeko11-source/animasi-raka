@@ -35,7 +35,8 @@ canvas { display:block; width:100%; height:100%; touch-action:pan-y; }
 {
   "imports": {
     "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
-    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/",
+    "anima3d": "https://esm.sh/anima3d@0.70.0?external=three"
   }
 }
 </script>
@@ -72,7 +73,7 @@ import { EnvironmentLifeSystem } from "./src/environment/environment-life-system
 import { PuddleSystem } from "./src/environment/puddle-system.js";
 import { Reflector } from "three/addons/objects/Reflector.js";
 import { AudioDirector } from "./src/audio/audio-director.js";
-import { ProceduralGaitController } from "./src/characters/procedural-gait.js";
+import { createHumanoid, Locomotion, FootIK, createWaveClip } from "anima3d";
 import { createProceduralSurfaceMaps, applyProceduralSurfaceDetail, configureCinematicRenderer } from "./src/render/procedural-surface-maps.js";
 
 /* PENGATURAN DASAR */
@@ -395,128 +396,61 @@ createCloud(-5, 10, -12);
 createCloud(4, 12, -20);
 createCloud(7, 9, 2);
 
-/* KARAKTER ARKA */
-const arka = new THREE.Group();
+/* KARAKTER ARKA — MODEL HUMANOID BERSKELETON, BUKAN KOTAK PRIMITIF */
+const arkaRig = createHumanoid({
+  seed: 117,
+  height: 1.72,
+  build: 0.92,
+  bodyType: "masculine",
+  outfit: { top: "shirt", bottom: "pants", sleeves: "short", collar: true, belt: false },
+  colors: { skin: 0xc9906e, hair: 0x17130f, top: 0xf1f2ed, bottom: 0x263d65, boots: 0x252a30 },
+  hair: { style: "side-part", color: 0x17130f },
+  accessories: "none",
+  face: { facialHair: "none", mouth: { smile: 0.12 } }
+});
+const arka = arkaRig.object;
 scene.add(arka);
 arka.position.set(0, 0, -4);
-
-/* BADAN */
-const body = new THREE.Group();
-body.position.y = 1.55;
-arka.add(body);
-
-box(body, 0.85, 1.05, 0.48, 0, 0, 0, white);
-
-/* KERAH DAN DASI */
-box(body, 0.24, 0.18, 0.52, 0, 0.48, 0, white);
-box(body, 0.13, 0.53, 0.05, 0, 0.08, 0.27, navy);
-box(body, 0.21, 0.15, 0.06, 0, 0.37, 0.28, navy);
-
-/* KEPALA */
-const head = new THREE.Group();
-head.position.set(0, 0.85, 0);
-body.add(head);
-
-sphere(head, 0, 0, 0, 0.43, 0.48, 0.39, skin);
-
-/* RAMBUT */
-sphere(head, 0, 0.3, -0.03, 0.45, 0.3, 0.4, black);
-sphere(head, -0.27, 0.18, 0.19, 0.17, 0.24, 0.2, black);
-sphere(head, 0.27, 0.18, 0.19, 0.17, 0.24, 0.2, black);
-
-/* WAJAH DETAIL: MATA, ALIS, PIPI, DAN MULUT */
-const eyeWhite = material(0xffffff, 0.35);
-const irisMat = material(0x4a3025, 0.4);
-const pupilMat = material(0x111318, 0.25);
-const eyeGroups = [];
-
-function createEye(x) {
-  const eye = new THREE.Group();
-  eye.position.set(x, 0.025, 0.345);
-  head.add(eye);
-  sphere(eye, 0, 0, 0, 0.078, 0.092, 0.035, eyeWhite);
-  sphere(eye, 0, -0.005, 0.029, 0.041, 0.052, 0.018, irisMat);
-  sphere(eye, 0, -0.005, 0.043, 0.022, 0.032, 0.012, pupilMat);
-  sphere(eye, -0.012, 0.018, 0.054, 0.009, 0.012, 0.006, eyeWhite);
-  eyeGroups.push(eye);
+arka.traverse(node => {
+  if (node.isMesh) {
+    node.castShadow = true;
+    node.receiveShadow = true;
+    if (node.material) {
+      node.material.roughness = Math.max(0.42, node.material.roughness ?? 0.75);
+    }
+  }
+});
+const arkaLocomotion = new Locomotion(arkaRig);
+const arkaFootIK = new FootIK(arkaRig, { ground: 0 });
+let arkaWaveAction = null;
+function playArkaWave() {
+  if (arkaWaveAction) arkaLocomotion.stopOverlay(arkaWaveAction, 0.08);
+  arkaWaveAction = arkaLocomotion.overlay(createWaveClip(arkaRig), { loop: false, fadeIn: 0.12 });
 }
-createEye(-0.15);
-createEye(0.15);
-
-const browMat = material(0x211b19);
-const leftBrow = box(head, 0.15, 0.035, 0.045, -0.15, 0.17, 0.355, browMat);
-const rightBrow = box(head, 0.15, 0.035, 0.045, 0.15, 0.17, 0.355, browMat);
-leftBrow.rotation.z = 0.08;
-rightBrow.rotation.z = -0.08;
-
-/* HIDUNG DAN SENYUM */
-sphere(head, 0, -0.075, 0.405, 0.055, 0.065, 0.055, skin);
-const smileCurve = new THREE.CatmullRomCurve3([
-  new THREE.Vector3(-0.105, -0.19, 0.355),
-  new THREE.Vector3(0, -0.225, 0.38),
-  new THREE.Vector3(0.105, -0.19, 0.355)
-]);
-const smile = new THREE.Mesh(
-  new THREE.TubeGeometry(smileCurve, 12, 0.012, 6, false),
-  material(0x8b4540)
-);
-head.add(smile);
-sphere(head, -0.34, -0.08, 0.17, 0.075, 0.055, 0.035, material(0xe89b91));
-sphere(head, 0.34, -0.08, 0.17, 0.075, 0.055, 0.035, material(0xe89b91));
-
-/* CELANA */
-const waist = box(
-  arka, 0.72, 0.35, 0.43,
-  0, 1.05, 0, pantsMat
-);
-
-/* KAKI DENGAN POROS SENDI */
-const legs = [];
-
-function createLeg(x) {
-  const pivot = new THREE.Group();
-  pivot.position.set(x, 1.0, 0);
-  arka.add(pivot);
-
-  box(pivot, 0.28, 0.85, 0.3, 0, -0.42, 0, pantsMat);
-  box(pivot, 0.3, 0.16, 0.5, 0, -0.86, 0.09, black);
-
-  legs.push(pivot);
+// Dasi sekolah dipasang pada tulang dada sehingga ikut bergerak bersama torso.
+if (arkaRig.bones?.Chest) {
+  const tieShape = new THREE.Shape();
+  tieShape.moveTo(-0.045, 0.12); tieShape.lineTo(0.045, 0.12);
+  tieShape.lineTo(0.026, -0.13); tieShape.lineTo(0, -0.19);
+  tieShape.lineTo(-0.026, -0.13); tieShape.closePath();
+  const tie = new THREE.Mesh(
+    new THREE.ShapeGeometry(tieShape),
+    new THREE.MeshStandardMaterial({ color: 0x152b50, roughness: 0.72, side: THREE.DoubleSide })
+  );
+  tie.position.set(0, 0.02, 0.105);
+  tie.castShadow = true;
+  arkaRig.bones.Chest.add(tie);
 }
 
-createLeg(-0.2);
-createLeg(0.2);
-
-/* TANGAN */
-const arms = [];
-
-function createArm(x) {
-  const pivot = new THREE.Group();
-  pivot.position.set(x, 1.9, 0);
-  body.add(pivot);
-
-  box(pivot, 0.25, 0.75, 0.27, 0, -0.35, 0, white);
-  sphere(pivot, 0, -0.78, 0, 0.13, 0.15, 0.13, skin);
-
-  arms.push(pivot);
-}
-
-createArm(-0.55);
-createArm(0.55);
-const gaitController = new ProceduralGaitController({ root: arka, legs, arms, torso: body, head });
-
-/* TAS PUNGGUNG */
-box(arka, 0.65, 0.85, 0.25, 0, 1.65, -0.32, black);
-
-// REGISTRY MULTI-KARAKTER: Arka terdaftar sebagai satu profil, bukan template universal.
+// Registry memakai instance humanoid yang sama dengan model yang terlihat di adegan utama.
 const characterRegistry = new CharacterRegistry();
 characterRegistry.register({
   id: "arka",
   displayName: "Arka",
-  assetVersion: "0.1.0",
+  assetVersion: "0.2.0",
   status: "DRAFT",
   rigType: "humanoid",
-  animatorProfile: "humanoidTeen",
+  animatorProfile: "anima-humanoid",
   capabilities: ["idle", "walk", "wave"],
   model: null
 });
@@ -524,15 +458,20 @@ const characterFactory = new CharacterFactory(characterRegistry, THREE);
 const animationSystem = new UniversalAnimationSystem(characterFactory);
 const arkaInstance = characterFactory.attachExisting("arka", arka, {
   instanceId: "arka-main",
-  metadata: { source: "procedural-demo", finalModel: false },
-  // Connect high-level behavior states to the actual articulated gait controller.
-  update: ({ deltaSeconds, state }) => gaitController.update(deltaSeconds, {
-    walking: state === "walk",
-    speed: state === "walk" ? 1 : 0.35
-  })
+  metadata: { source: "anima3d-procedural-humanoid", finalModel: false, skeletal: true },
+  update: ({ deltaSeconds, state }) => {
+    const speed = state === "walk" ? 1.0 : state === "run" ? 2.1 : 0;
+    arkaLocomotion.update(deltaSeconds, speed);
+    arkaFootIK.update();
+    if (state === "greet" && !arka.userData.waveStarted) {
+      arka.userData.waveStarted = true;
+      playArkaWave();
+    }
+    if (state !== "greet") arka.userData.waveStarted = false;
+  }
 });
 
-// Perilaku adegan dipisahkan dari gerakan tubuh prosedural karakter.
+// Perilaku tingkat tinggi tetap mengendalikan rig humanoid, bukan memutar kotak anggota badan.
 const behaviorRegistry = new BehaviorRegistry();
 behaviorRegistry.register("idle", {
   animation: "idle",
@@ -547,6 +486,7 @@ behaviorRegistry.register("walk", {
 behaviorRegistry.register("greet", {
   animation: "wave",
   transitions: ["idle", "walk"],
+  enter: () => playArkaWave(),
   update: () => {}
 });
 const behaviorSystem = new CharacterBehaviorSystem(characterFactory, animationSystem, behaviorRegistry);
@@ -718,16 +658,6 @@ function animate() {
   // Gait is updated by CharacterController through the active behavior state.
   // The wave remains an independent authored keyframe on the right arm.
 
-  /* KEDIPAN MATA ALAMI: KEDIP SINGKAT SECARA BERKALA */
-  const blinkPhase = t % 4.2;
-  const blink = (blinkPhase > 3.98 && blinkPhase < 4.12)
-    ? Math.max(0.12, Math.abs(blinkPhase - 4.05) / 0.07)
-    : 1;
-  eyeGroups.forEach(eye => { eye.scale.y = blink; });
-
-  /* GERAKAN KEPALA */
-  head.rotation.y = t < duration ? Math.sin(t * 1.3) * 0.06 : -0.18;
-
   /* KAMERA MENGIKUTI DARI BELAKANG, SEKOLAH TETAP TERLIHAT */
   if (!camera.userData.manualControl) {
     camera.position.x += (arka.position.x - camera.position.x) * 0.045;
@@ -761,7 +691,6 @@ document.getElementById("restartBtn").addEventListener("click", () => {
   timelinePlayer.play(arkaSequence);
   behaviorSystem.transition("arka-main", "idle", "restart");
   arka.position.set(0, 0, -4);
-  arms[1].rotation.z = 0;
   camera.position.set(0, 3.4, -11);
   camera.userData.manualControl = false;
   document.getElementById("pauseBtn").textContent = "JEDA";
