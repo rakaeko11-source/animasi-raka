@@ -163,14 +163,18 @@ export class VehicleRigController {
   }
   update(delta, input, environment) {
     const result = this.physics.update(delta, input, environment);
-    const s = result.state;
+    this.sync(delta);
+    return result;
+  }
+  sync(delta) {
+    const s = this.physics.state;
     this.root.position.set(s.x, s.y, s.z);
     this.root.rotation.set(s.pitch, s.yaw, s.roll, "YXZ");
     for (const wheel of this.wheels) if (wheel.rotation) wheel.rotation.x += s.speed * delta / 0.34;
     for (const wheel of this.steeringWheels) if (wheel.rotation) wheel.rotation.y = s.steering;
     if (this.propeller) this.propeller.rotation.y += s.rpm * delta * 0.018;
     if (this.rotor) this.rotor.rotation.y += delta * (s.rpm * 0.035 + 8);
-    return result;
+    return this.physics.lastTelemetry;
   }
 }
 
