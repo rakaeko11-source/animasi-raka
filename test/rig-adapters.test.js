@@ -1,0 +1,44 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { RigAdapterRegistry } from "../src/characters/rig-adapters.js";
+
+function skeleton(names) {
+  const nodes = names.map(name => ({ name, isBone: true }));
+  return { traverse(fn) { nodes.forEach(fn); } };
+}
+
+test("registry exposes multiple anatomy adapters", () => {
+  const registry = new RigAdapterRegistry();
+  for (const type of ["humanoid", "quadruped", "avian", "serpentine", "insectoid", "custom"]) {
+    assert.ok(registry.get(type), type + " adapter should exist");
+  }
+});
+
+test("avian adapter resolves winged biped anatomy", () => {
+  const registry = new RigAdapterRegistry();
+  const report = registry.inspect("avian", skeleton([
+    "root", "spine", "head", "leftWing", "rightWing", "leftLeg", "rightLeg"
+  ]));
+  assert.equal(report.valid, true);
+  assert.equal(report.anatomy.reference, "bird");
+  assert.deepEqual(report.missing, []);
+});
+
+test("serpentine and insectoid adapters report missing required bones", () => {
+  const registry = new RigAdapterRegistry();
+  const serpent = registry.inspect("serpentine", skeleton(["root", "bodyFront", "head"]));
+  const insect = registry.inspect("insectoid", skeleton(["root", "thorax", "head"]));
+  assert.equal(serpent.valid, false);
+  assert.ok(serpent.missing.includes("bodyMid"));
+  assert.equal(insect.valid, false);
+  assert.ok(insect.missing.includes("rearRightLeg"));
+});
+
+test("quadruped adapter accepts a four-limbed skeleton", () => {
+  const registry = new RigAdapterRegistry();
+  const report = registry.inspect("quadruped", skeleton([
+    "root", "spine", "head", "frontLeftUpper", "frontRightUpper", "rearLeftUpper", "rearRightUpper"
+  ]));
+  assert.equal(report.valid, true);
+  assert.equal(report.anatomy.reference, "mammal");
+});
