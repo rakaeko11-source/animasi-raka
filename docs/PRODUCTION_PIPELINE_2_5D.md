@@ -74,7 +74,7 @@ The first proof-of-pipeline is one short Arka scene. It passes only if:
 5. Add shot timeline and audio cue integration.
 6. Build and evaluate the Arka proof scene before migrating the whole project.
 
-## First playable prototype
+## Articulated 2D puppet editor\n\nA separate mobile-first editor is available at `/studio-puppet.html`. It accepts individual transparent PNG body-part images, provides per-part pivot points, parent-child transforms, manual placement and procedural idle/walk/wave motion. It is a 2D cutout puppet, not a 3D character. It does not segment a whole-character image automatically, generate missing limbs, or synthesize natural motion from a single flat image. Exported JSON stores rig metadata only; the source PNG files must be uploaded again with the same filenames before re-importing the rig.\n\n## First playable prototype
 
 A mobile-first proof-of-pipeline page is available at `/studio-2d.html`.
 
