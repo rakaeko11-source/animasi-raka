@@ -206,9 +206,9 @@ try {
         buffer: exportedBuffer
       });
       await page.waitForFunction(() => document.querySelector("#status")?.textContent.includes("Model dimuat"), null, { timeout: 30000 });
-      const roundTrip = await page.locator("#meshChoice option").count();
-      if (roundTrip !== 2) throw new Error("Exported rigged GLB did not preserve both character meshes: " + roundTrip);
-      const roundTripSkinned = await page.evaluate(() => {let count=0;window.__AUTO_RIG_ROUNDTRIP__=null;return count;});
+      await page.waitForFunction(() => window.__AUTO_RIG_DIAGNOSTICS__?.loadedSkinnedMeshCount === 2, null, { timeout: 30000 });
+      const roundTrip = await page.evaluate(() => ({meshCount:document.querySelectorAll("#meshChoice option").length,skinned:window.__AUTO_RIG_DIAGNOSTICS__.loadedSkinnedMeshCount}));
+      if (roundTrip.meshCount !== 2 || roundTrip.skinned !== 2) throw new Error("Exported rigged GLB did not preserve both skinned character meshes: " + JSON.stringify(roundTrip));
     } else if (route === "/studio-humanoid.html") {
       await page.waitForFunction(() => document.querySelector("#status")?.textContent.includes("berhasil dimuat"), null, { timeout: 60000 });
       const style = await page.evaluate(() => window.__HUMANOID_ANIME_STYLE__);
