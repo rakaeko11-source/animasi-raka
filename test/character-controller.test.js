@@ -10,3 +10,14 @@ test("declared capabilities do not pretend a missing animation exists", () => {
   assert.equal(controller.play("walk"), false);
   assert.equal(controller.state, "idle");
 });
+
+
+test("procedural callbacks only accept declared capabilities", () => {
+  const instance = { proceduralUpdate() {}, animations: [] };
+  const controller = new CharacterController(instance, { capabilities: ["walk"], actions: {} });
+  assert.equal(controller.supports("walk"), true);
+  assert.equal(controller.play("walk"), true);
+  assert.equal(controller.supports("fly"), false);
+  assert.equal(controller.play("fly"), false);
+  assert.equal(controller.state, "walk");
+});
