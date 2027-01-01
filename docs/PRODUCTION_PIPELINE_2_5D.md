@@ -173,53 +173,37 @@ The inline JavaScript syntax is checked by `npm run check`, and project unit tes
 - The asset manifest now records these source references and their approval states. The source files remain in the user's Library, not public repository paths; they must be copied into the project before the browser can load them.
 
 
-## Cloud 3D integrations — cost-minimized implementation boundary
 
-### Repository implementation status
-- `src/integrations/cloud-3d-pipeline.js` declares adapters/contracts for MapAnything, Hunyuan3D, UniRig, Poly Haven and Blender MCP.
-- The browser client can submit a bounded JSON job to a separately deployed HTTPS API, check `/health`, and poll `/api/3d/jobs/:id`.
-- Provider secrets are intentionally not accepted or stored by this browser module. Large files must use backend-issued signed upload URLs; the browser job contract is metadata-only.
-- Readiness reports providers as `not-verified`. A configured URL is not proof of a live connection.
-- This repository does not yet contain a deployed API, GPU worker, Blender runtime, MCP server, provider credentials, or storage bucket. No external job can run until those are provisioned and tested.
+## Cloud 3D integrations — free-only policy
 
-### Target cloud topology
-1. Static GitHub Pages editor remains free and does not host model weights.
-2. A small HTTPS API handles authentication, job validation, queueing, signed uploads/downloads, and spend limits.
-3. GPU workers scale to zero when idle. MapAnything and UniRig are worker jobs; Blender MCP runs alongside a temporary Blender worker. Destroy workers after export.
-4. Hunyuan3D should initially use its hosted API only for selected assets; compare that per-generation cost with self-hosting before switching.
-5. Poly Haven search/download is the no-GPU asset path. Keep asset ID, source URL, license and attribution metadata in the project.
-6. Store outputs in object storage with lifecycle cleanup. Do not keep an always-on GPU or persistent network volume in the first phase.
+### Non-negotiable cost rule
+- Do not activate, call, configure, or recommend a paid API, subscription, credit pack, pay-as-you-go endpoint, or token/credit-based generation service.
+- Do not create cloud resources that require a payment method, paid quota, trial credit, promotional credit, or later automatic billing.
+- Do not store provider billing credentials or API secrets in the browser or repository.
+- A service is eligible only when the relevant operation is genuinely free without purchased credits, a paid plan, or a payment-method-backed trial. Re-check its current terms before use.
+- If a free GPU worker is not actually available under those conditions, do not run GPU workloads in the cloud. Keep the feature disabled rather than silently switching to a paid service.
+- No spend is authorized. Current spend from this implementation remains $0.
+
+### Free-only architecture
+1. Keep the static GitHub Pages editor as the application shell.
+2. Use Poly Haven's free public catalog and CC0 assets where appropriate. Keep asset ID, source URL and license metadata.
+3. Use MapAnything, Hunyuan3D and UniRig only as open-source software/checkpoints on genuinely free compute. No hosted generation APIs, credit-based inference, or paid GPU workers.
+4. Use Blender and Blender MCP only on an already available free Blender runtime. Do not provision a billable VM or cloud GPU.
+5. A cloud API/worker may be enabled only if its ongoing operation is verified to be free, not merely advertised as a free trial. Otherwise use the browser editor for asset import and manual workflow, and leave GPU automation disabled.
 
 ### Provider role and constraints
-- MapAnything reconstructs metric geometry from photos and camera/depth information; it is not a text-to-world generator. Use the Apache checkpoint for commercial projects; the alternative public checkpoint is CC-BY-NC 4.0.
-- Hunyuan3D generates object meshes/textures from image or prompt. Generated assets still need topology, scale, UV and visual review.
-- UniRig predicts skeleton and skinning weights. It does not guarantee correct contacts or production-ready deformation for every anatomy.
-- Poly Haven provides CC0 environment assets/materials/HDRIs. Photoreal PBR assets may need toon conversion to match the anime style.
-- MCP for Blender requires a running Blender instance, enabled add-on and reachable MCP process. It is a control plane, not a cloud GPU provider by itself.
+- MapAnything reconstructs metric geometry from photos and camera/depth information; it is not a text-to-world generator. For commercial use, choose the Apache-2.0 checkpoint rather than the CC-BY-NC checkpoint.
+- Hunyuan3D generates object meshes/textures from images or prompts. Only consider self-hosted open-source use on free compute; hosted paid API use is prohibited by project policy.
+- UniRig predicts skeleton and skinning weights. It does not guarantee correct contacts or production-ready deformation for every anatomy. GPU execution is disabled unless genuinely free compute is available.
+- Poly Haven provides CC0 environment assets/materials/HDRIs and a free public API. Respect API usage guidance and retain source metadata.
+- MCP for Blender requires a running Blender process, enabled add-on and reachable MCP server. It is not itself a cloud GPU or a free hosting provider.
 
-### Backend API contract (not deployed yet)
-- `GET /health` -> `{ "status": "ok" }`
-- `POST /api/3d/jobs` -> `{ "job": { "id": "...", "status": "queued" } }`
-- `GET /api/3d/jobs/:id` -> `{ "job": { "id": "...", "status": "queued|running|succeeded|failed", "result": {} } }`
-- The API must authenticate the user, enforce per-user quotas, validate task/provider compatibility, apply request timeouts and maximum output sizes, and return signed asset URLs. The API must never forward arbitrary Blender Python from an untrusted browser request.
-
-### Minimal-cost deployment policy
-- No idle GPU. Set worker min instances to zero, concurrency to one initially, short idle timeout, hard execution timeout, per-job GPU budget, and a monthly spend cap/alerts.
-- Keep generated assets only when explicitly approved; automatically expire temporary uploads and failed job artifacts.
-- Start with Poly Haven and the hosted Hunyuan3D API. Enable MapAnything, UniRig and Blender MCP only when a real scene/model job justifies their GPU setup.
-- Do not deploy MapAnything/UniRig weights or a Blender worker until the required GPU memory, cold-start time and model licensing have been checked against a small test job.
+### Integration boundary
+- `src/integrations/cloud-3d-pipeline.js` describes the five provider contracts and can communicate with a future HTTPS backend.
+- No backend, GPU worker, Blender runtime, MCP server, provider credentials, or storage bucket is deployed.
+- Provider readiness remains `not-verified`; no external connection is active.
+- The backend contract is inert until a genuinely free hosting/compute option is verified. Never add billing, credit purchase, or paid fallback behavior.
+- Large assets should be imported manually or served from a verified free source; do not assume signed-upload storage is free.
 
 ### Verification
-Run `npm test` and `npm run check`. These tests verify the browser/backend contract only. They do not verify external provider connectivity, model inference, Blender MCP, GPU availability, or generated mesh quality.
-
-
-### Indicative public prices checked 2027-01-01 (USD; not a quote)
-- Poly Haven live API: **$0** for API access, no API key; assets are CC0. The live API asks for a project-specific User-Agent and visible "Powered by Poly Haven" credit. Actual bandwidth/storage on our side may still cost money.
-- Tencent Hunyuan 3D 3.1 hosted API: **$0.32 per direct 3D file generation task**, **$0.224 white-model task**, or **$0.096 texture task** on the published pay-as-you-go schedule. Model, region, taxes and product changes can alter the final bill.
-- Runpod Serverless Flex published starting tier: **$0.58/hour** (16 GB class), billed per second while the worker is running; a 10-minute run at that rate is about **$0.097**, and 30 minutes about **$0.29**. A 24 GB RTX 4090 class is listed at **$1.34/hour** (10 minutes about **$0.223**). These are compute-only examples, not proof either model fits the smallest tier.
-- Modal lists L4 at **$0.000206/second** (about **$0.742/hour**), plus CPU, memory, volume and possible egress. This is an alternative price reference, not a selected provider.
-- MapAnything and UniRig self-hosting cost is therefore variable GPU time + model storage + uploads/egress + CPU/RAM. No defensible per-job total exists until a representative input is benchmarked.
-- Blender MCP has no separate cloud GPU price by itself; the temporary Blender worker and storage/network are billable infrastructure.
-- Current deployed spend from this implementation: **$0**. No cloud account, endpoint, GPU worker, Hunyuan request, or persistent storage was provisioned by these commits. Future spend is not activated.
-
-Price references: Tencent Cloud pay-as-you-go, Runpod Serverless pricing, Modal pricing and Poly Haven API pricing. Re-check provider dashboards before enabling paid jobs.
+Run `npm run check` and `npm test`. These tests verify local code contracts only. They do not verify provider connectivity, free GPU availability, model inference, Blender MCP, or generated mesh quality.
