@@ -72,6 +72,7 @@ import { EnvironmentLifeSystem } from "./src/environment/environment-life-system
 import { PuddleSystem } from "./src/environment/puddle-system.js";
 import { Reflector } from "three/addons/objects/Reflector.js";
 import { AudioDirector } from "./src/audio/audio-director.js";
+import { ProceduralGaitController } from "./src/characters/procedural-gait.js";
 
 /* PENGATURAN DASAR */
 const scene = new THREE.Scene();
@@ -426,6 +427,7 @@ function createArm(x) {
 
 createArm(-0.55);
 createArm(0.55);
+const gaitController = new ProceduralGaitController({ root: arka, legs, arms, torso: body, head });
 
 /* TAS PUNGGUNG */
 box(arka, 0.65, 0.85, 0.25, 0, 1.65, -0.32, black);
@@ -629,21 +631,10 @@ function animate() {
     walking ? "ARKA — MENUJU SEKOLAH" :
     (t < duration + 6 ? "ARKA — MENYAPA TEMAN-TEMAN" : "ADEGAN SELESAI — DEPAN SEKOLAH");
 
-  if (walking) {
-    const step = Math.sin(t * 7);
-
-    legs[0].rotation.x = step * 0.65;
-    legs[1].rotation.x = -step * 0.65;
-
-    arms[0].rotation.x = -step * 0.45;
-    arms[1].rotation.x = step * 0.45;
-
-    arka.position.y = Math.abs(Math.sin(t * 7)) * 0.045;
-  } else {
-    legs.forEach(l => l.rotation.x = 0);
-    arms.forEach(a => a.rotation.x = 0);
-    arka.position.y = 0;
-    // Rotasi sapaan dikendalikan keyframe pada arkaSequence.
+  gaitController.update(delta, { walking, speed: walking ? 1 : 0.35 });
+  if (!walking) {
+    // Sapaan tangan tetap dikendalikan keyframe pada arkaSequence.
+    legs.forEach(l => { l.rotation.x *= 0.88; });
   }
 
   /* KEDIPAN MATA ALAMI: KEDIP SINGKAT SECARA BERKALA */
