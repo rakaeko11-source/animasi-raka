@@ -14,7 +14,7 @@ canvas { display:block; width:100%; height:100%; touch-action:pan-y; }
 #hud { position:fixed; top:12px; left:12px; right:12px; display:flex; justify-content:space-between; align-items:flex-start; gap:8px; z-index:2; pointer-events:none; }
 #info { max-width:70%; padding:10px 12px; border-radius:10px; background:rgba(15,27,42,.72); color:white; font-size:12px; line-height:1.45; box-shadow:0 3px 12px #0003; }
 #controls { display:flex; gap:7px; pointer-events:auto; }
-#controls button { border:0; border-radius:9px; padding:10px 12px; background:#142d59; color:white; font-weight:700; font-size:12px; }
+#controls button, #controls select { border:0; border-radius:9px; padding:10px 12px; background:#142d59; color:white; font-weight:700; font-size:12px; }
 #progress { display:block; width:100%; height:4px; margin-top:7px; border-radius:4px; background:#ffffff55; overflow:hidden; }
 #progress span { display:block; height:100%; width:0; background:#f7d56b; }
 @media (max-width:480px) { #info { font-size:11px; max-width:65%; } #controls button { padding:9px 10px; } }
@@ -33,7 +33,7 @@ canvas { display:block; width:100%; height:100%; touch-action:pan-y; }
 <body>
 <div id="hud">
   <div id="info">ARKA — PERJALANAN KE SEKOLAH<span id="progress"><span id="progressFill"></span></span></div>
-  <div id="controls"><button id="pauseBtn" type="button">JEDA</button><button id="restartBtn" type="button">ULANG</button></div>
+  <div id="controls"><select id="environmentMode" aria-label="Suasana lingkungan"><option value="sunny">CERAH</option><option value="cloudy">MENDUNG</option><option value="sunset">SENJA</option><option value="rainy">HUJAN</option></select><button id="pauseBtn" type="button">JEDA</button><button id="restartBtn" type="button">ULANG</button></div>
 </div>
 
 <script type="module">
@@ -43,6 +43,7 @@ import { UniversalAnimationSystem } from "./src/characters/animation-system.js";
 import { BehaviorRegistry, CharacterBehaviorSystem } from "./src/characters/behavior-system.js";
 import { AnimationSequence, TimelinePlayer } from "./src/animation/timeline.js";
 import { mountSceneEditor } from "./src/editor/scene-editor.js";
+import { EnvironmentSystem } from "./src/environment/environment-system.js";
 
 /* PENGATURAN DASAR */
 const scene = new THREE.Scene();
@@ -498,6 +499,10 @@ const arkaSequence = new AnimationSequence({
 const timelinePlayer = new TimelinePlayer(id => timelineTargets.get(id) || null);
 timelinePlayer.play(arkaSequence);
 const sceneEditor = mountSceneEditor({ THREE, scene, camera, characterFactory, timelinePlayer, timelineTargets });
+const environmentSystem = new EnvironmentSystem({ THREE, scene, sunlight, clouds, trees, ground });
+document.getElementById("environmentMode").addEventListener("change", event => {
+  environmentSystem.applyMode(event.target.value);
+});
 
 /* ANIMASI */
 const clock = new THREE.Clock();
