@@ -62,7 +62,7 @@ export class UniversalAnimationSystem {
       if (!ok) controller.actions.delete(semanticAction);
       return { ok, action: semanticAction, clip: resolved.clipName, source: resolved.source };
     }
-    if (instance.controller.proceduralUpdate || instance.controller.definition.capabilities.includes(semanticAction)) {
+    if (instance.controller.supports(semanticAction)) {
       return { ok: instance.controller.play(semanticAction, options), action: semanticAction, source: "procedural" };
     }
     return { ok: false, reason: "clip-or-procedural-handler-missing", action: semanticAction };
