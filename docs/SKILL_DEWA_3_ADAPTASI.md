@@ -1,76 +1,104 @@
-# Skill Dewa 3 — Standar Produksi Khusus Three.js
+# Skill Dewa 3 — Standar Produksi Multi-Karakter untuk Three.js
 
-Versi 1.0 | Target: Three.js r170, WebGLRenderer, browser Android dan desktop.
+Versi 2.0 | Target runtime: Three.js r170, WebGLRenderer, browser Android dan desktop.
 
-Dokumen ini menerjemahkan prinsip produksi Skill Dewa 3 ke implementasi Three.js. Instruksi generator video AI, skrip Python, dan fitur provider yang tidak tersedia di runtime web tidak dipakai secara langsung.
+Dokumen ini mengadaptasi Skill Dewa 3 untuk produksi animasi 3D real-time di Three.js. Sistem dirancang untuk banyak karakter dengan bentuk tubuh, usia, spesies, kostum, rig, dan gaya gerak berbeda. Arka hanyalah salah satu karakter dalam proyek, bukan template wajib bagi semua karakter.
 
-## 1. Prinsip produksi
-1. Desain karakter, lokasi, properti, dan gaya visual ditetapkan sebelum adegan final diperluas.
-2. Setiap aset memiliki identitas, versi, dan status. Jangan mengubah desain APPROVED tanpa membuat versi baru.
-3. Produksi per shot; setiap shot memiliki satu aksi utama, durasi, kamera, pose awal, pose akhir, dan kondisi kontinuitas.
-4. Pisahkan pembuatan objek, animasi, kamera, UI, dan lifecycle aplikasi.
-5. Semua animasi berbasis delta time, bukan jumlah frame.
-6. Performa HP adalah persyaratan utama: batasi draw calls, geometri, tekstur, shadow map, pixel ratio, dan transparansi.
-7. Klaim kualitas harus berdasarkan pemeriksaan runtime dan visual, bukan hanya commit atau build sukses.
+## 1. Prinsip inti multi-karakter
+1. Setiap karakter adalah entitas mandiri dengan ID unik, Character Bible, model, rig, material, animasi, suara (bila ada), dan versi aset sendiri.
+2. Jangan mengasumsikan semua karakter humanoid. Sistem harus mendukung humanoid, hewan, makhluk fantasi, robot, serta karakter dengan proporsi nonstandar.
+3. Pisahkan identitas visual karakter dari sistem geraknya. Animator generik mengendalikan kemampuan rig; profil karakter memetakan kemampuan itu ke tulang/node aktual.
+4. Satu karakter dapat memiliki beberapa kostum/ekspresi/varian, tetapi perubahan harus tercatat sebagai varian, bukan menimpa identitas utama.
+5. Jangan berbagi skeleton atau klip animasi antar karakter kecuali struktur rig dan skala geraknya memang kompatibel.
+6. Semua aset memiliki status DRAFT, REVIEW, atau APPROVED. Karakter baru tidak otomatis mengubah desain karakter yang sudah disahkan.
+7. Setiap shot boleh memuat satu atau banyak karakter. Atur blocking, fokus, interaksi, dan kontinuitas masing-masing karakter.
 
 ## 2. Arsitektur Three.js
-Struktur target bertahap (jangan rewrite besar sekaligus):
+Struktur target bertahap:
 ```text
 src/
-  core/       createApp.js, assetManager.js, performance.js
-  characters/ createArka.js, createClassmate.js, characterRig.js, characterAnimator.js
-  environment/createSchool.js, createVegetation.js, environmentAnimator.js
-  scenes/     schoolArrival.js
-  cinematics/ shotController.js
-  ui/         hud.js
+  core/          createApp.js, assetManager.js, performance.js
+  characters/
+    CharacterRegistry.js
+    CharacterFactory.js
+    CharacterController.js
+    CharacterAnimator.js
+    rigs/        humanoidRig.js, quadrupedRig.js, customRig.js
+    profiles/    <characterId>.js
+    assets/      <characterId>/model.glb, textures/
+  environment/  createLocation.js, environmentAnimator.js
+  scenes/        <sceneId>.js
+  cinematics/    shotController.js, blocking.js
+  audio/         voiceManager.js, audioController.js
+  ui/            hud.js
   main.js
 index.html
 ```
-Repositori sekarang masih menggunakan satu index.html dengan JavaScript module. Struktur di atas adalah tujuan refactor bertahap, bukan alasan memindahkan semua kode sekaligus.
+Repositori saat ini masih menggunakan satu index.html. Struktur tersebut adalah tujuan refactor bertahap; jangan memindahkan semua kode sekaligus dan jangan merusak adegan yang sudah berjalan.
 
-Scene graph: Scene sebagai root. Setiap karakter berupa Group root dengan child groups untuk pelvis, torso, head, arms, legs, hands, feet, hair, dan accessories. Pivot sendi ditempatkan tepat pada lokasi sendi; rotasi dilakukan pada pivot, bukan mengubah posisi mesh secara acak. Simpan referensi rig agar tidak mencari node setiap frame.
+### Registry karakter
+Gunakan ID stabil, bukan nama tampilan, sebagai kunci. Contoh konsep data:
+```js
+const characterDefinition = {
+  id: "arka",
+  displayName: "Arka",
+  assetVersion: "0.1.0",
+  status: "DRAFT",
+  model: "characters/arka/model.glb",
+  rigType: "humanoid",
+  animatorProfile: "humanoidTeen",
+  scale: 1,
+  capabilities: ["idle", "walk", "run", "turn", "wave"],
+  materials: {},
+  voiceId: null
+};
+```
+Ini contoh skema, bukan pernyataan bahwa file GLB atau voice sudah tersedia. CharacterRegistry mendaftarkan definisi; CharacterFactory memuat model dan memasang rig/controller; CharacterController mengelola state per instance.
 
-## 3. Model karakter
-Primitive geometry hanya untuk prototipe. Perhalus siluet torso dan anggota tubuh; buat rambut sebagai beberapa lock/massa; pisahkan material kulit, kain, rambut, sepatu, dan aksesori. Gunakan LatheGeometry, ExtrudeGeometry, ShapeGeometry, CapsuleGeometry jika tersedia pada versi yang dipakai, atau BufferGeometry untuk bentuk khusus. Hindari ribuan mesh kecil.
+### Instance dan pemisahan data
+- Dua instance dari karakter yang sama boleh memakai geometri/material/texture bersama untuk menghemat memori, tetapi transform, state, mixer, dan aksi animasinya harus independen.
+- Karakter berbeda tidak boleh tertukar karena indeks array atau nama node yang kebetulan sama. Selalu gunakan characterId dan referensi instance.
+- Sediakan dispose/release untuk asset yang tidak lagi digunakan; jangan dispose resource bersama saat satu instance dihapus.
 
-Untuk model final, utamakan GLB/GLTF yang sudah di-rig. Muat dengan GLTFLoader; putar klip skeletal menggunakan THREE.AnimationMixer dan AnimationAction. Gunakan cross-fade untuk transisi idle, walk, turn, greet/wave. Morph targets dapat digunakan untuk ekspresi/lip-sync jika aset menyediakannya. Jangan mengklaim rig, facial rig, atau lip-sync sebelum aset tersedia dan diuji.
+## 3. Sistem rig yang fleksibel
+Gunakan adapter rig, bukan satu rig yang dipaksakan ke semua bentuk.
+- Humanoid: pelvis, spine, neck, head, upper/lower arms, hands, upper/lower legs, feet.
+- Quadruped: root, spine, neck/head, shoulder/hip, upper/lower legs, paws, tail.
+- Custom: node mapping ditentukan per karakter, misalnya sayap, tentakel, roda, rahang, antena, atau ekor tambahan.
+- Non-rigged/procedural: gunakan controller khusus dengan batas kemampuan yang dinyatakan jelas.
 
-## 4. Sistem animasi
-Gunakan satu render loop. Hitung delta time dan batasi lonjakan, misalnya Math.min(clock.getDelta(), 0.05). Urutan update: state adegan, animator karakter, animator lingkungan, kamera/shot, lalu render.
+Untuk GLB/GLTF gunakan GLTFLoader. Untuk skeletal animation gunakan THREE.AnimationMixer, AnimationAction, dan cross-fade. Profil rig memetakan semantic action (idle, locomotion, turn, gesture, reaction) ke klip yang tersedia. Jika klip tidak ada, jangan memanggilnya seolah-olah tersedia; gunakan fallback yang cocok atau tandai kemampuan tidak didukung.
 
-Semua gerak translasi/rotasi berbasis delta time. Hindari konstanta per-frame seperti cloud.position.x += 0.006 karena kecepatannya bergantung pada FPS. Gerak karakter harus mencakup anticipation, perpindahan berat badan, kontak kaki, follow-through, settle, serta idle mikro. Sinus hanya untuk gerak siklik ringan; jangan jadikan pengganti semua animasi. Langkah kaki harus punya fase kontak dan ayunan, tanpa foot sliding.
+## 4. Model dan identitas karakter
+Primitive geometry hanya untuk prototipe. Model final sebaiknya memakai GLB/GLTF yang sudah dimodelkan dan di-rig. Bentuk khusus dapat memakai BufferGeometry, ExtrudeGeometry, LatheGeometry, atau geometri lain yang sesuai.
+Setiap karakter memiliki ciri yang harus dijaga: siluet, proporsi, wajah/muzzle, mata, rambut/bulu/permukaan, warna, pakaian, aksesori, tanda khas, skala relatif, serta batas deformasi. Jangan menyalin bentuk wajah, proporsi, kostum, atau palet Arka ke karakter lain kecuali memang ditentukan desain.
 
-## 5. Kamera dan shot controller
-Setiap shot mencatat ID, tujuan cerita, durasi, ukuran shot, posisi/target kamera, FOV, posisi awal karakter, aksi utama, pose akhir, dan kondisi cahaya/kontinuitas. Gunakan PerspectiveCamera sesuai kebutuhan. Haluskan gerak dengan Vector3.lerp, Quaternion.slerp, atau kurva. Shot controller mengelola timeline dan transisi; jangan menumpuk kondisi waktu di animate().
+## 5. Animator dan state karakter
+Animator generik menerima semantic state dan memanggil kemampuan rig yang sesuai. Contoh state: idle, locomotion, turn, interact, gesture, reaction, speak, rest. State machine tiap karakter dapat berbeda; karakter berkaki empat tidak memakai siklus langkah humanoid.
+Semua update berbasis delta time. Satu render loop menjalankan: update scene state, update controller setiap karakter aktif, update lingkungan, update kamera/shot, render. Batasi lonjakan delta setelah tab kembali aktif.
+Gerak yang relevan: anticipation, weight shift, contact, follow-through, settle, dan secondary motion. Terapkan sesuai anatomi karakter. Jangan membuat telinga, ekor, rambut, pakaian, sayap, atau antena bergerak jika karakter tidak memilikinya.
 
-## 6. Lingkungan dinamis
-Bangun foreground, midground, dan background. Gunakan InstancedMesh untuk objek berulang dalam jumlah besar. Level aktivitas: L1 tenang (angin, awan, vegetasi, burung sesekali); L2 aktif (ditambah manusia atau kendaraan relevan); L3 ramai (beberapa jalur aktivitas); L4 sangat dinamis (aktivitas terkoordinasi, bukan acak). Gerak objek jauh lebih kecil/lambat. Jangan membuat seluruh pohon berputar sebagai satu benda kaku.
+## 6. Interaksi antar-karakter
+Shot dengan beberapa karakter harus mendefinisikan siapa melakukan aksi, siapa bereaksi, target pandangan, jarak, orientasi tubuh, urutan giliran, dan pose akhir. Hindari semua karakter melakukan idle atau gesture yang sama dan serempak.
+Untuk dialog, simpan speakerId, audio/voice asset, subtitle, timing, dan ekspresi sebagai data shot. Lip-sync hanya boleh aktif jika audio dan facial rig/blend shapes tersedia.
 
-## 7. Cahaya dan material
-Gunakan renderer.outputColorSpace = THREE.SRGBColorSpace. Tetapkan tone mapping dan exposure secara konsisten bila digunakan. Reuse MeshStandardMaterial/MeshPhysicalMaterial. Cahaya utama, hemisphere/fill, dan rim light harus punya fungsi komposisi. Bayangan real-time mahal pada HP: batasi lampu shadow-casting, ukuran shadow map, dan penerima bayangan.
+## 7. Kamera dan shot controller
+Setiap shot mencatat ID, tujuan cerita, durasi, ukuran shot, posisi/target kamera, FOV, karakter yang hadir, blocking, aksi utama, pose akhir, serta kondisi kontinuitas. Gunakan Vector3.lerp, Quaternion.slerp, atau kurva untuk pergerakan halus. Shot controller mengatur timeline dan transisi; jangan menumpuk kondisi waktu di animate().
 
-## 8. Optimasi Android
-Sediakan quality tier Low/Medium/High. Batasi pixel ratio dengan Math.min(devicePixelRatio, cap). Low mengurangi pixel ratio dan mematikan/meminimalkan shadow; Medium memakai shadow terbatas; High hanya jika perangkat mampu. Reuse geometri, material, dan tekstur; gunakan InstancedMesh; hindari post-processing berat dan transparansi berlapis tanpa profiling. Resize harus memperbarui aspect, projection matrix, dan renderer. Tangani visibilitychange agar waktu tidak melonjak saat kembali dari background. Dispose geometry/material/texture saat scene dibuang.
+## 8. Lingkungan dinamis
+Bangun foreground, midground, dan background. Gunakan InstancedMesh untuk objek berulang. Level aktivitas: L1 tenang; L2 aktif dengan manusia atau kendaraan; L3 ramai dengan beberapa jalur aktivitas; L4 sangat dinamis namun terkoordinasi. Aktivitas latar harus mendukung cerita dan tidak mencuri fokus dari karakter utama.
 
-## 9. Kontinuitas dan status aset
-Catat waktu cerita, lokasi, screen direction, posisi karakter, kostum, properti, emosi, cuaca, arah cahaya, dan pose akhir. Shot berikutnya melanjutkan keadaan akhir shot sebelumnya kecuali ada cut/time jump yang disengaja.
-Status aset: DRAFT (dibangun), REVIEW (siap diperiksa), APPROVED (acuan disahkan). Pelihara CHARACTER_BIBLE.md, WORLD_BIBLE.md, CONTINUITY_LEDGER.md, SHOT_LIST.md, GENERATION_LOG.md bila ada aset eksternal, dan QC_REPORT.md.
+## 9. Cahaya, material, dan optimasi Android
+Gunakan renderer.outputColorSpace = THREE.SRGBColorSpace dan reuse material/geometry/texture. Sediakan quality tier Low/Medium/High. Batasi pixel ratio, shadow map, draw calls, transparansi, dan post-processing. Gunakan instancing untuk kerumunan atau objek berulang jika sesuai. Tangani resize, visibilitychange, WebGL context loss, dan disposal resource.
 
-## 10. Quality control
-Karakter: siluet, proporsi, wajah, rambut, pakaian, warna, detail khas, tampak depan/3-4/samping/belakang, deformasi sendi, konsistensi identitas.
-Animasi: timing, anticipation, contact, foot sliding, follow-through, settle, ekspresi, transisi klip, pose awal/akhir.
-Adegan: komposisi, arah layar, kontinuitas, depth layers, lighting, material, aktivitas latar, clipping, z-fighting, dan objek menembus tubuh.
-Perangkat: uji browser Android nyata untuk waktu muat, FPS, throttling panas, sentuhan, resize/orientasi, WebGL context loss, dan memori. GitHub Actions hanya membuktikan build/deploy, bukan kualitas visual atau FPS.
+## 10. Kontinuitas dan status produksi
+Catat untuk setiap karakter: ID, versi model, kostum/varian, skala, posisi, orientasi, emosi, aksi, properti, suara, serta status aset. Catat juga waktu cerita, lokasi, arah layar, cuaca, cahaya, dan pose akhir shot. Shot berikutnya mewarisi keadaan tersebut kecuali ada cut/time jump yang disengaja.
+Pelihara CHARACTER_BIBLE.md sebagai katalog dan spesifikasi tiap karakter; WORLD_BIBLE.md untuk lokasi; CONTINUITY_LEDGER.md untuk kontinuitas; SHOT_LIST.md untuk shot; QC_REPORT.md untuk pemeriksaan.
 
-## 11. Batas klaim
-Three.js adalah library rendering 3D real-time. Ia tidak otomatis menghasilkan film final, model karakter studio, rig, lip-sync, atau audio. Jangan mengklaim kualitas setara studio sebelum model, rig, animasi, lighting, rendering, dan hasil akhir lulus review visual.
+## 11. Quality control
+Periksa setiap karakter secara individual dan dalam interaksi: siluet, proporsi, detail identitas, material, tampak berbagai sudut, deformasi rig, kualitas gerak, foot/paw sliding, clipping, dan konsistensi antarshot. Periksa juga performa saat beberapa karakter tampil bersamaan di Android.
+Build/deploy bukan bukti visual benar. Pengujian akhir harus dilakukan di browser/perangkat nyata dan hasilnya dicatat.
 
-## 12. Urutan implementasi proyek Arka
-1. Pertahankan adegan sekolah yang sudah berjalan.
-2. Refactor karakter Arka ke fungsi pembuat/rig reusable tanpa merusak tampilan yang ada.
-3. Ganti primitive yang paling terlihat dengan geometri lebih halus; pindah ke GLB rigged bila aset tersedia.
-4. Pisahkan animator dari render loop dan ubah gerak menjadi delta-time based.
-5. Buat shot controller untuk adegan tiba di sekolah dan menyapa teman.
-6. Tambahkan aktivitas lingkungan bertahap dengan instancing.
-7. Tambahkan quality tiers dan pengukuran performa Android.
-8. Uji visual di HP dan catat hasil sebelum memperluas produksi.
+## 12. Batas klaim dan urutan kerja
+Three.js adalah library rendering 3D real-time; ia tidak otomatis menghasilkan model, rig, lip-sync, suara, atau file film final. Jangan klaim kemampuan yang belum tersedia.
+Urutan: buat registry dan template karakter; masukkan Arka sebagai satu entri; bangun satu karakter tambahan dengan rig/proporsi berbeda untuk menguji generalisasi; uji dua atau lebih karakter bersamaan; optimalkan Android; baru perluas produksi. Jangan menjadikan Arka sebagai template universal.
