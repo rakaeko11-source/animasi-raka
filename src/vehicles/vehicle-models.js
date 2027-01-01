@@ -92,7 +92,7 @@ export function buildVehicleModel(THREE, type) {
   } else if(type==="boat"){
     const hullShape=new THREE.Shape();hullShape.moveTo(-1.05,1.7);hullShape.lineTo(1.05,1.7);hullShape.lineTo(.72,-1.8);hullShape.quadraticCurveTo(0,-2.5,-.72,-1.8);hullShape.closePath();
     const hullGeo=new THREE.ExtrudeGeometry(hullShape,{depth:.65,bevelEnabled:true,bevelSegments:4,bevelSize:.12,bevelThickness:.12});
-    const hull=new THREE.Mesh(hullGeo,paint);hull.rotation.x=Math.PI/2;hull.position.y=.15;hull.position.x=-.325;hull.castShadow=true;root.add(hull);
+    const hull=new THREE.Mesh(hullGeo,paint);hull.rotation.x=-Math.PI/2;hull.position.y=.15;hull.castShadow=true;root.add(hull);
     box(root,[1.35,.85,1.3],glass,[0,1.0,-.25]);
     box(root,[1.5,.12,1.5],trim,[0,.58,-.25]);
     box(root,[1.9,.12,.12],chrome,[0,.48,1.4]);
@@ -103,11 +103,11 @@ export function buildVehicleModel(THREE, type) {
     add(root,new THREE.CapsuleGeometry(.38,3.25,8,24),paint,[0,.25,0],[Math.PI/2,0,0]);
     const wingShape=new THREE.Shape();wingShape.moveTo(-.55,-.45);wingShape.lineTo(4.6,-.12);wingShape.lineTo(4.35,.42);wingShape.lineTo(-.55,.62);wingShape.closePath();
     const wingGeo=new THREE.ExtrudeGeometry(wingShape,{depth:.12,bevelEnabled:true,bevelSegments:2,bevelSize:.04,bevelThickness:.04});
-    const wings=new THREE.Mesh(wingGeo,paint);wings.rotation.y=Math.PI/2;wings.position.set(-.06,.1,0);wings.castShadow=true;root.add(wings);
+    const wings=new THREE.Mesh(wingGeo,paint);wings.position.set(0,.1,0);wings.castShadow=true;root.add(wings);
     box(root,[2.6,.1,.55],paint,[0,.58,-1.65]);
     box(root,[.12,.58,.75],paint,[0,.75,-2.0]);
     sphere(root,.32,glass,[0,.5,1.05],[.85,.65,1.2]);
-    propeller=new THREE.Group();propeller.position.set(0,.25,2.0);root.add(propeller);
+    propeller=new THREE.Group();propeller.position.set(0,.25,2.0);propeller.rotation.x=Math.PI/2;root.add(propeller);
     box(propeller,[.12,1.65,.1],trim,[0,0,0]);box(propeller,[1.65,.12,.1],trim,[0,0,0]);
     for(const x of [-1.25,1.25]){cylinder(root,.12,.75,trim,[x,.05,.4]);}
   } else if(type==="helicopter"){
