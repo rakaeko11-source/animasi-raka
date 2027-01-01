@@ -77,6 +77,8 @@ try {
       }
     } else if (route === "/studio-humanoid.html") {
       await page.waitForFunction(() => document.querySelector("#status")?.textContent.includes("berhasil dimuat"), null, { timeout: 60000 });
+      const style = await page.evaluate(() => window.__HUMANOID_ANIME_STYLE__);
+      if (!style || style.styledMeshes < 1 || style.outlines < 1) throw new Error("Humanoid anime cel/outline style missing");
       for (const mode of ["idle", "walk", "run"]) {
         await page.locator('[data-mode="' + mode + '"]').click();
       }
