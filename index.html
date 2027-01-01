@@ -615,6 +615,7 @@ function animate() {
   const delta = Math.min(clock.getDelta(), 0.05);
   if (!paused && timelinePlayer.playing) elapsed += delta;
   if (!paused) timelinePlayer.update(delta);
+  sceneEditor.update(delta, paused);
   audioDirector.update(elapsed, { paused });
   if (!paused) {
     vehicleSceneSystem.update(delta);
