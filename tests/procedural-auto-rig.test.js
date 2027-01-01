@@ -70,3 +70,14 @@ test("adds missing anatomical controls for strike, flight and insectoid motion",
   const insectoid=buildAutoRigDefinition(bounds,"insectoid");
   for(const name of ["leftWing","rightWing","leftAntenna","rightAntenna"]) assert.ok(insectoid.joints.some(j=>j.name===name),name);
 });
+
+
+test("every procedural motion control resolves to a real bone in its anatomy profile",()=>{
+  for(const type of getAutoRigProfileNames()){
+    const rig=buildAutoRigDefinition(bounds,type);
+    const names=new Set(rig.joints.map(j=>j.name));
+    for(const name of getAutoRigMotionBoneNames(type)) assert.ok(names.has(name),type+" missing motion bone "+name);
+    assert.ok(getAutoRigActions(type).length>=5,type+" has too few actions");
+  }
+  assert.ok(getAutoRigActions("avian").includes("fly"));
+});
