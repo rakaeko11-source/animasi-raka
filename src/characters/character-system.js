@@ -33,6 +33,7 @@ export class CharacterController {
     this.definition = definition;
     this.mixer = mixer;
     this.proceduralUpdate = instance.proceduralUpdate || null;
+    this.speciesMotion = instance.speciesMotion || null;
     this.rigAdapter = instance.rigAdapter || null;
     this.actions = new Map();
     this.activeAction = null;
@@ -55,10 +56,16 @@ export class CharacterController {
     if (this.disposed || !this.supports(action)) return false;
     const next = this.actions.get(action);
     if (!next) {
+      if (this.speciesMotion?.supports(action)) {
+        this.speciesMotion.setAction(action);
+        this.state = action;
+        return true;
+      }
       if (!this.proceduralUpdate) return false;
       this.state = action;
       return true;
     }
+    this.speciesMotion?.reset();
     const fade = Math.max(0, options.fade ?? 0.2);
     next.reset();
     next.enabled = true;
@@ -87,6 +94,9 @@ export class CharacterController {
     const delta = Math.min(Math.max(Number(deltaSeconds) || 0, 0), 0.05);
     this.mixer?.update(delta);
     this.rigAdapter?.update?.({ deltaSeconds: delta, state: this.state, instance: this.instance });
+    if (!this.activeAction && this.speciesMotion?.supports(this.state)) {
+      this.speciesMotion.update(delta, { action: this.state });
+    }
     this.proceduralUpdate?.({ deltaSeconds: delta, state: this.state, instance: this.instance });
   }
 
@@ -145,7 +155,8 @@ export class CharacterFactory {
       rigAdapter, controller: null
     };
     instance.rigValidation = rigAdapter.bind(instance);
-    instance.rigController = new CharacterRigController(instance);\n    instance.speciesMotion = options.proceduralMotion === false ? null : new SpeciesMotionController(instance);
+    instance.rigController = new CharacterRigController(instance);
+    instance.speciesMotion = options.proceduralMotion === false ? null : new SpeciesMotionController(instance);
     if (options.requireValidRig && !instance.rigValidation.valid) {
       throw new Error("Rig validation failed for " + characterId + ": " + instance.rigValidation.missing.join(", "));
     }
