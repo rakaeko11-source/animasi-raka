@@ -40,6 +40,7 @@ canvas { display:block; width:100%; height:100%; touch-action:pan-y; }
 import * as THREE from "three";
 import { CharacterRegistry, CharacterFactory } from "./src/characters/character-system.js";
 import { UniversalAnimationSystem } from "./src/characters/animation-system.js";
+import { BehaviorRegistry, CharacterBehaviorSystem } from "./src/characters/behavior-system.js";
 
 /* PENGATURAN DASAR */
 const scene = new THREE.Scene();
@@ -399,6 +400,30 @@ const arkaInstance = characterFactory.attachExisting("arka", arka, {
   metadata: { source: "procedural-demo", finalModel: false }
 });
 
+// Perilaku adegan dipisahkan dari gerakan tubuh prosedural karakter.
+const behaviorRegistry = new BehaviorRegistry();
+behaviorRegistry.register("idle", {
+  animation: "idle",
+  transitions: ["walk", "greet"],
+  update: () => {}
+});
+behaviorRegistry.register("walk", {
+  animation: "walk",
+  transitions: ["idle", "greet"],
+  update: () => {}
+});
+behaviorRegistry.register("greet", {
+  animation: "wave",
+  transitions: ["idle", "walk"],
+  update: () => {}
+});
+const behaviorSystem = new CharacterBehaviorSystem(characterFactory, animationSystem, behaviorRegistry);
+behaviorSystem.attach("arka-main", {
+  initial: "idle",
+  traits: { energy: 0.7, sociability: 0.8, curiosity: 0.6 },
+  context: { role: "student", sceneGoal: "reach-school-and-greet-friends" }
+});
+
 /* TEMAN SEKELAS ARKA DI DEKAT GERBANG */
 const classmates = [];
 function createClassmate(x, z, shirtColor, pantsColor) {
@@ -441,10 +466,11 @@ function animate() {
   const t = elapsed;
   const progress = Math.min(t / duration, 1);
   const walking = t < duration;
-  const semanticAction = walking ? "walk" : (t < duration + 6 ? "wave" : "idle");
-  if (arkaInstance.controller.state !== semanticAction) {
-    animationSystem.play("arka-main", semanticAction, { fade: 0.18 });
+  const desiredBehavior = walking ? "walk" : (t < duration + 6 ? "greet" : "idle");
+  if (behaviorSystem.get("arka-main")?.state !== desiredBehavior) {
+    behaviorSystem.transition("arka-main", desiredBehavior, "timeline");
   }
+  behaviorSystem.update(delta);
   animationSystem.update(delta);
 
   /* ARKA BERJALAN MENDEKATI GERBANG */
@@ -520,6 +546,7 @@ document.getElementById("pauseBtn").addEventListener("click", () => {
 document.getElementById("restartBtn").addEventListener("click", () => {
   elapsed = 0;
   paused = false;
+  behaviorSystem.transition("arka-main", "idle", "restart");
   arka.position.set(0, 0, -4);
   camera.position.set(0, 3.4, -11);
   document.getElementById("pauseBtn").textContent = "JEDA";
