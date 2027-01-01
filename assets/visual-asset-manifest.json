@@ -1,6 +1,6 @@
 {
   "schema": "animasi-raka-visual-assets",
-  "version": 1,
+  "version": 2,
   "style": "anime-2.5d",
   "categories": [
     "human",
@@ -18,7 +18,120 @@
     "APPROVED",
     "ARCHIVED"
   ],
-  "assets": [],
+  "sourcePolicy": "sourceRef points to the user's ChatGPT Library. These files are not yet copied into the public repository, so sourceRef is not a browser-loadable URL.",
+  "assets": [
+    {
+      "id": "arka-main-reference",
+      "category": "human",
+      "name": "Arka canonical identity reference",
+      "status": "APPROVED",
+      "sourceRef": "Lembar Karakter Siswa OSIS.png",
+      "identityLock": true,
+      "rigProfile": "humanoid",
+      "notes": "17-year-old SMA student; straight black hair; white school uniform; dark navy tie; OSIS emblem; black backpack. Preserve approved face, proportions, palette and costume."
+    },
+    {
+      "id": "dimas-character-concept",
+      "category": "human",
+      "name": "Dimas character concept",
+      "status": "DRAFT",
+      "sourceRef": "Lembar Karakter Sahabat Arka di SMA.png",
+      "identityLock": false,
+      "rigProfile": "humanoid",
+      "notes": "17-year-old male student; wavy black hair; confident and humorous. Concept only; not canonically locked."
+    },
+    {
+      "id": "salsa-character-concept",
+      "category": "human",
+      "name": "Salsa character concept",
+      "status": "DRAFT",
+      "sourceRef": "Lembar Karakter Sahabat Arka di SMA.png",
+      "identityLock": false,
+      "rigProfile": "humanoid",
+      "notes": "17-year-old female student; long black hair; intelligent and empathetic. Concept only; not canonically locked."
+    },
+    {
+      "id": "nayla-character-concept",
+      "category": "human",
+      "name": "Nayla character concept",
+      "status": "DRAFT",
+      "sourceRef": "Lembar Karakter Sahabat Arka di SMA.png",
+      "identityLock": false,
+      "rigProfile": "humanoid",
+      "notes": "17-year-old female student; shoulder-length hair and headband; cheerful and active. Concept only; not canonically locked."
+    },
+    {
+      "id": "rizky-character-concept",
+      "category": "human",
+      "name": "Rizky character concept",
+      "status": "DRAFT",
+      "sourceRef": "Lembar Karakter Sahabat Arka di SMA.png",
+      "identityLock": false,
+      "rigProfile": "humanoid",
+      "notes": "17-year-old male student; black hair and glasses; calm and analytical. Concept only; not canonically locked."
+    },
+    {
+      "id": "school-campus-environment",
+      "category": "world",
+      "name": "SMA Negeri 1 Harapan Jaya campus",
+      "status": "REVIEW",
+      "sourceRef": "Papan Referensi Lingkungan SMA Harapan Jaya.png",
+      "identityLock": false,
+      "notes": "Gate, main building, assembly field, classroom, library, laboratory, UKS, canteen, sports courts, garden and warehouse."
+    },
+    {
+      "id": "school-village-worldboard",
+      "category": "world",
+      "name": "Arka school and village worldboard",
+      "status": "REVIEW",
+      "sourceRef": "Papan Desain Lingkungan Sekolah dan Desa Arka.png",
+      "identityLock": false,
+      "notes": "School and village environment references, houses, public facilities, streets and landscape."
+    },
+    {
+      "id": "school-facilities-board",
+      "category": "prop",
+      "name": "School facility and location collage",
+      "status": "REVIEW",
+      "sourceRef": "Kolase Fasilitas SMA Negeri 1 Harapan Jaya.png",
+      "identityLock": false,
+      "notes": "Interior/exterior reference for reusable school set pieces."
+    },
+    {
+      "id": "school-support-cast-board",
+      "category": "human",
+      "name": "School supporting cast board",
+      "status": "DRAFT",
+      "sourceRef": "Kartu Karakter Warga Sekolah.png",
+      "identityLock": false,
+      "notes": "Teachers, security, canteen keeper, gardener and students; concepts awaiting approval."
+    },
+    {
+      "id": "village-cast-board",
+      "category": "human",
+      "name": "Village resident and service cast board",
+      "status": "DRAFT",
+      "sourceRef": "Poster Referensi Warga Desa 3D.png",
+      "identityLock": false,
+      "notes": "Village officials, workers, residents, children and service providers; concepts awaiting approval."
+    },
+    {
+      "id": "mystery-old-warehouse-storyboard",
+      "category": "world",
+      "name": "Misteri Gudang Tua di Sekolah storyboard",
+      "status": "REVIEW",
+      "sourceRef": "Misteri Gudang Tua di Sekolah.png + storyboard_arka_12_panel_terpisah.zip",
+      "identityLock": false,
+      "notes": "12-panel story reference for the first 2.5D proof scene. Panels are still storyboard sources, not final separated animation assets."
+    }
+  ],
   "shots": [],
-  "notes": "Empty on purpose: no production artwork is approved or tracked in this repository yet. Add only licensed or user-approved source assets."
+  "missingCategories": [
+    "animal",
+    "creature",
+    "plant",
+    "vehicle",
+    "effect"
+  ],
+  "notes": "Reference metadata is registered, but actual source files remain in the user's Library and are not browser-loadable from GitHub Pages until copied into the repository. Do not promote concept-only characters or locations to APPROVED without review."
 }
