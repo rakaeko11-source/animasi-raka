@@ -135,6 +135,8 @@ scene.add(road);
 /* HALAMAN SEKOLAH */
 const school = new THREE.Group();
 scene.add(school);
+// Posisikan sekolah di depan Arka, yang berjalan ke arah +Z.
+school.position.z = 32;
 
 const wall = material(0xf0e7d5);
 const roof = material(0x963f32);
