@@ -114,3 +114,18 @@ This prototype validates image-layer composition, basic camera parallax, mobile 
 5. Integrate the approved puppet/pose system into the shot timeline; the character must move through the scene rather than merely slide as one image.
 6. Test on the Android target and record actual playback/performance results.
 7. Only then mark the image-slide problem resolved. A passing JavaScript test is not visual proof.
+
+
+## Playable articulated humanoid proof
+
+A separate mobile browser proof is available at `/studio-humanoid.html`.
+
+- It uses the MIT-licensed `anima3d` package (ANIMA) with the existing Three.js 0.170 renderer. The package declares a Three.js peer dependency of >=0.150.
+- The page builds a real skinned humanoid with a 19-bone skeleton and plays its generated idle/walk/run clips through an AnimationMixer. It also exposes a one-shot additive wave gesture and flat-ground FootIK.
+- It includes a simple school-uniform color treatment and a tie accessory, but the generated mesh is low-poly and generic. It is NOT Arka's approved final design and must not replace the canonical character references.
+- The package is loaded from esm.sh at runtime; the page therefore requires an internet connection. The project does not vendor or copy the library source.
+- The MIT license is retained by the upstream package. Upstream: https://github.com/pariharshyamu/anima
+- This page is an executable animation proof, not a complete film pipeline. It does not yet solve face identity, detailed cloth/hair, terrain-aware path navigation, hand IK, or active ragdoll.
+
+### Verification gate
+The inline JavaScript syntax is checked by `npm run check`, and project unit tests run with `npm test`. A successful CI run does not replace visual testing on the target Android phone; verify that the CDN module loads, the character renders, and each playback control produces visible motion.
