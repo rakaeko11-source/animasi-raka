@@ -4,16 +4,14 @@ import { applyProceduralSurfaceDetail, configureCinematicRenderer, createProcedu
 
 test("surface detail maps preserve the material's authored color map", () => {
   const repeatCalls = [];
-  const maps = {
-    roughness: { repeat: { set: (...v) => repeatCalls.push(v) } },
-    bump: { repeat: { set: (...v) => repeatCalls.push(v) } }
-  };
+  const makeMap = () => ({ repeat: { set: (...v) => repeatCalls.push(v) }, clone() { return makeMap(); } });
+  const maps = { roughness: makeMap(), bump: makeMap() };
   const colorMap = { name: "authored-color" };
   const material = { map: colorMap, roughness: 0.4 };
   applyProceduralSurfaceDetail(material, maps, { repeat: 7, bumpScale: 0.02 });
   assert.equal(material.map, colorMap);
-  assert.equal(material.roughnessMap, maps.roughness);
-  assert.equal(material.bumpMap, maps.bump);
+  assert.notEqual(material.roughnessMap, maps.roughness);
+  assert.notEqual(material.bumpMap, maps.bump);
   assert.equal(material.bumpScale, 0.02);
   assert.equal(material.roughness, 0.65);
   assert.equal(material.needsUpdate, true);
