@@ -79,6 +79,34 @@ try {
       const fixtureBytes = await page.evaluate(async () => {
         const THREE = await import("three");
         const { GLTFExporter } = await import("three/addons/exporters/GLTFExporter.js");
+        const { createAutoRiggedMesh } = await import("/src/characters/procedural-auto-rig.js");
+        const deformationGeometry = new THREE.BoxGeometry(0.6, 1.8, 0.4, 4, 12, 4);
+        const deformationSource = new THREE.Mesh(deformationGeometry, new THREE.MeshStandardMaterial());
+        const deformationRig = createAutoRiggedMesh(THREE, deformationSource, "humanoid");
+        const deformationMesh = deformationRig.mesh;
+        deformationMesh.updateMatrixWorld(true);
+        deformationRig.skeleton.update();
+        const skinIndex = deformationMesh.geometry.getAttribute("skinIndex");
+        const skinWeight = deformationMesh.geometry.getAttribute("skinWeight");
+        const headIndex = deformationRig.skeleton.bones.findIndex(bone => bone.name === "head");
+        const before = new Map();
+        const point = new THREE.Vector3();
+        for (let i = 0; i < skinIndex.count; i++) {
+          let hasHeadWeight = false;
+          for (let k = 0; k < 4; k++) {
+            if (skinIndex.getComponent(i, k) === headIndex && skinWeight.getComponent(i, k) > 0.01) hasHeadWeight = true;
+          }
+          if (hasHeadWeight) before.set(i, deformationMesh.getVertexPosition(i, new THREE.Vector3()).clone());
+        }
+        deformationRig.skeleton.bones[headIndex].rotation.z = 0.55;
+        deformationMesh.updateMatrixWorld(true);
+        deformationRig.skeleton.update();
+        let movedVertices = 0;
+        for (const [index, original] of before) {
+          const moved = deformationMesh.getVertexPosition(index, point).distanceTo(original);
+          if (moved > 1e-4) movedVertices++;
+        }
+        if (!movedVertices) throw new Error("Rig deformation test failed: rotating the head bone moved no weighted vertices.");
         const fixture = new THREE.Scene();
         const geometry = new THREE.BoxGeometry(0.6, 1.8, 0.4, 2, 6, 2);
         const mesh = new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({ color: 0x6699cc }));
