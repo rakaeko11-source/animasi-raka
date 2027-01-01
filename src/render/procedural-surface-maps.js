@@ -39,11 +39,12 @@ export function createProceduralSurfaceMaps(THREE, { size = 128, seed = 23 } = {
 }
 export function applyProceduralSurfaceDetail(material, maps, { repeat = 2, bumpScale = 0.01 } = {}) {
   if (!material || !maps?.roughness || !maps?.bump) throw new Error("Material and valid detail maps are required.");
-  material.roughnessMap = maps.roughness;
-  material.bumpMap = maps.bump;
+  // Clone textures so different surfaces can use independent UV repeat values.
+  material.roughnessMap = maps.roughness.clone ? maps.roughness.clone() : maps.roughness;
+  material.bumpMap = maps.bump.clone ? maps.bump.clone() : maps.bump;
   material.bumpScale = Math.max(0, Math.min(0.08, bumpScale));
   material.roughness = Math.max(material.roughness ?? 0.8, 0.65);
-  for (const map of [maps.roughness, maps.bump]) map.repeat.set(repeat, repeat);
+  for (const map of [material.roughnessMap, material.bumpMap]) map.repeat.set(repeat, repeat);
   material.needsUpdate = true;
   return material;
 }
