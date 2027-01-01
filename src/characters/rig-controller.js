@@ -32,6 +32,9 @@ const BONE_ALIASES = Object.freeze({
     rearLeftUpper: ["rearleftupperleg", "thighl", "uplegl"],
     rearRightUpper: ["rearrightupperleg", "thighr", "uplegr"]
   },
+  avian: { head: ["head"], neck: ["neck"], tail: ["tail", "tail1"], leftWing: ["leftwing", "wingl"], rightWing: ["rightwing", "wingr"], leftLeg: ["leftleg", "legl"], rightLeg: ["rightleg", "legr"] },
+  serpentine: { head: ["head"], neck: ["neck"], bodyFront: ["bodyfront", "spine"], bodyMid: ["bodymid", "spine2"], bodyRear: ["bodyrear", "spine3"], tail: ["tail", "tail1"] },
+  insectoid: { head: ["head"], thorax: ["thorax", "chest"], abdomen: ["abdomen"], frontLeftLeg: ["frontleftleg", "leg1l"], frontRightLeg: ["frontrightleg", "leg1r"], middleLeftLeg: ["middleleftleg", "leg2l"], middleRightLeg: ["middlerightleg", "leg2r"], rearLeftLeg: ["rearleftleg", "leg3l"], rearRightLeg: ["rearrightleg", "leg3r"] },
   custom: {}
 });
 
