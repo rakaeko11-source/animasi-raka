@@ -1,0 +1,24 @@
+{
+  "schema": "animasi-raka-visual-assets",
+  "version": 1,
+  "style": "anime-2.5d",
+  "categories": [
+    "human",
+    "animal",
+    "creature",
+    "plant",
+    "world",
+    "prop",
+    "vehicle",
+    "effect"
+  ],
+  "approvalStates": [
+    "DRAFT",
+    "REVIEW",
+    "APPROVED",
+    "ARCHIVED"
+  ],
+  "assets": [],
+  "shots": [],
+  "notes": "Empty on purpose: no production artwork is approved or tracked in this repository yet. Add only licensed or user-approved source assets."
+}
