@@ -1,27 +1,24 @@
 
+
 <!DOCTYPE html>
 <html lang="id">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Animasi 3D - Arka</title>
+<title>Arka 3D Character</title>
 <style>
-* { box-sizing: border-box; }
-body { margin: 0; overflow: hidden; font-family: Arial; }
-canvas { display: block; }
-#info {
-  position: fixed;
-  top: 12px;
-  left: 12px;
-  padding: 10px 14px;
-  color: white;
-  background: #0008;
-  border-radius: 8px;
+body{margin:0;overflow:hidden;background:#9bd7f5}
+canvas{display:block}
+#info{
+ position:fixed;top:12px;left:12px;
+ color:white;background:#172b42cc;
+ padding:10px 14px;border-radius:8px;
+ font:14px Arial
 }
 </style>
 </head>
 <body>
-<div id="info">ARKA - UJI ANIMASI 3D</div>
+<div id="info">ARKA | 3D CHARACTER TEST</div>
 
 <script type="module">
 import * as THREE from
@@ -29,228 +26,334 @@ import * as THREE from
 
 // SCENE
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x87ceeb);
-scene.fog = new THREE.Fog(0x87ceeb, 15, 45);
+scene.background = new THREE.Color(0x9bd7f5);
+scene.fog = new THREE.Fog(0x9bd7f5,20,55);
 
 // CAMERA
 const camera = new THREE.PerspectiveCamera(
-  55, innerWidth / innerHeight, 0.1, 100
+ 45,innerWidth/innerHeight,0.1,100
 );
-camera.position.set(0, 4, 8);
+camera.position.set(0,3.1,8);
+camera.lookAt(0,1.4,0);
 
 // RENDERER
 const renderer = new THREE.WebGLRenderer({
-  antialias: true
+ antialias:true
 });
-renderer.setSize(innerWidth, innerHeight);
-renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
-renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.setSize(innerWidth,innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
+renderer.shadowMap.enabled=true;
+renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.outputColorSpace=THREE.SRGBColorSpace;
 document.body.appendChild(renderer.domElement);
 
-// LIGHTING
-scene.add(new THREE.HemisphereLight(0xffffff, 0x587044, 2));
+// LIGHT
+scene.add(new THREE.HemisphereLight(0xffffff,0x64758a,2));
 
-const sun = new THREE.DirectionalLight(0xffffff, 2.5);
-sun.position.set(5, 10, 5);
-sun.castShadow = true;
+const sun=new THREE.DirectionalLight(0xffffff,2.5);
+sun.position.set(-4,9,7);
+sun.castShadow=true;
 scene.add(sun);
 
 // MATERIALS
-const grassMat = new THREE.MeshStandardMaterial({
-  color: 0x459b49
+const mat=(color,roughness=0.8)=>new THREE.MeshStandardMaterial({
+ color,roughness
 });
-const skinMat = new THREE.MeshStandardMaterial({
-  color: 0xffc28b
-});
-const shirtMat = new THREE.MeshStandardMaterial({
-  color: 0xffffff
-});
-const pantsMat = new THREE.MeshStandardMaterial({
-  color: 0x243c78
-});
-const blackMat = new THREE.MeshStandardMaterial({
-  color: 0x202020
-});
+
+const skin=mat(0xffc895);
+const hair=mat(0x17130f);
+const white=mat(0xf4f4f0);
+const navy=mat(0x142d58);
+const pants=mat(0x53647e);
+const black=mat(0x171b23);
+const shoe=mat(0x171717);
+const eyeWhite=mat(0xffffff);
+const eyeBlack=mat(0x17120e);
+const red=mat(0x9b3434);
+
+// HELPERS
+function mesh(parent,geometry,material,x,y,z){
+ const m=new THREE.Mesh(geometry,material);
+ m.position.set(x,y,z);
+ m.castShadow=true;
+ m.receiveShadow=true;
+ parent.add(m);
+ return m;
+}
+
+function ball(parent,material,x,y,z,sx,sy,sz){
+ const m=mesh(parent,new THREE.SphereGeometry(1,24,20),
+ material,x,y,z);
+ m.scale.set(sx,sy,sz);
+ return m;
+}
+
+function capsule(parent,material,radius,length,x,y,z){
+ return mesh(parent,
+  new THREE.CapsuleGeometry(radius,length,4,12),
+  material,x,y,z);
+}
+
+function box(parent,material,w,h,d,x,y,z){
+ return mesh(parent,new THREE.BoxGeometry(w,h,d),
+ material,x,y,z);
+}
 
 // FLOOR
-const floor = new THREE.Mesh(
-  new THREE.PlaneGeometry(100, 100),
-  grassMat
-);
-floor.rotation.x = -Math.PI / 2;
-floor.receiveShadow = true;
-scene.add(floor);
+const floor=mesh(scene,
+ new THREE.PlaneGeometry(200,200),
+ mat(0x73a65a),0,-0.08,0);
+floor.rotation.x=-Math.PI/2;
 
-// CREATE CHARACTER
-const arka = new THREE.Group();
+// CHARACTER ROOT
+const arka=new THREE.Group();
 scene.add(arka);
 
-function box(parent, size, material, position) {
-  const mesh = new THREE.Mesh(
-    new THREE.BoxGeometry(...size),
-    material
-  );
-  mesh.position.set(...position);
-  mesh.castShadow = true;
-  mesh.receiveShadow = true;
-  parent.add(mesh);
-  return mesh;
+// SHADOW
+const shadow=mesh(arka,
+ new THREE.CircleGeometry(0.65,32),
+ mat(0x000000),0,0.01,0);
+shadow.rotation.x=-Math.PI/2;
+shadow.scale.set(1.2,0.65,1);
+
+// BACKPACK
+const backpack=box(
+ arka,black,0.62,0.85,0.3,0,1.43,-0.39
+);
+ball(arka,black,0,1.83,-0.39,0.3,0.12,0.17);
+
+// BACKPACK STRAPS
+for(const x of [-0.29,0.29]){
+ const strap=capsule(
+ arka,black,0.055,0.55,x,1.48,0.18
+ );
+ strap.rotation.z=x<0?-0.13:0.13;
 }
 
-function sphere(parent, radius, material, position) {
-  const mesh = new THREE.Mesh(
-    new THREE.SphereGeometry(radius, 24, 20),
-    material
-  );
-  mesh.position.set(...position);
-  mesh.castShadow = true;
-  parent.add(mesh);
-  return mesh;
+// TORSO
+const torso=capsule(
+ arka,white,0.34,0.48,0,1.45,0
+);
+torso.scale.set(1.12,1.05,0.72);
+
+// SHIRT COLLAR
+for(const x of [-0.12,0.12]){
+ const collar=box(
+ arka,white,0.2,0.18,0.09,x,1.85,0.245
+ );
+ collar.rotation.z=x<0?-0.35:0.35;
 }
 
-// BODY
-box(arka, [0.85, 1.05, 0.45], shirtMat, [0, 1.55, 0]);
+// TIE KNOT
+box(arka,navy,0.15,0.17,0.055,0,1.77,0.29);
+
+// TIE BODY
+const tieShape=new THREE.Shape();
+tieShape.moveTo(-0.065,0);
+tieShape.lineTo(0.065,0);
+tieShape.lineTo(0.12,-0.43);
+tieShape.lineTo(0,-0.57);
+tieShape.lineTo(-0.12,-0.43);
+tieShape.closePath();
+
+const tieGeo=new THREE.ShapeGeometry(tieShape);
+mesh(arka,tieGeo,navy,0,1.7,0.31);
+
+// SHIRT BUTTONS
+for(let i=0;i<3;i++){
+ ball(arka,navy,0,1.48-i*0.13,0.29,0.018,0.018,0.012);
+}
+
+// POCKET
+box(arka,white,0.2,0.18,0.025,0.23,1.53,0.27);
+
+// OSIS EMBLEM
+const emblem=new THREE.Group();
+arka.add(emblem);
+emblem.position.set(-0.235,1.68,0.285);
+
+const shieldShape=new THREE.Shape();
+shieldShape.moveTo(-0.075,0.08);
+shieldShape.lineTo(0.075,0.08);
+shieldShape.lineTo(0.06,-0.07);
+shieldShape.lineTo(0,-0.12);
+shieldShape.lineTo(-0.06,-0.07);
+shieldShape.closePath();
+
+const shield=new THREE.Mesh(
+ new THREE.ShapeGeometry(shieldShape),
+ navy
+);
+emblem.add(shield);
+
+const emblemDot=mesh(
+ emblem,new THREE.CircleGeometry(0.018,12),
+ mat(0xffffff),0,0,0.01
+);
 
 // NECK
-box(arka, [0.25, 0.25, 0.25], skinMat, [0, 2.15, 0]);
+capsule(arka,skin,0.13,0.16,0,1.91,0);
 
 // HEAD
-sphere(arka, 0.4, skinMat, [0, 2.55, 0]);
+const head=new THREE.Group();
+arka.add(head);
+head.position.set(0,2.28,0);
 
-// HAIR
-const hairMat = new THREE.MeshStandardMaterial({
-  color: 0x17120f
-});
-sphere(arka, 0.41, hairMat, [0, 2.77, -0.06]);
+ball(head,skin,0,0,0,0.37,0.43,0.34);
+
+// EARS
+for(const x of [-0.37,0.37]){
+ ball(head,skin,x,-0.03,0,0.09,0.12,0.09);
+}
+
+// HAIR CAP
+ball(head,hair,0,0.27,-0.025,0.39,0.25,0.36);
+
+// HAIR SIDES
+ball(head,hair,-0.32,0.08,-0.02,0.12,0.22,0.23);
+ball(head,hair,0.32,0.08,-0.02,0.12,0.22,0.23);
+
+// HAIR FRINGE
+ball(head,hair,-0.18,0.22,0.27,0.17,0.16,0.13);
+ball(head,hair,0,0.19,0.29,0.18,0.16,0.13);
+ball(head,hair,0.18,0.22,0.27,0.16,0.16,0.13);
 
 // EYES
-sphere(arka, 0.045, blackMat, [-0.14, 2.58, 0.36]);
-sphere(arka, 0.045, blackMat, [0.14, 2.58, 0.36]);
+for(const x of [-0.14,0.14]){
+ ball(head,eyeWhite,x,-0.035,0.303,0.075,0.09,0.035);
+ ball(head,eyeBlack,x,-0.04,0.337,0.039,0.055,0.022);
+ ball(head,eyeWhite,x-0.012,-0.018,0.356,0.015,0.02,0.009);
+}
+
+// EYEBROWS
+for(const x of [-0.14,0.14]){
+ const brow=box(
+ head,hair,0.12,0.025,0.025,x,0.095,0.32
+ );
+}
+
+// NOSE
+ball(head,skin,0,-0.13,0.34,0.055,0.07,0.07);
+
+// MOUTH
+const mouth=box(
+ head,mat(0x7c3434),0.11,0.018,0.015,0,-0.235,0.324
+);
 
 // ARMS
-const arms = [];
+const arms=[];
+for(const x of [-0.43,0.43]){
+ const pivot=new THREE.Group();
+ pivot.position.set(x,1.73,0);
+ arka.add(pivot);
 
-for (const x of [-0.55, 0.55]) {
-  const arm = new THREE.Group();
-  arm.position.set(x, 1.95, 0);
-  arka.add(arm);
+ capsule(pivot,white,0.12,0.43,0,-0.27,0);
+ ball(pivot,skin,0,-0.57,0,0.12,0.13,0.12);
 
-  box(arm, [0.23, 0.75, 0.23], shirtMat, [0, -0.36, 0]);
-  sphere(arm, 0.13, skinMat, [0, -0.78, 0]);
-
-  arms.push(arm);
+ arms.push(pivot);
 }
 
 // LEGS
-const legs = [];
+const legs=[];
+for(const x of [-0.19,0.19]){
+ const pivot=new THREE.Group();
+ pivot.position.set(x,0.95,0);
+ arka.add(pivot);
 
-for (const x of [-0.23, 0.23]) {
-  const leg = new THREE.Group();
-  leg.position.set(x, 1.05, 0);
-  arka.add(leg);
+ capsule(pivot,pants,0.14,0.48,0,-0.31,0);
 
-  box(leg, [0.28, 0.8, 0.3], pantsMat, [0, -0.4, 0]);
-  box(leg, [0.3, 0.18, 0.45], blackMat, [0, -0.82, 0.08]);
+ const foot=box(
+ pivot,shoe,0.28,0.16,0.42,0,-0.62,0.08
+ );
 
-  legs.push(leg);
+ legs.push(pivot);
 }
 
-// TREES
-function createTree(x, z, scale = 1) {
-  const tree = new THREE.Group();
-  tree.position.set(x, 0, z);
-  tree.scale.setScalar(scale);
+// ENVIRONMENT
+const trees=[];
 
-  const trunk = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.15, 0.22, 2, 8),
-    new THREE.MeshStandardMaterial({color: 0x754321})
-  );
-  trunk.position.y = 1;
-  tree.add(trunk);
+function createTree(x,z,s){
+ const group=new THREE.Group();
+ group.position.set(x,0,z);
+ group.scale.setScalar(s);
 
-  const leaves = new THREE.Mesh(
-    new THREE.SphereGeometry(1.1, 12, 10),
-    new THREE.MeshStandardMaterial({color: 0x207a35})
-  );
-  leaves.position.y = 2.4;
-  tree.add(leaves);
+ mesh(group,
+  new THREE.CylinderGeometry(0.13,0.2,1.6,10),
+  mat(0x704326),0,0.8,0);
 
-  scene.add(tree);
-  return tree;
+ ball(group,mat(0x287a37),0,2,0,0.85,1,0.85);
+ scene.add(group);
+ trees.push(group);
 }
 
-const trees = [
-  createTree(-4, -4, 1.2),
-  createTree(4, -6, 1.4),
-  createTree(-5, 3, 1),
-  createTree(5, 2, 1.2)
-];
+createTree(-3,-5,1.2);
+createTree(3,-7,1.4);
+createTree(-4,2,1);
+createTree(4,3,1.1);
 
 // CLOUDS
-const clouds = [];
-
-for (let i = 0; i < 5; i++) {
-  const cloud = new THREE.Group();
-
-  for (let j = 0; j < 3; j++) {
-    const puff = new THREE.Mesh(
-      new THREE.SphereGeometry(0.5, 12, 10),
-      new THREE.MeshStandardMaterial({color: 0xffffff})
-    );
-    puff.position.set(j * 0.5, Math.random() * 0.2, 0);
-    cloud.add(puff);
-  }
-
-  cloud.position.set(-8 + i * 4, 6 + Math.random(), -10);
-  scene.add(cloud);
-  clouds.push(cloud);
+const clouds=[];
+for(let i=0;i<4;i++){
+ const c=new THREE.Group();
+ for(let j=0;j<3;j++){
+  ball(c,mat(0xffffff),j*0.45,0,0,
+   0.48,0.35,0.35);
+ }
+ c.position.set(-7+i*4,5.5,-12);
+ scene.add(c);
+ clouds.push(c);
 }
 
 // ANIMATION
-const clock = new THREE.Clock();
+const clock=new THREE.Clock();
 
-function animate() {
-  requestAnimationFrame(animate);
+function animate(){
+ requestAnimationFrame(animate);
 
-  const t = clock.getElapsedTime();
+ const t=clock.getElapsedTime();
 
-  // Walking movement
-  arka.position.z = -Math.sin(t * 1.2) * 2;
-  arka.position.x = Math.sin(t * 1.2) * 0.7;
+ // WALK CYCLE
+ arms[0].rotation.x=Math.sin(t*5)*0.65;
+ arms[1].rotation.x=-Math.sin(t*5)*0.65;
 
-  // Body movement
-  arka.position.y = Math.abs(Math.sin(t * 5)) * 0.06;
+ legs[0].rotation.x=-Math.sin(t*5)*0.75;
+ legs[1].rotation.x=Math.sin(t*5)*0.75;
 
-  // Arms
-  arms[0].rotation.x = Math.sin(t * 5) * 0.7;
-  arms[1].rotation.x = -Math.sin(t * 5) * 0.7;
+ // BODY BOUNCE
+ arka.position.y=Math.abs(Math.sin(t*5))*0.045;
 
-  // Legs
-  legs[0].rotation.x = -Math.sin(t * 5) * 0.8;
-  legs[1].rotation.x = Math.sin(t * 5) * 0.8;
+ // CHARACTER MOVEMENT
+ arka.position.z=0;
 
-  // Camera follows character
-  camera.position.x += (arka.position.x - camera.position.x) * 0.04;
-  camera.position.z += (arka.position.z + 8 - camera.position.z) * 0.04;
-  camera.lookAt(arka.position.x, 1.5, arka.position.z);
+ // HEAD MOVEMENT
+ head.rotation.y=Math.sin(t*1.2)*0.06;
+ head.rotation.x=Math.sin(t*2)*0.025;
 
-  // Moving clouds
-  clouds.forEach((cloud, i) => {
-    cloud.position.x += 0.003 + i * 0.0003;
-    if (cloud.position.x > 12) cloud.position.x = -12;
-  });
+ // CAMERA
+ camera.position.x+=(0-camera.position.x)*0.04;
+ camera.lookAt(0,1.4,0);
 
-  renderer.render(scene, camera);
+ // CLOUD MOVEMENT
+ clouds.forEach((c,i)=>{
+  c.position.x+=0.002+i*0.0003;
+  if(c.position.x>10)c.position.x=-10;
+ });
+
+ // TREE WIND
+ trees.forEach((tree,i)=>{
+  tree.rotation.z=Math.sin(t*1.5+i)*0.025;
+ });
+
+ renderer.render(scene,camera);
 }
 
 animate();
 
 // RESIZE
-window.addEventListener('resize', () => {
-  camera.aspect = innerWidth / innerHeight;
-  camera.updateProjectionMatrix();
-  renderer.setSize(innerWidth, innerHeight);
+addEventListener('resize',()=>{
+ camera.aspect=innerWidth/innerHeight;
+ camera.updateProjectionMatrix();
+ renderer.setSize(innerWidth,innerHeight);
 });
 </script>
 </body>
