@@ -9,28 +9,15 @@
 
 <style>
 * { box-sizing: border-box; }
-body {
-  margin: 0;
-  overflow: hidden;
-  background: #87ceeb;
-  font-family: Arial, sans-serif;
-}
-canvas {
-  display: block;
-  width: 100%;
-  height: 100%;
-}
-#info {
-  position: fixed;
-  top: 12px;
-  left: 12px;
-  padding: 9px 13px;
-  border-radius: 8px;
-  background: rgba(0,0,0,.55);
-  color: white;
-  font-size: 13px;
-  z-index: 2;
-}
+html, body { width:100%; height:100%; margin:0; overflow:hidden; background:#87ceeb; font-family:Arial,sans-serif; }
+canvas { display:block; width:100%; height:100%; touch-action:pan-y; }
+#hud { position:fixed; top:12px; left:12px; right:12px; display:flex; justify-content:space-between; align-items:flex-start; gap:8px; z-index:2; pointer-events:none; }
+#info { max-width:70%; padding:10px 12px; border-radius:10px; background:rgba(15,27,42,.72); color:white; font-size:12px; line-height:1.45; box-shadow:0 3px 12px #0003; }
+#controls { display:flex; gap:7px; pointer-events:auto; }
+#controls button { border:0; border-radius:9px; padding:10px 12px; background:#142d59; color:white; font-weight:700; font-size:12px; }
+#progress { display:block; width:100%; height:4px; margin-top:7px; border-radius:4px; background:#ffffff55; overflow:hidden; }
+#progress span { display:block; height:100%; width:0; background:#f7d56b; }
+@media (max-width:480px) { #info { font-size:11px; max-width:65%; } #controls button { padding:9px 10px; } }
 </style>
 
 <script type="importmap">
@@ -43,7 +30,10 @@ canvas {
 </head>
 
 <body>
-<div id="info">ARKA — BERJALAN MENUJU SEKOLAH</div>
+<div id="hud">
+  <div id="info">ARKA — PERJALANAN KE SEKOLAH<span id="progress"><span id="progressFill"></span></span></div>
+  <div id="controls"><button id="pauseBtn" type="button">JEDA</button><button id="restartBtn" type="button">ULANG</button></div>
+</div>
 
 <script type="module">
 import * as THREE from "three";
@@ -150,28 +140,56 @@ box(school, 15, 6, 1.2, 0, 3, -16, wall);
 box(school, 15.8, 0.4, 2, 0, 6.2, -16, roof);
 box(school, 15.5, 0.25, 1.5, 0, 5.9, -16, brown);
 
-/* PINTU SEKOLAH */
-box(school, 1.6, 2.8, 0.15, 0, 1.4, -15.35, brown);
-box(school, 0.08, 2.8, 0.18, -0.85, 1.4, -15.3, white);
-box(school, 0.08, 2.8, 0.18, 0.85, 1.4, -15.3, white);
+/* PINTU SEKOLAH — menghadap jalan dan kamera */
+box(school, 1.6, 2.8, 0.15, 0, 1.4, -16.65, brown);
+box(school, 0.08, 2.8, 0.18, -0.85, 1.4, -16.6, white);
+box(school, 0.08, 2.8, 0.18, 0.85, 1.4, -16.6, white);
+box(school, 0.08, 2.8, 0.18, 0, 1.4, -16.6, white);
 
 /* JENDELA */
 for (const x of [-5.5, -3.3, 3.3, 5.5]) {
-  box(school, 1.5, 1.6, 0.12, x, 3.4, -15.3, glass);
-  box(school, 0.07, 1.7, 0.15, x, 3.4, -15.2, white);
-  box(school, 1.5, 0.07, 0.15, x, 3.4, -15.2, white);
+  box(school, 1.5, 1.6, 0.12, x, 3.4, -16.65, glass);
+  box(school, 0.07, 1.7, 0.15, x, 3.4, -16.6, white);
+  box(school, 1.5, 0.07, 0.15, x, 3.4, -16.6, white);
 }
 
 /* PAPAN NAMA SEKOLAH */
-box(school, 4.5, 0.8, 0.2, 0, 5.1, -15.25, navy);
+box(school, 4.5, 0.8, 0.2, 0, 5.1, -16.65, navy);
 
 /* TANGGA */
 for (let i = 0; i < 3; i++) {
   box(
     school, 3.5 + i, 0.18, 0.55,
-    0, 0.1 + i * 0.18, -14.1 + i * 0.55,
+    0, 0.1 + i * 0.18, -17.9 + i * 0.55,
     material(0xb9b5ac)
   );
+}
+
+/* JALUR PEJALAN KAKI MENUJU GERBANG */
+const entrancePath = new THREE.Mesh(new THREE.PlaneGeometry(3.8, 11), material(0xc9c3b5));
+entrancePath.rotation.x = -Math.PI / 2;
+entrancePath.position.set(0, 0.015, 9.5);
+entrancePath.receiveShadow = true;
+scene.add(entrancePath);
+
+/* LAMPU TAMAN */
+function createLamp(x, z) {
+  const lamp = new THREE.Group();
+  lamp.position.set(x, 0, z);
+  scene.add(lamp);
+  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.08, 2.7, 8), material(0x303b45));
+  pole.position.y = 1.35; pole.castShadow = true; lamp.add(pole);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.22, 12, 10), new THREE.MeshStandardMaterial({color:0xffe5a1, emissive:0xffc45b, emissiveIntensity:0.45}));
+  head.position.y = 2.75; lamp.add(head);
+}
+createLamp(-3.4, 7); createLamp(3.4, 7); createLamp(-3.4, 13); createLamp(3.4, 13);
+
+/* PAGAR SISI HALAMAN SEKOLAH */
+for (const side of [-1, 1]) {
+  for (let z = 7; z <= 15; z += 1.6) {
+    box(scene, 0.12, 0.9, 0.12, side * 5.8, 0.45, z, material(0xe8e0d1));
+  }
+  box(scene, 0.12, 0.12, 8.2, side * 5.8, 0.78, 11, material(0x8d6b4e));
 }
 
 /* POHON */
@@ -309,23 +327,54 @@ createArm(0.55);
 /* TAS PUNGGUNG */
 box(arka, 0.65, 0.85, 0.25, 0, 1.65, -0.32, black);
 
-/* KAMERA AWAL */
-camera.position.set(0, 3.2, 3);
-camera.lookAt(0, 1.5, -4);
+/* TEMAN SEKELAS ARKA DI DEKAT GERBANG */
+const classmates = [];
+function createClassmate(x, z, shirtColor, pantsColor) {
+  const person = new THREE.Group();
+  person.position.set(x, 0, z);
+  scene.add(person);
+  const shirt = material(shirtColor);
+  const pants = material(pantsColor);
+  const hair = material(0x211b19);
+  sphere(person, 0, 1.72, 0, 0.32, 0.36, 0.3, skin);
+  sphere(person, 0, 1.94, -0.035, 0.33, 0.18, 0.31, hair);
+  box(person, 0.62, 0.72, 0.34, 0, 1.05, 0, shirt);
+  box(person, 0.56, 0.48, 0.32, 0, 0.45, 0, pants);
+  for (const side of [-1, 1]) {
+    box(person, 0.17, 0.62, 0.18, side * 0.18, 0.05, 0, pants);
+    box(person, 0.18, 0.12, 0.3, side * 0.18, -0.3, 0.06, black);
+    box(person, 0.15, 0.55, 0.17, side * 0.39, 1.08, 0, shirt);
+    sphere(person, side * 0.39, 0.78, 0, 0.1, 0.12, 0.1, skin);
+  }
+  classmates.push(person);
+}
+createClassmate(-2.25, 13.1, 0xffffff, 0x253b65);
+createClassmate(2.25, 13.1, 0xffffff, 0x253b65);
+
+/* KAMERA AWAL — berada di belakang Arka dan menghadap sekolah */
+camera.position.set(0, 3.4, -11);
+camera.lookAt(0, 1.5, 0);
 
 /* ANIMASI */
 const clock = new THREE.Clock();
-const duration = 12;
+const duration = 20;
+let elapsed = 0;
+let paused = false;
 
 function animate() {
   requestAnimationFrame(animate);
 
-  const t = clock.getElapsedTime();
+  const delta = Math.min(clock.getDelta(), 0.05);
+  if (!paused) elapsed += delta;
+  const t = elapsed;
   const progress = Math.min(t / duration, 1);
   const walking = t < duration;
 
-  /* ARKA BERJALAN MAJU */
-  arka.position.z = -4 + progress * 9;
+  /* ARKA BERJALAN MENDEKATI GERBANG */
+  arka.position.z = -4 + progress * 14.5;
+  document.getElementById("progressFill").style.width = (progress * 100).toFixed(1) + "%";
+  document.getElementById("info").firstChild.textContent =
+    walking ? "ARKA — MENUJU SEKOLAH" : "ARKA — TIBA DI SEKOLAH";
 
   if (walking) {
     const step = Math.sin(t * 7);
@@ -346,12 +395,17 @@ function animate() {
   /* GERAKAN KEPALA */
   head.rotation.y = Math.sin(t * 1.3) * 0.06;
 
-  /* KAMERA MENGIKUTI ARKA */
-  camera.position.x += (arka.position.x - camera.position.x) * 0.04;
-  camera.position.z += (arka.position.z + 7 - camera.position.z) * 0.04;
-  camera.position.y += (3.2 - camera.position.y) * 0.04;
+  /* KAMERA MENGIKUTI DARI BELAKANG, SEKOLAH TETAP TERLIHAT */
+  camera.position.x += (arka.position.x - camera.position.x) * 0.045;
+  camera.position.z += (arka.position.z - 7 - camera.position.z) * 0.045;
+  camera.position.y += (3.4 - camera.position.y) * 0.045;
+  camera.lookAt(arka.position.x, 1.55, arka.position.z + 4.5);
 
-  camera.lookAt(arka.position.x, 1.5, arka.position.z);
+  /* TEMAN-TEMAN BERGERAK RINGAN */
+  classmates.forEach((person, i) => {
+    person.rotation.y = Math.sin(t * 1.2 + i * 2) * 0.08;
+    person.position.y = Math.abs(Math.sin(t * 1.8 + i)) * 0.025;
+  });
 
   /* AWAN BERGERAK */
   clouds.forEach((cloud, i) => {
@@ -366,6 +420,20 @@ function animate() {
 
   renderer.render(scene, camera);
 }
+
+/* KONTROL UNTUK HP */
+document.getElementById("pauseBtn").addEventListener("click", () => {
+  paused = !paused;
+  document.getElementById("pauseBtn").textContent = paused ? "LANJUT" : "JEDA";
+  clock.getDelta();
+});
+document.getElementById("restartBtn").addEventListener("click", () => {
+  elapsed = 0;
+  paused = false;
+  arka.position.set(0, 0, -4);
+  camera.position.set(0, 3.4, -11);
+  document.getElementById("pauseBtn").textContent = "JEDA";
+});
 
 /* UKURAN LAYAR */
 window.addEventListener("resize", () => {
