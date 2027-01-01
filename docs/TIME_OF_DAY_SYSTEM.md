@@ -13,4 +13,4 @@ Weather remains separately selectable. Rain and cloud presets can reduce sunligh
 
 ## Limitations
 
-This is a stylized lighting cycle for a mobile browser demo. It does not yet calculate physically accurate sun angles, soft moving shadows, stars, moon phases, wet-surface reflections, lightning, puddles or sound. Weather and time-of-day are separate controls and their visual combinations are intentionally simplified.
+This is a stylized lighting cycle for a mobile browser demo. It does not yet calculate physically accurate sun angles, soft moving shadows, stars, moon phases, animated water ripples, refraction, lightning or sound. Puddle reflections and shadow maps are documented separately in `REFLECTIONS_AND_SHADOWS.md`. Weather and time-of-day are separate controls and their visual combinations are intentionally simplified.
