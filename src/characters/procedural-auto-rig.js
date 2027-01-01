@@ -98,7 +98,9 @@ export function createAutoRiggedMesh(THREE, mesh, type="humanoid", options={}) {
   const position=geometry.getAttribute("position");
   if(!position) throw new Error("Mesh geometry has no position attribute.");
   const weighted=computeAutoSkinWeights(position.array,definition,options.influenceCount||4);
-  geometry.setAttribute("skinIndex",new THREE.Uint16BufferAttribute(weighted.skinIndex,4));
+  const boneIndexByName=new Map(definition.joints.map((joint,index)=>[joint.name,index]));
+  const skinIndices=Uint16Array.from(weighted.skinIndex,(segmentIndex)=>boneIndexByName.get(weighted.jointNames[segmentIndex]) ?? 0);
+  geometry.setAttribute("skinIndex",new THREE.Uint16BufferAttribute(skinIndices,4));
   geometry.setAttribute("skinWeight",new THREE.Float32BufferAttribute(weighted.skinWeight,4));
   const bones=new Map();
   for(const joint of definition.joints) bones.set(joint.name,new THREE.Bone());
