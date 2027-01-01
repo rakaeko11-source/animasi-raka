@@ -153,3 +153,10 @@ The inline JavaScript syntax is checked by `npm run check`, and project unit tes
 4. Upgrade character puppets with species-specific joint graphs, IK/contact constraints, face/eye/mouth layers, and pose libraries.
 5. Create reusable plant, world, prop, creature and vehicle asset families with animator-friendly pivots and environment reactions.
 6. Validate a short representative anime scene visually on Android before claiming production readiness.
+
+
+## Universal cutout puppet expansion — 2027-01-01
+- Puppet Studio now provides six pivot-graph profiles: humanoid, quadruped, avian, serpentine, insectoid, and plant/flora.
+- Each profile has its own part-role list and simple motion presets. Rig exports retain the selected species profile.
+- This supports manually separated transparent PNG parts; it does not segment a full character image, generate missing anatomy, or create deformation/IK automatically.
+- A final shot validator now rejects missing, unapproved, or category-mismatched canonical assets.
