@@ -162,3 +162,12 @@ The inline JavaScript syntax is checked by `npm run check`, and project unit tes
 - A final shot validator now rejects missing, unapproved, or category-mismatched canonical assets.
 
 - Humanoid Studio now also receives the same cel-shading and silhouette-outline treatment as the main scene and vehicle studio.
+
+
+## Canonical source material recovered from the project Library — 2027-01-01
+
+- Arka's approved identity reference is `Lembar Karakter Siswa OSIS.png`: 17-year-old student, straight black hair, white uniform, navy tie, OSIS emblem and black backpack. This is the locked visual identity; do not redesign it silently.
+- Dimas, Salsa, Nayla and Rizky are represented in `Lembar Karakter Sahabat Arka di SMA.png`, but the project reference register marks the friends as concepts, not approved final designs.
+- School campus, village and facility reference boards are available for environment continuity. Supporting school/village character boards remain concept references.
+- `Misteri Gudang Tua di Sekolah` has a 12-panel storyboard and separated panel archive. It can serve as the first representative 2.5D proof scene, but the panels are not articulated character assets or final background plates.
+- The asset manifest now records these source references and their approval states. The source files remain in the user's Library, not public repository paths; they must be copied into the project before the browser can load them.
