@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { VehiclePhysics, VehicleRigController, VEHICLE_PRESETS } from "../src/vehicles/vehicle-physics.js";
+import { VehiclePhysics, VehicleRigController, VehicleFleetSystem, VEHICLE_PRESETS } from "../src/vehicles/vehicle-physics.js";
 
 test("all vehicle families have distinct physical presets", () => {
   for (const type of ["car","motorcycle","bicycle","truck","bus","boat","airplane","helicopter"]) {
@@ -72,4 +72,23 @@ test("telemetry is safe before the first fixed physics tick and after reset", ()
   assert.equal(first.telemetry.grip, vehicle.config.grip);
   vehicle.reset();
   assert.equal(vehicle.update(0.001).telemetry.rpm, 850);
+});
+
+
+test("vehicle fleet resolves overlapping bodies and reports collision", () => {
+  const fleet = new VehicleFleetSystem();
+  const a = new VehiclePhysics({ type: "car" });
+  const b = new VehiclePhysics({ type: "truck" });
+  a.reset({ x: 0, z: 0 });
+  b.reset({ x: 1, z: 0 });
+  a.state.vx = 3;
+  b.state.vx = -1;
+  let reported = 0;
+  fleet.add("car-1", a, { radius: 1, onCollision: () => reported++ });
+  fleet.add("truck-1", b, { radius: 1, onCollision: () => reported++ });
+  const result = fleet.update(1 / 120);
+  assert.ok(result.collisions.length > 0);
+  assert.ok(Math.abs(b.state.x - a.state.x) >= 1.99);
+  assert.equal(reported, 2);
+  assert.ok(a.state.damage > 0 && b.state.damage > 0);
 });
