@@ -79,7 +79,7 @@ try {
       const fixtureBytes = await page.evaluate(async () => {
         const THREE = await import("three");
         const { GLTFExporter } = await import("three/addons/exporters/GLTFExporter.js");
-        const { createAutoRiggedMesh } = await import("/src/characters/procedural-auto-rig.js");
+        const { createAutoRiggedMesh, createAutoRiggedModel } = await import("/src/characters/procedural-auto-rig.js");
         const deformationGeometry = new THREE.BoxGeometry(0.6, 1.8, 0.4, 4, 12, 4);
         const deformationSource = new THREE.Mesh(deformationGeometry, new THREE.MeshStandardMaterial());
         const deformationRig = createAutoRiggedMesh(THREE, deformationSource, "humanoid");
@@ -107,11 +107,27 @@ try {
           if (moved > 1e-4) movedVertices++;
         }
         if (!movedVertices) throw new Error("Rig deformation test failed: rotating the head bone moved no weighted vertices.");
+        const characterGroup = new THREE.Group();
+        const bodyMesh = new THREE.Mesh(new THREE.BoxGeometry(0.6, 1.8, 0.4, 4, 12, 4), new THREE.MeshStandardMaterial());
+        bodyMesh.name = "character-body";
+        const hairMesh = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.24, 0.46, 3, 2, 3), new THREE.MeshStandardMaterial());
+        hairMesh.name = "character-hair";
+        hairMesh.position.y = 0.82;
+        characterGroup.add(bodyMesh, hairMesh);
+        const wholeCharacterRig = createAutoRiggedModel(THREE, characterGroup, "humanoid");
+        if (wholeCharacterRig.report.meshCount !== 2) throw new Error("Whole-character rig did not bind every mesh.");
+        if (!wholeCharacterRig.meshes.every(mesh => mesh.skeleton === wholeCharacterRig.skeleton)) throw new Error("Character meshes do not share one skeleton.");
+        if (wholeCharacterRig.meshes.some(mesh => !mesh.isSkinnedMesh || !mesh.geometry.getAttribute("skinWeight"))) throw new Error("A character mesh is missing skinning attributes.");
+        if (wholeCharacterRig.report.jointCount < 40) throw new Error("Whole-character rig is missing articulated humanoid joints.");
+
         const fixture = new THREE.Scene();
         const geometry = new THREE.BoxGeometry(0.6, 1.8, 0.4, 2, 6, 2);
         const mesh = new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({ color: 0x6699cc }));
         mesh.name = "fixture-character";
-        fixture.add(mesh);
+        const hair = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.22, 0.44, 2, 2, 2), new THREE.MeshStandardMaterial({ color: 0x222222 }));
+        hair.name = "fixture-hair";
+        hair.position.y = 0.78;
+        fixture.add(mesh, hair);
         const binary = await new Promise((resolve, reject) => {
           new GLTFExporter().parse(fixture, resolve, reject, { binary: true });
         });
@@ -172,7 +188,9 @@ try {
         }));
         if (!rigState.report.includes("Anatomi: " + anatomy)) throw new Error("Wrong anatomy rig generated: " + anatomy);
         if (!rigState.selected?.includes("fixture-character")) throw new Error("Rigged mesh was not retained as the selected mesh: " + anatomy);
-        if (rigState.meshCount !== 1) throw new Error("Unexpected mesh count after rigging: " + rigState.meshCount);
+        if (rigState.meshCount !== 2) throw new Error("Whole-character rig did not retain both body and hair meshes: " + rigState.meshCount);
+        const shared = await page.evaluate(() => ({count:window.__AUTO_RIG_DIAGNOSTICS__.riggedMeshCount,shared:window.__AUTO_RIG_DIAGNOSTICS__.allMeshesShareSkeleton}));
+        if (shared.count !== 2 || !shared.shared) throw new Error("Character meshes are not bound to one shared skeleton: " + JSON.stringify(shared));
       }
       const [rigDownload] = await Promise.all([
         page.waitForEvent("download", { timeout: 30000 }),
@@ -189,7 +207,8 @@ try {
       });
       await page.waitForFunction(() => document.querySelector("#status")?.textContent.includes("Model dimuat"), null, { timeout: 30000 });
       const roundTrip = await page.locator("#meshChoice option").count();
-      if (roundTrip < 1) throw new Error("Exported rigged GLB could not be re-imported");
+      if (roundTrip !== 2) throw new Error("Exported rigged GLB did not preserve both character meshes: " + roundTrip);
+      const roundTripSkinned = await page.evaluate(() => {let count=0;window.__AUTO_RIG_ROUNDTRIP__=null;return count;});
     } else if (route === "/studio-humanoid.html") {
       await page.waitForFunction(() => document.querySelector("#status")?.textContent.includes("berhasil dimuat"), null, { timeout: 60000 });
       const style = await page.evaluate(() => window.__HUMANOID_ANIME_STYLE__);
