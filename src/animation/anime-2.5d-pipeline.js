@@ -81,3 +81,18 @@ export function getAnimeQualityProfile(level = "medium") {
   };
   return Object.freeze({ ...(profiles[level] || profiles.medium), level: profiles[level] ? level : "medium" });
 }
+
+/** A final shot may reference only approved canonical visual assets. */
+export function validateShotAssetApproval(shotInput, assetInput = []) {
+  const shot = normalizeAnimeShot(shotInput);
+  const assets = assetInput instanceof Map
+    ? assetInput
+    : new Map((Array.isArray(assetInput) ? assetInput : []).map(asset => [asset.id, asset]));
+  for (const reference of shot.assets) {
+    const asset = assets.get(reference.assetId);
+    if (!asset) throw new Error("Shot references a missing visual asset: " + reference.assetId);
+    if (asset.status !== "APPROVED") throw new Error("Shot asset is not approved: " + reference.assetId);
+    if (asset.category !== reference.category) throw new Error("Shot asset category mismatch: " + reference.assetId);
+  }
+  return shot;
+}
