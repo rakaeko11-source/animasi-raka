@@ -8,12 +8,26 @@
  */
 const PROFILES = Object.freeze({
   humanoid: [
-    ["hips",null,0,0.48,0],["spine","hips",0,0.58,0],["chest","spine",0,0.72,0],
-    ["neck","chest",0,0.84,0],["head","neck",0,0.94,0],
-    ["leftUpperArm","chest",-0.24,0.72,0],["leftLowerArm","leftUpperArm",-0.43,0.52,0],["leftHand","leftLowerArm",-0.48,0.40,0],
-    ["rightUpperArm","chest",0.24,0.72,0],["rightLowerArm","rightUpperArm",0.43,0.52,0],["rightHand","rightLowerArm",0.48,0.40,0],
-    ["leftUpperLeg","hips",-0.12,0.34,0],["leftLowerLeg","leftUpperLeg",-0.12,0.12,0],["leftFoot","leftLowerLeg",-0.12,0.02,0.10],
-    ["rightUpperLeg","hips",0.12,0.34,0],["rightLowerLeg","rightUpperLeg",0.12,0.12,0],["rightFoot","rightLowerLeg",0.12,0.02,0.10]
+    ["hips",null,0,0.48,0],["spine","hips",0,0.59,0],["chest","spine",0,0.73,0],
+    ["neck","chest",0,0.86,0],["head","neck",0,0.95,0],
+    ["leftClavicle","chest",-0.13,0.77,0],["leftUpperArm","leftClavicle",-0.25,0.74,0],
+    ["leftLowerArm","leftUpperArm",-0.40,0.51,0],["leftHand","leftLowerArm",-0.46,0.30,0],
+    ["rightClavicle","chest",0.13,0.77,0],["rightUpperArm","rightClavicle",0.25,0.74,0],
+    ["rightLowerArm","rightUpperArm",0.40,0.51,0],["rightHand","rightLowerArm",0.46,0.30,0],
+    ["leftThumbProximal","leftHand",-0.49,0.27,0.035],["leftThumbDistal","leftThumbProximal",-0.52,0.24,0.055],
+    ["leftIndexProximal","leftHand",-0.485,0.23,0],["leftIndexDistal","leftIndexProximal",-0.49,0.17,0],
+    ["leftMiddleProximal","leftHand",-0.46,0.22,0],["leftMiddleDistal","leftMiddleProximal",-0.46,0.15,0],
+    ["leftRingProximal","leftHand",-0.435,0.23,0],["leftRingDistal","leftRingProximal",-0.43,0.17,0],
+    ["leftLittleProximal","leftHand",-0.41,0.25,0],["leftLittleDistal","leftLittleProximal",-0.40,0.20,0],
+    ["rightThumbProximal","rightHand",0.49,0.27,0.035],["rightThumbDistal","rightThumbProximal",0.52,0.24,0.055],
+    ["rightIndexProximal","rightHand",0.485,0.23,0],["rightIndexDistal","rightIndexProximal",0.49,0.17,0],
+    ["rightMiddleProximal","rightHand",0.46,0.22,0],["rightMiddleDistal","rightMiddleProximal",0.46,0.15,0],
+    ["rightRingProximal","rightHand",0.435,0.23,0],["rightRingDistal","rightRingProximal",0.43,0.17,0],
+    ["rightLittleProximal","rightHand",0.41,0.25,0],["rightLittleDistal","rightLittleProximal",0.40,0.20,0],
+    ["leftUpperLeg","hips",-0.12,0.34,0],["leftLowerLeg","leftUpperLeg",-0.12,0.12,0],
+    ["leftFoot","leftLowerLeg",-0.12,0.025,0.09],["leftToes","leftFoot",-0.12,0.015,0.19],
+    ["rightUpperLeg","hips",0.12,0.34,0],["rightLowerLeg","rightUpperLeg",0.12,0.12,0],
+    ["rightFoot","rightLowerLeg",0.12,0.025,0.09],["rightToes","rightFoot",0.12,0.015,0.19]
   ],
   quadruped: [
     ["root",null,0,0.48,0],["spine","root",0,0.58,0],["neck","spine",0,0.72,0],["head","neck",0,0.82,0],
