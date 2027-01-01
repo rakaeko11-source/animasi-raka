@@ -12,7 +12,7 @@ export const CLOUD_3D_PROVIDERS = Object.freeze({
     role: "environment-reconstruction",
     input: ["multi-view-images", "camera-intrinsics", "camera-poses", "depth"],
     output: ["reconstruction", "camera-data", "depth-data"],
-    execution: "gpu-worker",
+    execution: "free-compute-only",
     licenseNote: "Choose the Apache-2.0 checkpoint for commercial use; the other public checkpoint is CC-BY-NC 4.0."
   }),
   hunyuan3d: Object.freeze({
@@ -20,8 +20,8 @@ export const CLOUD_3D_PROVIDERS = Object.freeze({
     role: "image-or-text-to-3d",
     input: ["image", "text-prompt"],
     output: ["glb", "mesh", "textures"],
-    execution: "hosted-api-or-gpu-worker",
-    licenseNote: "Hosted API usage may be billed per generation; check the selected Tencent product and region."
+    execution: "free-self-hosted-compute-only",
+    licenseNote: "Use only open-source self-hosted execution on genuinely free compute; paid hosted APIs and credit-based generation are prohibited."
   }),
   unirig: Object.freeze({
     id: "unirig",
@@ -44,7 +44,7 @@ export const CLOUD_3D_PROVIDERS = Object.freeze({
     role: "3d-scene-processing",
     input: ["blender-python-operation", "asset-file"],
     output: ["glb", "fbx", "blend", "validation-report"],
-    execution: "blender-worker-with-mcp",
+    execution: "existing-free-blender-runtime-only",
     licenseNote: "Requires a running Blender process, enabled add-on and reachable MCP server."
   })
 });
