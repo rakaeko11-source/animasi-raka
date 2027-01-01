@@ -6,11 +6,14 @@ Dokumen ini menjelaskan batas minimum yang sudah tersedia dan cara menyusun shot
 
 - `CharacterRegistry`: identitas dan definisi karakter.
 - `CharacterFactory`: membuat instance dari builder atau file GLB/GLTF. Instance skinned mesh memakai `SkeletonUtils.clone` agar skeleton tiap karakter terpisah.
-- `RigAdapterRegistry`: memeriksa tulang humanoid, quadruped, atau custom. Adapter memeriksa rig yang ada; tidak membuat tulang.
+- `RigAdapterRegistry`: memeriksa tulang humanoid, quadruped, avian, serpentine, insectoid, atau custom. Profil humanoid memakai anatomi manusia sebagai referensi; adapter memeriksa rig yang ada dan tidak membuat tulang.
 - `UniversalAnimationSystem`: mencari clip animasi yang memang ada di asset dan memetakan nama semantik seperti `walk`, `run`, atau `wave`.
 - `CharacterBehaviorSystem`: mengatur maksud/perilaku dan transisi. Handler tetap harus menggerakkan karakter.
 - `KeyframeTrack`, `AnimationSequence`, `TimelinePlayer`: mengatur properti numerik Object3D berdasarkan waktu, easing, play, pause, resume, seek, dan loop.
 - `AssetManager`: memuat GLB/GLTF dan tekstur, menghindari download ganda, serta membuat clone model skinned.
+- `AudioDirector`: mengelola dialog, SFX, ambience, musik, cue timeline, volume, dan jeda/lanjut audio.
+- `EnvironmentSystem` dan `EnvironmentLifeSystem`: cuaca, waktu, angin, hujan, burung, kupu-kupu, rumput, dan bendera.
+- Pipeline GitHub Actions menjalankan smoke test browser Chromium untuk halaman utama dan studio humanoid pada viewport mobile.
 
 ## Menambahkan karakter GLB
 
@@ -96,7 +99,7 @@ Untuk kamera, panggil `camera.lookAt(target)` setelah update bila kamera harus m
 - Atur gerak karakter, properti kamera, dan properti objek melalui track terpisah.
 - Gunakan `CharacterBehaviorSystem` untuk logika tingkat tinggi; gunakan keyframe atau clip rig untuk gerak yang terlihat.
 - Buat pergantian shot dengan menghentikan player sebelumnya dan memainkan sequence berikutnya.
-- Tambahkan suara, dialog, lip-sync, dan render/export video sebagai subsistem tersendiri. Belum ada editor timeline visual, audio mixer, lip-sync, renderer offline, atau ekspor MP4 otomatis di project ini.
+- Audio Director sudah tersedia untuk mengatur track dialog, SFX, ambience, dan musik. Lip-sync otomatis belum tersedia. Rendering video dilakukan terpisah melalui workflow HyperFrames/FFmpeg; editor saat ini belum mengubah semua upload lokal menjadi proyek render lengkap secara otomatis.
 
 ## Validasi
 
@@ -107,7 +110,7 @@ npm run check
 npm test
 ```
 
-GitHub Actions menjalankan pemeriksaan sintaks JavaScript dan unit test timeline. Tes ini tidak menggantikan pengujian visual di browser Android.
+GitHub Actions menjalankan pemeriksaan sintaks, unit test, dan smoke test Chromium pada viewport mobile untuk halaman utama serta studio humanoid. Tes ini tidak menggantikan pengujian pada perangkat Android fisik.
 
 ## Batas yang belum boleh diklaim
 
