@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {
   getAutoRigProfileNames, buildAutoRigDefinition, computeAutoSkinWeights
 } from "../src/characters/procedural-auto-rig.js";
-import { getAutoRigActions, getAutoRigMotionBoneNames } from "../src/animation/auto-rig-motion.js";
+import { AutoRigMotionController, getAutoRigActions, getAutoRigMotionBoneNames } from "../src/animation/auto-rig-motion.js";
 import { analyzeMeshTopology } from "../src/characters/procedural-auto-rig.js";
 
 const bounds={min:{x:-1,y:0,z:-0.5},max:{x:1,y:2,z:0.5}};
@@ -103,4 +103,24 @@ test("reports topology unavailable rather than inventing components for non-inde
   const result=analyzeMeshTopology({attributes:{position:{count:9}}});
   assert.equal(result.available,false);
   assert.equal(result.componentCount,null);
+});
+
+test("humanoid breathing, jumping and waving produce coordinated 3D pose changes",()=>{
+  const makeBone=(name,x=0,y=0,z=0)=>({name,rotation:{x:0,y:0,z:0},position:{x,y,z,length(){return Math.hypot(this.x,this.y,this.z)},set(x,y,z){this.x=x;this.y=y;this.z=z}}});
+  const names=["hips","spine","chest","head","leftUpperLeg","rightUpperLeg","leftLowerLeg","rightLowerLeg","leftFoot","rightFoot","leftUpperArm","rightUpperArm","leftLowerArm","rightLowerArm","leftHand","rightHand"];
+  const bones=names.map(n=>makeBone(n,0,n==="leftUpperLeg"||n==="rightUpperLeg"?-0.28:n==="leftLowerLeg"||n==="rightLowerLeg"?-0.3:0,0));
+  const controller=new AutoRigMotionController({bones},"humanoid");
+  controller.setAction("idle");
+  for(let i=0;i<20;i++)controller.update(0.05,{action:"idle"});
+  assert.notEqual(bones.find(b=>b.name==="chest").rotation.x,0,"breathing should animate the chest");
+  controller.reset();
+  controller.setAction("jump");
+  controller.update(0.05,{action:"jump"});
+  assert.ok(bones.find(b=>b.name==="hips").position.y>0,"jump should lift the root/hips, not only rotate limbs");
+  assert.ok(bones.find(b=>b.name==="leftLowerLeg").rotation.x>0,"jump should bend the knees");
+  controller.reset();
+  controller.setAction("wave");
+  controller.update(0.05,{action:"wave"});
+  assert.notEqual(bones.find(b=>b.name==="rightHand").rotation.z,0,"wave should articulate the hand");
+  assert.notEqual(bones.find(b=>b.name==="rightUpperArm").rotation.z,0,"wave should raise the arm");
 });
