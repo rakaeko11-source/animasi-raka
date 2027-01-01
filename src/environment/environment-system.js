@@ -1,13 +1,15 @@
 /**
- * Living environment controller: atmosphere presets, wind, cloud drift and rain.
- * It animates existing scene elements and owns lightweight rain particles.
+ * Weather and time-of-day controller for lightweight mobile scenes.
+ * Presets are intentionally inexpensive: no volumetric clouds or real cloth simulation.
  */
 export class EnvironmentSystem {
-  constructor({ THREE, scene, sunlight, clouds = [], trees = [], ground = null }) {
+  constructor({ THREE, scene, sunlight, ambientLight = null, lampHeads = [], clouds = [], trees = [], ground = null }) {
     if (!THREE || !scene || !sunlight) throw new Error("EnvironmentSystem requires THREE, scene and sunlight.");
     this.THREE = THREE;
     this.scene = scene;
     this.sunlight = sunlight;
+    this.ambientLight = ambientLight;
+    this.lampHeads = lampHeads;
     this.clouds = clouds;
     this.trees = trees;
     this.ground = ground;
@@ -15,6 +17,15 @@ export class EnvironmentSystem {
     this.mode = "sunny";
     this.wind = 1;
     this.rain = null;
+    this.timeOfDay = "day";
+    this.autoCycle = false;
+    this.dayCycleSeconds = 150;
+    this.dayPresets = {
+      dawn: { sky: 0xf0ad88, fog: 0xf0ad88, sun: 1.15, ambient: 1.0, sunY: 7, lamp: 0.25 },
+      day: { sky: 0x87ceeb, fog: 0x87ceeb, sun: 2.2, ambient: 1.8, sunY: 15, lamp: 0.0 },
+      sunset: { sky: 0xe99a70, fog: 0xe99a70, sun: 1.45, ambient: 1.05, sunY: 5, lamp: 0.45 },
+      night: { sky: 0x101b35, fog: 0x18243b, sun: 0.18, ambient: 0.38, sunY: -3, lamp: 1.8 }
+    };
     this.presets = {
       sunny:  { sky: 0x87ceeb, fog: 0x87ceeb, light: 2.2, wind: 0.7, rain: 0, ground: 0x55964a },
       cloudy: { sky: 0x8798a5, fog: 0x8798a5, light: 1.25, wind: 1.1, rain: 0, ground: 0x507b4a },
@@ -22,6 +33,7 @@ export class EnvironmentSystem {
       rainy:  { sky: 0x536477, fog: 0x536477, light: 0.72, wind: 1.8, rain: 1, ground: 0x3f6747 }
     };
     this.applyMode("sunny");
+    this.setTimeOfDay("day");
   }
 
   applyMode(mode) {
@@ -34,13 +46,43 @@ export class EnvironmentSystem {
     this.sunlight.intensity = preset.light;
     if (this.ground?.material?.color) this.ground.material.color.setHex(preset.ground);
     if (preset.rain && !this.rain) this.createRain();
-    if (!preset.rain && this.rain) {
-      this.scene.remove(this.rain);
-      this.rain.geometry.dispose();
-      this.rain.material.dispose();
-      this.rain = null;
-    }
+    if (!preset.rain && this.rain) this.clearRain();
     return { ok: true, mode };
+  }
+
+  setTimeOfDay(value) {
+    const preset = this.dayPresets[value];
+    if (!preset) return { ok: false, error: "unknown-time-of-day" };
+    this.timeOfDay = value;
+    this.applyDayPreset(preset);
+    return { ok: true, timeOfDay: value };
+  }
+
+  setAutoCycle(enabled) {
+    this.autoCycle = Boolean(enabled);
+    return this.autoCycle;
+  }
+
+  applyDayPreset(preset) {
+    this.scene.background?.setHex(preset.sky);
+    if (this.scene.fog) this.scene.fog.color.setHex(preset.fog);
+    this.sunlight.intensity = preset.sun * (this.mode === "rainy" ? 0.48 : this.mode === "cloudy" ? 0.72 : 1);
+    this.sunlight.position.y = preset.sunY;
+    if (this.ambientLight) this.ambientLight.intensity = preset.ambient;
+    for (const head of this.lampHeads) {
+      if (head.material && "emissiveIntensity" in head.material) head.material.emissiveIntensity = preset.lamp;
+    }
+  }
+
+  updateDayCycle() {
+    const phase = (this.time % this.dayCycleSeconds) / this.dayCycleSeconds;
+    const index = Math.floor(phase * 4);
+    const names = ["dawn", "day", "sunset", "night"];
+    const name = names[index];
+    if (name !== this.timeOfDay) {
+      this.timeOfDay = name;
+      this.applyDayPreset(this.dayPresets[name]);
+    }
   }
 
   createRain() {
@@ -58,9 +100,18 @@ export class EnvironmentSystem {
     this.scene.add(this.rain);
   }
 
+  clearRain() {
+    if (!this.rain) return;
+    this.scene.remove(this.rain);
+    this.rain.geometry.dispose();
+    this.rain.material.dispose();
+    this.rain = null;
+  }
+
   update(delta) {
     const dt = Math.min(Math.max(delta || 0, 0), 0.05);
     this.time += dt;
+    if (this.autoCycle) this.updateDayCycle();
     this.clouds.forEach((cloud, i) => {
       cloud.position.x += dt * (0.12 + i * 0.025) * this.wind;
       if (cloud.position.x > 15) cloud.position.x = -15;
@@ -87,13 +138,9 @@ export class EnvironmentSystem {
     }
   }
 
-  getState() { return { mode: this.mode, wind: this.wind, raining: Boolean(this.rain) }; }
-
-  dispose() {
-    if (!this.rain) return;
-    this.scene.remove(this.rain);
-    this.rain.geometry.dispose();
-    this.rain.material.dispose();
-    this.rain = null;
+  getState() {
+    return { mode: this.mode, wind: this.wind, raining: Boolean(this.rain), timeOfDay: this.timeOfDay, autoCycle: this.autoCycle };
   }
+
+  dispose() { this.clearRain(); }
 }
