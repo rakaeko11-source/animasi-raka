@@ -1,5 +1,6 @@
 import { RigAdapterRegistry } from "./rig-adapters.js";
 import { AssetManager } from "../assets/asset-manager.js";
+import { CharacterRigController } from "./rig-controller.js";
 
 /** Registry of reusable character definitions. */
 export class CharacterRegistry {
@@ -126,6 +127,7 @@ export class CharacterFactory {
       rigAdapter, controller: null
     };
     instance.rigValidation = rigAdapter.bind(instance);
+    instance.rigController = new CharacterRigController(instance);
     if (options.requireValidRig && !instance.rigValidation.valid) {
       throw new Error("Rig validation failed for " + characterId + ": " + instance.rigValidation.missing.join(", "));
     }
