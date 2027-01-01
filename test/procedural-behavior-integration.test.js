@@ -21,3 +21,24 @@ test("behavior action drives the attached procedural motion handler", () => {
   assert.ok(calls[0].deltaSeconds > 0);
   assert.ok(calls[0].deltaSeconds <= 0.05);
 });
+
+
+test("unregistered semantic actions are rejected even when a procedural callback exists", async () => {
+  const { UniversalAnimationSystem } = await import("../src/characters/animation-system.js");
+  const instance = {
+    instanceId: "limited-character",
+    rigValidation: { rigType: "avian" },
+    animations: [],
+    controller: {
+      actions: new Map(),
+      proceduralUpdate: () => {},
+      definition: { capabilities: ["idle", "flap"] },
+      supports(action) { return this.definition.capabilities.includes(action); },
+      play(action) { return this.supports(action); }
+    }
+  };
+  const factory = { get: id => id === "limited-character" ? instance : null };
+  const system = new UniversalAnimationSystem(factory);
+  assert.equal(system.play("limited-character", "flap").ok, true);
+  assert.equal(system.play("limited-character", "walk").ok, false);
+});
