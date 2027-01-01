@@ -1,5 +1,9 @@
 name: Render and transcribe video
 on:
+  push:
+    paths:
+      - 'hyperframes-project/**'
+      - '.github/workflows/render-video.yml'
   workflow_dispatch:
     inputs:
       task:
@@ -7,7 +11,7 @@ on:
         required: true
         type: choice
         options: [render, transcribe, both]
-        default: both
+        default: render
       audio_path:
         description: "Path audio yang sudah ada di repo, contoh media/dialog.wav"
         required: false
@@ -36,7 +40,7 @@ jobs:
           sudo apt-get install -y ffmpeg cmake build-essential git
           ffmpeg -version
       - name: Validate and render HyperFrames composition
-        if: ${{ inputs.task == 'render' || inputs.task == 'both' }}
+        if: ${{ inputs.task == '' || inputs.task == 'render' || inputs.task == 'both' }}
         run: |
           npx --yes hyperframes@latest doctor
           npx --yes hyperframes@latest check ./hyperframes-project
