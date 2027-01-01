@@ -131,7 +131,25 @@ Set input referensi draft disimpan terpisah di sesi kerja; gambar tersebut belum
 - Pisahkan status: VERIFIED, DRAFT, FAILED, NOT TESTED. Jangan mengubah NOT TESTED menjadi VERIFIED berdasarkan tes sintetis.
 - Semua file teman harus terpisah: `dimas.glb`, `salsa.glb`, `nayla.glb`, `rizky.glb`.
 
-## 8. Sumber utama yang diperiksa
+## 8. Perbaikan controller gerak yang telah divalidasi
+
+Setelah audit awal, dua kelemahan pada preview motion diperbaiki:
+
+- Humanoid kini mempunyai respons angin berupa sway kecil yang dikompensasikan pada spine, chest, dan head. Ini bukan simulasi rambut atau kain; secondary motion tersebut masih belum dibuat.
+- Mood kini memengaruhi panjang langkah humanoid, sementara perbedaan mood idle memengaruhi gerak mikro kepala.
+- Energi tetap memengaruhi kecepatan fase dan stride; tes sekarang membandingkan dua kondisi energi untuk memastikan perubahan benar-benar terukur.
+- Tes angin dan mood membandingkan hasil pose, bukan hanya memeriksa nilai finite.
+
+Commit implementasi motion: `6dde97f451a6f630a59c712cb805915112c8fa4e`  
+Commit pengetatan tes: `ddb07ada244ca607d1223e7477b7ce7375119de6`
+
+Workflow validasi untuk commit tes terakhir:
+- Validate animation modules: https://github.com/rakaeko11-source/animasi-raka/actions/runs/53192327280 — SUCCESS.
+- GitHub Pages deployment: https://github.com/rakaeko11-source/animasi-raka/actions/runs/53192325890 — SUCCESS.
+
+Validasi tersebut mencakup kode dan fixture browser. Validasi tersebut belum mencakup gerak pada mesh karakter nyata.
+
+## 9. Sumber utama yang diperiksa
 
 - Tencent Hunyuan3D-2mv model card: https://huggingface.co/tencent/Hunyuan3D-2mv
 - Tencent Hunyuan3D-2mv Space: https://huggingface.co/spaces/tencent/Hunyuan3D-2mv
