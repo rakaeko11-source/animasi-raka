@@ -211,6 +211,8 @@ export function mountSceneEditor({
           capabilities: [], actions: {}, metadata: { category }
         });
         const instance = await characterFactory.create(id, { instanceId, metadata: { importedFrom: url, category } });
+        instance.root.userData.importedFrom = url;
+        instance.root.userData.visualCategory = category;
         instance.animeStyle = applyAnimeCelShading(instance.root, THREE, { levels: 4 });
         scene.add(instance.root);
         addObject(instanceId, instance.root, id);
