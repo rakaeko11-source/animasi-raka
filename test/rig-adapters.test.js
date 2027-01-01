@@ -63,3 +63,19 @@ test("adapter does not map one short bone name to several semantic bones", () =>
   assert.equal(report.resolved.leftUpperArm.name, "LeftArm");
   assert.equal(report.resolved.rightUpperArm.name, "RightArm");
 });
+
+
+test("serpentine and insectoid adapters accept complete anatomy maps", () => {
+  const registry = new RigAdapterRegistry();
+  const serpent = registry.inspect("serpentine", skeleton([
+    "root", "bodyFront", "bodyMid", "bodyRear", "head"
+  ]));
+  const insect = registry.inspect("insectoid", skeleton([
+    "root", "thorax", "head", "frontLeftLeg", "frontRightLeg",
+    "middleLeftLeg", "middleRightLeg", "rearLeftLeg", "rearRightLeg"
+  ]));
+  assert.equal(serpent.valid, true);
+  assert.equal(insect.valid, true);
+  assert.deepEqual(serpent.missing, []);
+  assert.deepEqual(insect.missing, []);
+});
