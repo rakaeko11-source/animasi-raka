@@ -57,14 +57,12 @@ try {
         if (["car","truck","bus","motorcycle","bicycle"].includes(type) && visual.wheels < 2) throw new Error("Vehicle wheels missing: " + type);
       }
       await page.locator("#type").selectOption("car");
-      await page.locator("#throttle").click({ noWaitAfter: true, timeout: 5000 }).catch(async () => {
-        const button = await page.locator("#throttle").boundingBox();
-        await page.mouse.move(button.x + button.width / 2, button.y + button.height / 2);
-        await page.mouse.down();
-        await page.waitForTimeout(500);
-        await page.mouse.up();
-      });
+      const button = await page.locator("#throttle").boundingBox();
+      await page.mouse.move(button.x + button.width / 2, button.y + button.height / 2);
+      await page.mouse.down();
       await page.waitForTimeout(500);
+      await page.mouse.up();
+      await page.waitForTimeout(100);
       const speed = await page.evaluate(() => window.__VEHICLE_DIAGNOSTICS__.state.speed);
       if (!(speed > 0)) throw new Error("Vehicle throttle did not accelerate: " + speed);
     } else if (route === "/studio-humanoid.html") {
