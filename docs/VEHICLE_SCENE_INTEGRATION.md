@@ -9,22 +9,22 @@ and pauses with the scene.
 The main page exposes `window.__ANIMASI_VEHICLES__`:
 
 ```js
-const root = new THREE.Group(); // replace with a loaded GLTF vehicle root
+const root = loadedVehicleGLTF.scene; // a Three.js Object3D from your vehicle asset
 const { physics, rig } = window.__ANIMASI_VEHICLES__.add("car-01", {
   type: "car",
   root,
-  wheels: [], // pass wheel pivot objects from the GLTF model
+  wheels: wheelPivots, // pass wheel pivot objects from the GLTF model
   radius: 1.4,
   position: { x: 0, y: 0, z: 0 }
 });
 
-// Each frame, pass input values (0..1 throttle/brake, -1..1 steer).
-window.__ANIMASI_VEHICLES__.update(deltaSeconds, {
+// Set held controls; the main scene loop advances physics automatically.
+window.__ANIMASI_VEHICLES__.setInputs({
   "car-01": { throttle: 1, brake: 0, steer: 0.2 }
 });
 ```
 
-The main scene calls `update(deltaSeconds)` automatically. Add a vehicle only
+The main scene calls `update(deltaSeconds)` automatically and uses the latest values from `setInputs`. Add a vehicle only
 after supplying a compatible Three.js Object3D. `remove(id)` removes it from
 the fleet and scene.
 
