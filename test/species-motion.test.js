@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { SpeciesMotionController } from "../src/characters/species-motion.js";
+import { CharacterController } from "../src/characters/character-system.js";
 
 const definitions = {
   humanoid: ["hips","spine","head","leftUpperArm","rightUpperArm","leftUpperLeg","rightUpperLeg"],
@@ -62,4 +63,16 @@ test("procedural gait can be disabled for externally animated assets", () => {
   const motion = new SpeciesMotionController(makeInstance("humanoid"));
   assert.equal(motion.supports("wave"), true);
   assert.equal(motion.supports("fly"), false);
+});
+
+test("CharacterController exposes and updates species locomotion without a baked clip", () => {
+  const instance = makeInstance("quadruped");
+  instance.speciesMotion = new SpeciesMotionController(instance);
+  instance.animations = [];
+  const controller = new CharacterController(instance, { capabilities: [], actions: {} });
+  assert.equal(controller.supports("trot"), true);
+  assert.equal(controller.play("trot"), true);
+  for (let i = 0; i < 45; i++) controller.update(1 / 60);
+  assert.equal(controller.state, "trot");
+  assert.ok(Object.values(instance.rigValidation.resolved).some(b => Math.abs(b.rotation.x) > 0.001));
 });
