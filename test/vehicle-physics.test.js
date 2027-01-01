@@ -25,6 +25,19 @@ test("car accelerates, steers, and brakes under fixed-step simulation", () => {
   assert.ok(vehicle.state.speed < speed);
 });
 
+
+test("steering direction follows the vehicle coordinate convention: right is +X, left is -X", () => {
+  const right = new VehiclePhysics({ type: "car" });
+  for (let i = 0; i < 240; i++) right.update(1 / 120, { throttle: 1, steer: 1 });
+  assert.ok(right.state.yaw > 0, "right steering must produce positive yaw");
+  assert.ok(right.state.x > 0, "right steering must move toward world +X");
+
+  const left = new VehiclePhysics({ type: "car" });
+  for (let i = 0; i < 240; i++) left.update(1 / 120, { throttle: 1, steer: -1 });
+  assert.ok(left.state.yaw < 0, "left steering must produce negative yaw");
+  assert.ok(left.state.x < 0, "left steering must move toward world -X");
+});
+
 test("wet surface reduces tire grip and collision bounds contain vehicle", () => {
   const dry=new VehiclePhysics({type:"car"});
   const wet=new VehiclePhysics({type:"car"});
