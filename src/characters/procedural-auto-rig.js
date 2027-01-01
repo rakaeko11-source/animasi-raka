@@ -50,6 +50,28 @@ const distanceToSegment = (p,a,b) => {
   return Math.hypot(p[0]-a[0]-t*ab[0],p[1]-a[1]-t*ab[1],p[2]-a[2]-t*ab[2]);
 };
 
+export function analyzeMeshTopology(geometry) {
+  const position=geometry?.attributes?.position;
+  const index=geometry?.index;
+  if(!position?.count) throw new Error("Geometry position attribute is required for topology analysis.");
+  if(!index?.array) return {available:false,vertexCount:position.count,triangleCount:null,componentCount:null,largestComponentVertexCount:null,isolatedVertexCount:null,reason:"non-indexed-geometry"};
+  const vertexCount=position.count,indices=index.array;
+  if(indices.length%3!==0) throw new Error("Triangle index count must be divisible by three.");
+  const parent=new Int32Array(vertexCount),rank=new Uint8Array(vertexCount),used=new Uint8Array(vertexCount);
+  for(let i=0;i<vertexCount;i++)parent[i]=i;
+  const find=x=>{let root=x;while(parent[root]!==root)root=parent[root];while(parent[x]!==x){const next=parent[x];parent[x]=root;x=next;}return root;};
+  const union=(a,b)=>{let ra=find(a),rb=find(b);if(ra===rb)return;if(rank[ra]<rank[rb])[ra,rb]=[rb,ra];parent[rb]=ra;if(rank[ra]===rank[rb])rank[ra]++;};
+  for(let i=0;i<indices.length;i+=3){
+    const a=indices[i],b=indices[i+1],c=indices[i+2];
+    if(a>=vertexCount||b>=vertexCount||c>=vertexCount)throw new Error("Geometry index references a missing vertex.");
+    used[a]=used[b]=used[c]=1;union(a,b);union(b,c);
+  }
+  const sizes=new Map();let isolatedVertexCount=0;
+  for(let i=0;i<vertexCount;i++){if(!used[i])isolatedVertexCount++;const root=find(i);sizes.set(root,(sizes.get(root)||0)+1);}
+  let largestComponentVertexCount=0;for(const size of sizes.values())largestComponentVertexCount=Math.max(largestComponentVertexCount,size);
+  return {available:true,vertexCount,triangleCount:indices.length/3,componentCount:sizes.size,largestComponentVertexCount,isolatedVertexCount};
+}
+
 export function getAutoRigProfileNames() { return Object.keys(PROFILES); }
 
 export function buildAutoRigDefinition(bounds, type="humanoid") {
