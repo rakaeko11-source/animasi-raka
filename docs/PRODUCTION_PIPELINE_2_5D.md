@@ -171,3 +171,43 @@ The inline JavaScript syntax is checked by `npm run check`, and project unit tes
 - School campus, village and facility reference boards are available for environment continuity. Supporting school/village character boards remain concept references.
 - `Misteri Gudang Tua di Sekolah` has a 12-panel storyboard and separated panel archive. It can serve as the first representative 2.5D proof scene, but the panels are not articulated character assets or final background plates.
 - The asset manifest now records these source references and their approval states. The source files remain in the user's Library, not public repository paths; they must be copied into the project before the browser can load them.
+
+
+## Cloud 3D integrations — cost-minimized implementation boundary
+
+### Repository implementation status
+- `src/integrations/cloud-3d-pipeline.js` declares adapters/contracts for MapAnything, Hunyuan3D, UniRig, Poly Haven and Blender MCP.
+- The browser client can submit a bounded JSON job to a separately deployed HTTPS API, check `/health`, and poll `/api/3d/jobs/:id`.
+- Provider secrets are intentionally not accepted or stored by this browser module. Large files must use backend-issued signed upload URLs; the browser job contract is metadata-only.
+- Readiness reports providers as `not-verified`. A configured URL is not proof of a live connection.
+- This repository does not yet contain a deployed API, GPU worker, Blender runtime, MCP server, provider credentials, or storage bucket. No external job can run until those are provisioned and tested.
+
+### Target cloud topology
+1. Static GitHub Pages editor remains free and does not host model weights.
+2. A small HTTPS API handles authentication, job validation, queueing, signed uploads/downloads, and spend limits.
+3. GPU workers scale to zero when idle. MapAnything and UniRig are worker jobs; Blender MCP runs alongside a temporary Blender worker. Destroy workers after export.
+4. Hunyuan3D should initially use its hosted API only for selected assets; compare that per-generation cost with self-hosting before switching.
+5. Poly Haven search/download is the no-GPU asset path. Keep asset ID, source URL, license and attribution metadata in the project.
+6. Store outputs in object storage with lifecycle cleanup. Do not keep an always-on GPU or persistent network volume in the first phase.
+
+### Provider role and constraints
+- MapAnything reconstructs metric geometry from photos and camera/depth information; it is not a text-to-world generator. Use the Apache checkpoint for commercial projects; the alternative public checkpoint is CC-BY-NC 4.0.
+- Hunyuan3D generates object meshes/textures from image or prompt. Generated assets still need topology, scale, UV and visual review.
+- UniRig predicts skeleton and skinning weights. It does not guarantee correct contacts or production-ready deformation for every anatomy.
+- Poly Haven provides CC0 environment assets/materials/HDRIs. Photoreal PBR assets may need toon conversion to match the anime style.
+- MCP for Blender requires a running Blender instance, enabled add-on and reachable MCP process. It is a control plane, not a cloud GPU provider by itself.
+
+### Backend API contract (not deployed yet)
+- `GET /health` -> `{ "status": "ok" }`
+- `POST /api/3d/jobs` -> `{ "job": { "id": "...", "status": "queued" } }`
+- `GET /api/3d/jobs/:id` -> `{ "job": { "id": "...", "status": "queued|running|succeeded|failed", "result": {} } }`
+- The API must authenticate the user, enforce per-user quotas, validate task/provider compatibility, apply request timeouts and maximum output sizes, and return signed asset URLs. The API must never forward arbitrary Blender Python from an untrusted browser request.
+
+### Minimal-cost deployment policy
+- No idle GPU. Set worker min instances to zero, concurrency to one initially, short idle timeout, hard execution timeout, per-job GPU budget, and a monthly spend cap/alerts.
+- Keep generated assets only when explicitly approved; automatically expire temporary uploads and failed job artifacts.
+- Start with Poly Haven and the hosted Hunyuan3D API. Enable MapAnything, UniRig and Blender MCP only when a real scene/model job justifies their GPU setup.
+- Do not deploy MapAnything/UniRig weights or a Blender worker until the required GPU memory, cold-start time and model licensing have been checked against a small test job.
+
+### Verification
+Run `npm test` and `npm run check`. These tests verify the browser/backend contract only. They do not verify external provider connectivity, model inference, Blender MCP, GPU availability, or generated mesh quality.
