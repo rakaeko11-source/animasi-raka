@@ -71,6 +71,7 @@ import { mountSceneEditor } from "./src/editor/scene-editor.js";
 import { EnvironmentSystem } from "./src/environment/environment-system.js";
 import { EnvironmentLifeSystem } from "./src/environment/environment-life-system.js";
 import { PuddleSystem } from "./src/environment/puddle-system.js";
+import { VehicleSceneSystem } from "./src/vehicles/vehicle-scene-system.js";
 import { Reflector } from "three/addons/objects/Reflector.js";
 import { AudioDirector } from "./src/audio/audio-director.js";
 import { createHumanoid, Locomotion, FootIK, createWaveClip } from "anima3d";
@@ -78,6 +79,9 @@ import { createProceduralSurfaceMaps, applyProceduralSurfaceDetail, configureCin
 
 /* PENGATURAN DASAR */
 const scene = new THREE.Scene();
+const vehicleSceneSystem = new VehicleSceneSystem({ scene });
+// Add imported Three.js vehicle models through this runtime API; physics updates with the scene.
+window.__ANIMASI_VEHICLES__ = vehicleSceneSystem;
 scene.background = new THREE.Color(0x87ceeb);
 scene.fog = new THREE.Fog(0x87ceeb, 25, 75);
 
@@ -612,6 +616,7 @@ function animate() {
   if (!paused) timelinePlayer.update(delta);
   audioDirector.update(elapsed, { paused });
   if (!paused) {
+    vehicleSceneSystem.update(delta);
     environmentSystem.update(delta);
     environmentLife.setWind(environmentSystem.getState().wind);
     environmentLife.update(delta);
