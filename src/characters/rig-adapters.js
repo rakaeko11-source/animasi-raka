@@ -22,10 +22,10 @@ const QUADRUPED_ALIASES = {
   spine: ["spine", "spine1", "back"],
   neck: ["neck"],
   head: ["head"],
-  frontLeftUpper: ["frontleftupperleg", "upper_foreleg_l", "shoulder_l"],
-  frontRightUpper: ["frontrightupperleg", "upper_foreleg_r", "shoulder_r"],
-  rearLeftUpper: ["rearleftupperleg", "thigh_l", "upleg_l"],
-  rearRightUpper: ["rearrightupperleg", "thigh_r", "upleg_r"],
+  frontLeftUpper: ["frontleftupperleg", "frontleftupper", "upper_foreleg_l", "shoulder_l"],
+  frontRightUpper: ["frontrightupperleg", "frontrightupper", "upper_foreleg_r", "shoulder_r"],
+  rearLeftUpper: ["rearleftupperleg", "rearleftupper", "thigh_l", "upleg_l"],
+  rearRightUpper: ["rearrightupperleg", "rearrightupper", "thigh_r", "upleg_r"],
   tail: ["tail", "tail1"]
 };
 
@@ -45,7 +45,7 @@ const SERPENTINE_ALIASES = {
 const INSECTOID_ALIASES = {
   root: ["root", "hips"], thorax: ["thorax", "chest", "body"],
   head: ["head"], frontLeftLeg: ["frontleftleg", "leg1_l", "frontlegl"],
-  frontRightLeg: ["frontrightleg", "leg1_r", "frontr_legr"],
+  frontRightLeg: ["frontrightleg", "leg1_r", "frontrightleg"],
   middleLeftLeg: ["middleleftleg", "leg2_l", "midlegl"],
   middleRightLeg: ["middlerightleg", "leg2_r", "midlegr"],
   rearLeftLeg: ["rearleftleg", "leg3_l", "rearlegl"],
