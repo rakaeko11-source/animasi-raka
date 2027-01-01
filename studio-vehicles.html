@@ -58,5 +58,5 @@ const clock=new THREE.Clock();function frame(){requestAnimationFrame(frame);cons
  document.getElementById("telemetry").textContent="JENIS: "+physics.type.toUpperCase()+"\nKECEPATAN: "+result.telemetry.speedKmh.toFixed(1)+" km/j\nRPM: "+Math.round(s.rpm)+"\nGIGI: "+s.gear+"\nTRAKSI: "+result.telemetry.grip.toFixed(2)+"\nPOSISI: "+s.x.toFixed(1)+", "+s.y.toFixed(1)+", "+s.z.toFixed(1);
  renderer.render(scene,camera);}
 frame();addEventListener("resize",()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
-window.__VEHICLE_DIAGNOSTICS__={ready:true,get type(){return physics.type;},get state(){return physics.state;}};
+window.__VEHICLE_DIAGNOSTICS__={ready:true,get type(){return physics.type;},get state(){return physics.state;},get visualMeshCount(){let count=0;vehicleRoot.traverse(o=>{if(o.isMesh)count++;});return count;},get wheelCount(){return wheelParts.length;}};
 </script></body></html>
