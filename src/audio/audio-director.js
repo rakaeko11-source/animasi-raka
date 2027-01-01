@@ -28,8 +28,8 @@ export class AudioDirector {
     const track = {
       id, name: name || url.split("/").pop() || id, url, channel,
       at: Number.isFinite(at) ? Math.max(0, at) : null,
-      loop: Boolean(loop), baseVolume: Math.max(0, Math.min(1, volume)),
-      audio, fired: false, temporary: Boolean(temporary), objectUrl: temporary ? url : null
+      loop: Boolean(loop), baseVolume: Number.isFinite(Number(volume)) ? Math.max(0, Math.min(1, Number(volume))) : 1,
+      audio, fired: false, wasPlaying: false, temporary: Boolean(temporary), objectUrl: temporary ? url : null
     };
     audio.volume = this._volume(track);
     this.tracks.set(id, track);
@@ -38,9 +38,15 @@ export class AudioDirector {
 
   addFile(file, options = {}) {
     if (!file || !String(file.type || "").startsWith("audio/")) throw new Error("Pilih file audio yang valid.");
+    if (!Object.hasOwn(this.channelVolumes, options.channel || "sfx")) throw new Error("Unknown audio channel: " + options.channel);
     if (!this.URLApi?.createObjectURL) throw new Error("File URL is unavailable.");
     const url = this.URLApi.createObjectURL(file);
-    return this.addTrack({ ...options, name: options.name || file.name, url, temporary: true });
+    try {
+      return this.addTrack({ ...options, name: options.name || file.name, url, temporary: true });
+    } catch (error) {
+      this.URLApi.revokeObjectURL?.(url);
+      throw error;
+    }
   }
 
   describe(track) {
@@ -101,22 +107,38 @@ export class AudioDirector {
     }
     track.audio.volume = this._volume(track);
     await track.audio.play();
+    track.wasPlaying = false;
     track.fired = true;
     return this.describe(track);
   }
 
   pause() {
     this.paused = true;
-    for (const track of this.tracks.values()) track.audio.pause();
+    for (const track of this.tracks.values()) {
+      track.wasPlaying = !track.audio.paused;
+      track.audio.pause();
+    }
   }
 
-  resume() { this.paused = false; }
+  resume() {
+    this.paused = false;
+    for (const track of this.tracks.values()) {
+      if (!track.wasPlaying) continue;
+      track.audio.play().then(() => {
+        track.wasPlaying = false;
+        track.audio.volume = this._volume(track);
+      }).catch(error => {
+        track.error = error?.message || "Playback resume failed";
+      });
+    }
+  }
 
   stop(id) {
     const tracks = id ? [this.tracks.get(id)].filter(Boolean) : [...this.tracks.values()];
     for (const track of tracks) {
       track.audio.pause();
       try { track.audio.currentTime = 0; } catch {}
+      track.wasPlaying = false;
       if (track.at !== null) track.fired = false;
     }
   }
@@ -142,6 +164,7 @@ export class AudioDirector {
       if (track.at !== null && !track.fired && this.lastTime <= track.at && time >= track.at) {
         track.fired = true;
         this.play(track.id).catch(error => {
+          track.fired = false;
           track.error = error?.message || "Playback failed";
         });
       }
