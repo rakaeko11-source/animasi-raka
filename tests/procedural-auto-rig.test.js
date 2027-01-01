@@ -28,6 +28,22 @@ test("builds parented humanoid skeleton points inside mesh bounds",()=>{
   }
 });
 
+test("humanoid rig includes shoulder girdle, articulated fingers and toe controls",()=>{
+  const rig=buildAutoRigDefinition(bounds,"humanoid");
+  const byName=new Map(rig.joints.map(j=>[j.name,j]));
+  for(const name of [
+    "leftClavicle","rightClavicle","leftThumbProximal","leftThumbDistal",
+    "leftIndexProximal","leftIndexDistal","leftMiddleProximal","leftMiddleDistal",
+    "leftRingProximal","leftLittleProximal","rightThumbProximal","rightIndexProximal",
+    "rightMiddleProximal","rightRingProximal","rightLittleProximal","leftToes","rightToes"
+  ]) assert.ok(byName.has(name),"missing anatomical control: "+name);
+  assert.equal(byName.get("leftUpperArm").parent,"leftClavicle");
+  assert.equal(byName.get("rightUpperArm").parent,"rightClavicle");
+  assert.equal(byName.get("leftToes").parent,"leftFoot");
+  assert.equal(byName.get("rightToes").parent,"rightFoot");
+  assert.ok(rig.joints.length>=38,"expected a hand-and-foot articulated humanoid skeleton");
+});
+
 test("computes four normalized skin influences for every vertex",()=>{
   const rig=buildAutoRigDefinition(bounds,"humanoid");
   const weights=computeAutoSkinWeights(new Float32Array([0,0.1,0, 0,1,0, 0,1.9,0]),rig);
