@@ -4,425 +4,378 @@
 <html lang="id">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Arka 3D Character</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Animasi Arka - Halaman Sekolah</title>
+
 <style>
-body{margin:0;overflow:hidden;background:#9bd7f5}
-canvas{display:block}
-#info{
- position:fixed;top:12px;left:12px;
- color:white;background:#172b42cc;
- padding:10px 14px;border-radius:8px;
- font:14px Arial
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  overflow: hidden;
+  background: #87ceeb;
+  font-family: Arial, sans-serif;
+}
+canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+#info {
+  position: fixed;
+  top: 12px;
+  left: 12px;
+  padding: 9px 13px;
+  border-radius: 8px;
+  background: rgba(0,0,0,.55);
+  color: white;
+  font-size: 13px;
+  z-index: 2;
 }
 </style>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"
+  }
+}
+</script>
 </head>
+
 <body>
-<div id="info">ARKA | 3D CHARACTER TEST</div>
+<div id="info">ARKA — BERJALAN MENUJU SEKOLAH</div>
 
 <script type="module">
-import * as THREE from
-'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
+import * as THREE from "three";
 
-// SCENE
+/* PENGATURAN DASAR */
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x9bd7f5);
-scene.fog = new THREE.Fog(0x9bd7f5,20,55);
+scene.background = new THREE.Color(0x87ceeb);
+scene.fog = new THREE.Fog(0x87ceeb, 25, 75);
 
-// CAMERA
 const camera = new THREE.PerspectiveCamera(
- 45,innerWidth/innerHeight,0.1,100
+  55, window.innerWidth / window.innerHeight, 0.1, 150
 );
-camera.position.set(0,3.1,8);
-camera.lookAt(0,1.4,0);
 
-// RENDERER
 const renderer = new THREE.WebGLRenderer({
- antialias:true
+  antialias: true,
+  powerPreference: "high-performance"
 });
-renderer.setSize(innerWidth,innerHeight);
-renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
-renderer.shadowMap.enabled=true;
-renderer.shadowMap.type=THREE.PCFSoftShadowMap;
-renderer.outputColorSpace=THREE.SRGBColorSpace;
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
 document.body.appendChild(renderer.domElement);
 
-// LIGHT
-scene.add(new THREE.HemisphereLight(0xffffff,0x64758a,2));
+/* CAHAYA */
+scene.add(new THREE.HemisphereLight(0xffffff, 0x78905b, 2));
 
-const sun=new THREE.DirectionalLight(0xffffff,2.5);
-sun.position.set(-4,9,7);
-sun.castShadow=true;
-scene.add(sun);
+const sunlight = new THREE.DirectionalLight(0xffffff, 2.2);
+sunlight.position.set(-8, 15, 8);
+sunlight.castShadow = true;
+sunlight.shadow.mapSize.set(1024, 1024);
+scene.add(sunlight);
 
-// MATERIALS
-const mat=(color,roughness=0.8)=>new THREE.MeshStandardMaterial({
- color,roughness
-});
-
-const skin=mat(0xffc895);
-const hair=mat(0x17130f);
-const white=mat(0xf4f4f0);
-const navy=mat(0x142d58);
-const pants=mat(0x53647e);
-const black=mat(0x171b23);
-const shoe=mat(0x171717);
-const eyeWhite=mat(0xffffff);
-const eyeBlack=mat(0x17120e);
-const red=mat(0x9b3434);
-
-// HELPERS
-function mesh(parent,geometry,material,x,y,z){
- const m=new THREE.Mesh(geometry,material);
- m.position.set(x,y,z);
- m.castShadow=true;
- m.receiveShadow=true;
- parent.add(m);
- return m;
+/* MATERIAL */
+function material(color, roughness = 0.85) {
+  return new THREE.MeshStandardMaterial({ color, roughness });
 }
 
-function ball(parent,material,x,y,z,sx,sy,sz){
- const m=mesh(parent,new THREE.SphereGeometry(1,24,20),
- material,x,y,z);
- m.scale.set(sx,sy,sz);
- return m;
+const white = material(0xf5f3ed);
+const navy = material(0x142d59);
+const black = material(0x171719);
+const skin = material(0xe7ad83);
+const pantsMat = material(0x52677e);
+const green = material(0x347d3c);
+const brown = material(0x68452e);
+
+/* PEMBUAT OBJEK */
+function box(parent, w, h, d, x, y, z, mat) {
+  const obj = new THREE.Mesh(
+    new THREE.BoxGeometry(w, h, d), mat
+  );
+  obj.position.set(x, y, z);
+  obj.castShadow = true;
+  obj.receiveShadow = true;
+  parent.add(obj);
+  return obj;
 }
 
-function capsule(parent,material,radius,length,x,y,z){
- return mesh(parent,
-  new THREE.CapsuleGeometry(radius,length,4,12),
-  material,x,y,z);
+function sphere(parent, x, y, z, sx, sy, sz, mat) {
+  const obj = new THREE.Mesh(
+    new THREE.SphereGeometry(1, 16, 12), mat
+  );
+  obj.position.set(x, y, z);
+  obj.scale.set(sx, sy, sz);
+  obj.castShadow = true;
+  parent.add(obj);
+  return obj;
 }
 
-function box(parent,material,w,h,d,x,y,z){
- return mesh(parent,new THREE.BoxGeometry(w,h,d),
- material,x,y,z);
-}
-
-// FLOOR
-const floor=mesh(scene,
- new THREE.PlaneGeometry(200,200),
- mat(0x73a65a),0,-0.08,0);
-floor.rotation.x=-Math.PI/2;
-
-// CHARACTER ROOT
-const arka=new THREE.Group();
-scene.add(arka);
-
-// SHADOW
-const shadow=mesh(arka,
- new THREE.CircleGeometry(0.65,32),
- mat(0x000000),0,0.01,0);
-shadow.rotation.x=-Math.PI/2;
-shadow.scale.set(1.2,0.65,1);
-
-// BACKPACK
-const backpack=box(
- arka,black,0.62,0.85,0.3,0,1.43,-0.39
+/* TANAH DAN JALAN */
+const ground = new THREE.Mesh(
+  new THREE.PlaneGeometry(100, 100),
+  material(0x55964a)
 );
-ball(arka,black,0,1.83,-0.39,0.3,0.12,0.17);
+ground.rotation.x = -Math.PI / 2;
+ground.position.y = -0.08;
+ground.receiveShadow = true;
+scene.add(ground);
 
-// BACKPACK STRAPS
-for(const x of [-0.29,0.29]){
- const strap=capsule(
- arka,black,0.055,0.55,x,1.48,0.18
- );
- strap.rotation.z=x<0?-0.13:0.13;
-}
-
-// TORSO
-const torso=capsule(
- arka,white,0.34,0.48,0,1.45,0
+const road = new THREE.Mesh(
+  new THREE.PlaneGeometry(4, 100),
+  material(0xb8b4aa)
 );
-torso.scale.set(1.12,1.05,0.72);
+road.rotation.x = -Math.PI / 2;
+road.position.set(0, -0.035, 0);
+road.receiveShadow = true;
+scene.add(road);
 
-// SHIRT COLLAR
-for(const x of [-0.12,0.12]){
- const collar=box(
- arka,white,0.2,0.18,0.09,x,1.85,0.245
- );
- collar.rotation.z=x<0?-0.35:0.35;
-}
-
-// TIE KNOT
-box(arka,navy,0.15,0.17,0.055,0,1.77,0.29);
-
-// TIE BODY
-const tieShape=new THREE.Shape();
-tieShape.moveTo(-0.065,0);
-tieShape.lineTo(0.065,0);
-tieShape.lineTo(0.12,-0.43);
-tieShape.lineTo(0,-0.57);
-tieShape.lineTo(-0.12,-0.43);
-tieShape.closePath();
-
-const tieGeo=new THREE.ShapeGeometry(tieShape);
-mesh(arka,tieGeo,navy,0,1.7,0.31);
-
-// SHIRT BUTTONS
-for(let i=0;i<3;i++){
- ball(arka,navy,0,1.48-i*0.13,0.29,0.018,0.018,0.012);
-}
-
-// POCKET
-box(arka,white,0.2,0.18,0.025,0.23,1.53,0.27);
-
-// OSIS EMBLEM
-const emblem=new THREE.Group();
-arka.add(emblem);
-emblem.position.set(-0.235,1.68,0.285);
-
-const shieldShape=new THREE.Shape();
-shieldShape.moveTo(-0.075,0.08);
-shieldShape.lineTo(0.075,0.08);
-shieldShape.lineTo(0.06,-0.07);
-shieldShape.lineTo(0,-0.12);
-shieldShape.lineTo(-0.06,-0.07);
-shieldShape.closePath();
-
-const shield=new THREE.Mesh(
- new THREE.ShapeGeometry(shieldShape),
- navy
-);
-emblem.add(shield);
-
-const emblemDot=mesh(
- emblem,new THREE.CircleGeometry(0.018,12),
- mat(0xffffff),0,0,0.01
-);
-
-// NECK
-capsule(arka,skin,0.13,0.16,0,1.91,0);
-
-// HEAD
-const head=new THREE.Group();
-arka.add(head);
-head.position.set(0,2.28,0);
-
-ball(head,skin,0,0,0,0.37,0.43,0.34);
-
-// EARS
-for(const x of [-0.37,0.37]){
- ball(head,skin,x,-0.03,0,0.09,0.12,0.09);
-}
-
-// HAIR CAP
-ball(head,hair,0,0.27,-0.025,0.39,0.25,0.36);
-
-// HAIR SIDES
-ball(head,hair,-0.32,0.08,-0.02,0.12,0.22,0.23);
-ball(head,hair,0.32,0.08,-0.02,0.12,0.22,0.23);
-
-// HAIR FRINGE
-ball(head,hair,-0.18,0.22,0.27,0.17,0.16,0.13);
-ball(head,hair,0,0.19,0.29,0.18,0.16,0.13);
-ball(head,hair,0.18,0.22,0.27,0.16,0.16,0.13);
-
-// EYES
-for(const x of [-0.14,0.14]){
- ball(head,eyeWhite,x,-0.035,0.303,0.075,0.09,0.035);
- ball(head,eyeBlack,x,-0.04,0.337,0.039,0.055,0.022);
- ball(head,eyeWhite,x-0.012,-0.018,0.356,0.015,0.02,0.009);
-}
-
-// EYEBROWS
-for(const x of [-0.14,0.14]){
- const brow=box(
- head,hair,0.12,0.025,0.025,x,0.095,0.32
- );
-}
-
-// NOSE
-ball(head,skin,0,-0.13,0.34,0.055,0.07,0.07);
-
-// MOUTH
-const mouth=box(
- head,mat(0x7c3434),0.11,0.018,0.015,0,-0.235,0.324
-);
-
-// ARMS
-const arms=[];
-for(const x of [-0.43,0.43]){
- const pivot=new THREE.Group();
- pivot.position.set(x,1.73,0);
- arka.add(pivot);
-
- capsule(pivot,white,0.12,0.43,0,-0.27,0);
- ball(pivot,skin,0,-0.57,0,0.12,0.13,0.12);
-
- arms.push(pivot);
-}
-
-// LEGS
-const legs=[];
-for(const x of [-0.19,0.19]){
- const pivot=new THREE.Group();
- pivot.position.set(x,0.95,0);
- arka.add(pivot);
-
- capsule(pivot,pants,0.14,0.48,0,-0.31,0);
-
- const foot=box(
- pivot,shoe,0.28,0.16,0.42,0,-0.62,0.08
- );
-
- legs.push(pivot);
-}
-
-// ENVIRONMENT
-const trees=[];
-
-function createTree(x,z,s){
- const group=new THREE.Group();
- group.position.set(x,0,z);
- group.scale.setScalar(s);
-
- mesh(group,
-  new THREE.CylinderGeometry(0.13,0.2,1.6,10),
-  mat(0x704326),0,0.8,0);
-
- ball(group,mat(0x287a37),0,2,0,0.85,1,0.85);
- scene.add(group);
- trees.push(group);
-}
-
-createTree(-3,-5,1.2);
-createTree(3,-7,1.4);
-createTree(-4,2,1);
-createTree(4,3,1.1);
-
-// SCHOOL BUILDING
+/* HALAMAN SEKOLAH */
 const school = new THREE.Group();
 scene.add(school);
 
-// Main building
-const wallMat = mat(0xf0e8d8);
-const roofMat = mat(0x963f32);
-const windowMat = new THREE.MeshStandardMaterial({
-  color: 0x79bde0,
-  metalness: 0.1,
-  roughness: 0.25
+const wall = material(0xf0e7d5);
+const roof = material(0x963f32);
+const glass = new THREE.MeshStandardMaterial({
+  color: 0x73b8db,
+  roughness: 0.25,
+  metalness: 0.1
 });
 
-function buildingBox(material,w,h,d,x,y,z){
-  return box(school,material,w,h,d,x,y,z);
+box(school, 15, 6, 1.2, 0, 3, -16, wall);
+box(school, 15.8, 0.4, 2, 0, 6.2, -16, roof);
+box(school, 15.5, 0.25, 1.5, 0, 5.9, -16, brown);
+
+/* PINTU SEKOLAH */
+box(school, 1.6, 2.8, 0.15, 0, 1.4, -15.35, brown);
+box(school, 0.08, 2.8, 0.18, -0.85, 1.4, -15.3, white);
+box(school, 0.08, 2.8, 0.18, 0.85, 1.4, -15.3, white);
+
+/* JENDELA */
+for (const x of [-5.5, -3.3, 3.3, 5.5]) {
+  box(school, 1.5, 1.6, 0.12, x, 3.4, -15.3, glass);
+  box(school, 0.07, 1.7, 0.15, x, 3.4, -15.2, white);
+  box(school, 1.5, 0.07, 0.15, x, 3.4, -15.2, white);
 }
 
-// School walls
-buildingBox(wallMat,12,5,1,0,2.5,-15);
+/* PAPAN NAMA SEKOLAH */
+box(school, 4.5, 0.8, 0.2, 0, 5.1, -15.25, navy);
 
-// Roof
-buildingBox(roofMat,12.8,0.3,1.5,0,5.15,-15);
-
-// Door
-buildingBox(mat(0x68452e),1.3,2.5,0.15,0,1.25,-14.42);
-
-// Windows
-for(const x of [-4,-2,2,4]){
-  buildingBox(windowMat,1.2,1.4,0.08,x,3.1,-14.42);
-}
-
-// Window frames
-for(const x of [-4,-2,2,4]){
-  buildingBox(white,0.06,1.5,0.1,x,3.1,-14.35);
-  buildingBox(white,1.25,0.06,0.1,x,3.1,-14.35);
-}
-
-// School sign
-buildingBox(navy,3.5,0.65,0.12,0,4.55,-14.38);
-
-// School entrance steps
-buildingBox(mat(0xb7b1a6),2.5,0.2,1.2,0,0.1,-13.8);
-
-// Walkway
-const path = mesh(
-  scene,
-  new THREE.PlaneGeometry(3,100),
-  mat(0xb9b5aa),
-  0,-0.045,0
-);
-path.rotation.x = -Math.PI/2;
-
-// Grass on both sides
-for(const x of [-3.5,3.5]){
-  const lawn = mesh(
-    scene,
-    new THREE.PlaneGeometry(3,100),
-    mat(0x55954b),
-    x,-0.035,0
+/* TANGGA */
+for (let i = 0; i < 3; i++) {
+  box(
+    school, 3.5 + i, 0.18, 0.55,
+    0, 0.1 + i * 0.18, -14.1 + i * 0.55,
+    material(0xb9b5ac)
   );
-  lawn.rotation.x = -Math.PI/2;
 }
 
-// CLOUDS
-const clouds=[];
-for(let i=0;i<4;i++){
- const c=new THREE.Group();
- for(let j=0;j<3;j++){
-  ball(c,mat(0xffffff),j*0.45,0,0,
-   0.48,0.35,0.35);
- }
- c.position.set(-7+i*4,5.5,-12);
- scene.add(c);
- clouds.push(c);
+/* POHON */
+const trees = [];
+
+function createTree(x, z, scale = 1) {
+  const tree = new THREE.Group();
+  tree.position.set(x, 0, z);
+  tree.scale.setScalar(scale);
+  scene.add(tree);
+
+  const trunk = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.15, 0.22, 2, 8),
+    brown
+  );
+  trunk.position.y = 1;
+  trunk.castShadow = true;
+  tree.add(trunk);
+
+  sphere(tree, 0, 2.3, 0, 1.0, 1.1, 1.0, material(0x368440));
+  sphere(tree, -0.55, 2.1, 0, 0.7, 0.75, 0.7, material(0x438f43));
+  sphere(tree, 0.55, 2.2, 0, 0.7, 0.8, 0.7, material(0x2f7538));
+
+  trees.push(tree);
 }
 
-// ANIMATION
+for (let z = -20; z <= 25; z += 7) {
+  createTree(-5, z, 1);
+  createTree(5, z - 2, 0.9);
+}
 
-// ANIMATION
+/* SEMAK-SEMAK */
+for (let z = -12; z < 25; z += 5) {
+  sphere(scene, -3.1, 0.45, z, 0.55, 0.45, 0.55, green);
+  sphere(scene, 3.1, 0.45, z - 2, 0.55, 0.45, 0.55, green);
+}
+
+/* AWAN */
+const clouds = [];
+
+function createCloud(x, y, z) {
+  const cloud = new THREE.Group();
+  cloud.position.set(x, y, z);
+  scene.add(cloud);
+
+  const cloudMat = material(0xffffff);
+  sphere(cloud, 0, 0, 0, 1.1, 0.5, 0.5, cloudMat);
+  sphere(cloud, 0.8, 0.1, 0, 0.8, 0.55, 0.5, cloudMat);
+  sphere(cloud, -0.7, 0, 0, 0.7, 0.4, 0.5, cloudMat);
+
+  clouds.push(cloud);
+}
+
+createCloud(-5, 10, -12);
+createCloud(4, 12, -20);
+createCloud(7, 9, 2);
+
+/* KARAKTER ARKA */
+const arka = new THREE.Group();
+scene.add(arka);
+arka.position.set(0, 0, -4);
+
+/* BADAN */
+const body = new THREE.Group();
+body.position.y = 1.55;
+arka.add(body);
+
+box(body, 0.85, 1.05, 0.48, 0, 0, 0, white);
+
+/* KERAH DAN DASI */
+box(body, 0.24, 0.18, 0.52, 0, 0.48, 0, white);
+box(body, 0.13, 0.53, 0.05, 0, 0.08, 0.27, navy);
+box(body, 0.21, 0.15, 0.06, 0, 0.37, 0.28, navy);
+
+/* KEPALA */
+const head = new THREE.Group();
+head.position.set(0, 0.85, 0);
+body.add(head);
+
+sphere(head, 0, 0, 0, 0.43, 0.48, 0.39, skin);
+
+/* RAMBUT */
+sphere(head, 0, 0.3, -0.03, 0.45, 0.3, 0.4, black);
+sphere(head, -0.27, 0.18, 0.19, 0.17, 0.24, 0.2, black);
+sphere(head, 0.27, 0.18, 0.19, 0.17, 0.24, 0.2, black);
+
+/* MATA */
+const eyeMat = material(0x171717);
+sphere(head, -0.15, 0.02, 0.36, 0.045, 0.06, 0.025, eyeMat);
+sphere(head, 0.15, 0.02, 0.36, 0.045, 0.06, 0.025, eyeMat);
+
+/* HIDUNG */
+sphere(head, 0, -0.08, 0.4, 0.06, 0.07, 0.06, skin);
+
+/* CELANA */
+const waist = box(
+  arka, 0.72, 0.35, 0.43,
+  0, 1.05, 0, pantsMat
+);
+
+/* KAKI DENGAN POROS SENDI */
+const legs = [];
+
+function createLeg(x) {
+  const pivot = new THREE.Group();
+  pivot.position.set(x, 1.0, 0);
+  arka.add(pivot);
+
+  box(pivot, 0.28, 0.85, 0.3, 0, -0.42, 0, pantsMat);
+  box(pivot, 0.3, 0.16, 0.5, 0, -0.86, 0.09, black);
+
+  legs.push(pivot);
+}
+
+createLeg(-0.2);
+createLeg(0.2);
+
+/* TANGAN */
+const arms = [];
+
+function createArm(x) {
+  const pivot = new THREE.Group();
+  pivot.position.set(x, 1.9, 0);
+  body.add(pivot);
+
+  box(pivot, 0.25, 0.75, 0.27, 0, -0.35, 0, white);
+  sphere(pivot, 0, -0.78, 0, 0.13, 0.15, 0.13, skin);
+
+  arms.push(pivot);
+}
+
+createArm(-0.55);
+createArm(0.55);
+
+/* TAS PUNGGUNG */
+box(arka, 0.65, 0.85, 0.25, 0, 1.65, -0.32, black);
+
+/* KAMERA AWAL */
+camera.position.set(0, 3.2, 3);
+camera.lookAt(0, 1.5, -4);
+
+/* ANIMASI */
 const clock = new THREE.Clock();
-const duration = 10;
+const duration = 12;
 
-function animate(){
+function animate() {
   requestAnimationFrame(animate);
 
   const t = clock.getElapsedTime();
-
-  // Arka walks forward for 10 seconds
-  const progress = Math.min(t/duration,1);
-  arka.position.z = -5 + progress*10;
-
-  // Walking cycle
+  const progress = Math.min(t / duration, 1);
   const walking = t < duration;
 
-  if(walking){
-    arms[0].rotation.x = Math.sin(t*7)*0.65;
-    arms[1].rotation.x = -Math.sin(t*7)*0.65;
+  /* ARKA BERJALAN MAJU */
+  arka.position.z = -4 + progress * 9;
 
-    legs[0].rotation.x = -Math.sin(t*7)*0.75;
-    legs[1].rotation.x = Math.sin(t*7)*0.75;
+  if (walking) {
+    const step = Math.sin(t * 7);
 
-    arka.position.y = Math.abs(Math.sin(t*7))*0.045;
-  }else{
-    arms.forEach(a=>a.rotation.x=0);
-    legs.forEach(l=>l.rotation.x=0);
-    arka.position.y=0;
+    legs[0].rotation.x = step * 0.65;
+    legs[1].rotation.x = -step * 0.65;
+
+    arms[0].rotation.x = -step * 0.45;
+    arms[1].rotation.x = step * 0.45;
+
+    arka.position.y = Math.abs(Math.sin(t * 7)) * 0.045;
+  } else {
+    legs.forEach(l => l.rotation.x = 0);
+    arms.forEach(a => a.rotation.x = 0);
+    arka.position.y = 0;
   }
 
-  // Natural head movement
-  head.rotation.y = Math.sin(t*1.5)*0.05;
+  /* GERAKAN KEPALA */
+  head.rotation.y = Math.sin(t * 1.3) * 0.06;
 
-  // Camera follows Arka
-  camera.position.x +=
-    (arka.position.x-camera.position.x)*0.05;
+  /* KAMERA MENGIKUTI ARKA */
+  camera.position.x += (arka.position.x - camera.position.x) * 0.04;
+  camera.position.z += (arka.position.z + 7 - camera.position.z) * 0.04;
+  camera.position.y += (3.2 - camera.position.y) * 0.04;
 
-  camera.position.z +=
-    (arka.position.z+8-camera.position.z)*0.05;
+  camera.lookAt(arka.position.x, 1.5, arka.position.z);
 
-  camera.lookAt(arka.position.x,1.4,arka.position.z);
-
-  // Moving clouds
-  clouds.forEach((c,i)=>{
-    c.position.x += 0.003+i*0.0003;
-    if(c.position.x>10)c.position.x=-10;
+  /* AWAN BERGERAK */
+  clouds.forEach((cloud, i) => {
+    cloud.position.x += 0.006 + i * 0.001;
+    if (cloud.position.x > 12) cloud.position.x = -12;
   });
 
-  // Wind in trees
-  trees.forEach((tree,i)=>{
-    tree.rotation.z=Math.sin(t*1.5+i)*0.025;
+  /* POHON TERTIUP ANGIN */
+  trees.forEach((tree, i) => {
+    tree.rotation.z = Math.sin(t * 1.5 + i) * 0.025;
   });
 
-  renderer.render(scene,camera);
+  renderer.render(scene, camera);
 }
 
+/* UKURAN LAYAR */
+window.addEventListener("resize", () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
 animate();
+</script>
+</body>
+</html>
+
+
+    
