@@ -38,7 +38,7 @@ Space resmi Tencent saat diperiksa berstatus **Running on Zero**. Implementasiny
 - Model card: https://huggingface.co/tencent/Hunyuan3D-2mv
 - Kode model: https://github.com/Tencent-Hunyuan/Hunyuan3D-2
 - Model 2mv memang merupakan fine-tune yang mendukung multi-view controlled shape generation.
-- Output shape generation merupakan geometri 3D. Tekstur/PBR adalah tahap terpisah dan tidak boleh diasumsikan tersedia pada setiap konfigurasi Space.
+- Tombol `Gen Shape` menghasilkan `white_mesh.glb`. Space juga mempunyai tombol `Gen Textured Shape` yang menghasilkan `textured_mesh.glb`, tetapi tombol tersebut hanya ditampilkan bila texture generator berhasil dimuat (`HAS_TEXTUREGEN=True`). Pada source Space, shape-only diberi batas GPU 40 detik dan proses gabungan shape+texture 90 detik. Jadi file bertekstur hanya boleh dinyatakan tersedia setelah tombol terlihat dan output textured GLB benar-benar diunduh.
 - ZeroGPU tersedia untuk pengguna gratis; dokumentasi Hugging Face saat audit menyebut kuota 5 menit GPU per hari untuk akun gratis dan 2 menit untuk pengguna tanpa autentikasi. Antrean dan kuota dapat berubah. Jangan membeli kredit atau mengaktifkan hardware berbayar; berhenti jika kuota gratis habis.
 - Status lisensi harus dicatat sebelum distribusi. Model card memakai Tencent Hunyuan Community License, sementara header kode Space memuat komentar lama yang menyebut non-commercial license. Ada ketidakkonsistenan teks tersebut; periksa LICENSE yang berlaku di Space/model pada saat penggunaan. Jangan menyimpulkan bahwa Space gratis berarti seluruh penggunaan dan distribusi bebas syarat.
 - Perjanjian Hunyuan3D-2 yang diperiksa mengecualikan wilayah EU, UK, dan Korea Selatan serta memiliki ketentuan distribusi dan ambang lebih dari 1 juta monthly active users. Periksa naskah perjanjian terkini dan cakupan khusus 2mv sebelum penggunaan komersial atau distribusi model/derivatif.
@@ -56,7 +56,7 @@ Space resmi Hunyuan3D-2.1 juga saat audit berstatus **Running on Zero** dan meny
 - File LICENSE repository menyebut Tencent Hunyuan 3D 2.1 Community License Agreement: wilayah EU/UK/Korea Selatan dikecualikan; distribusi karya/model mempunyai kewajiban pemberitahuan; penggunaan komersial dengan MAU lebih dari 1 juta membutuhkan izin tambahan. Source Gradio masih memuat komentar "NON-COMMERCIAL LICENSE", sehingga simpan salinan LICENSE aktual dan jangan mengandalkan komentar kode sebagai pengganti teks perjanjian.
 - Space merupakan hosted service tanpa biaya penggunaan ZeroGPU dalam kuota gratis yang tersedia. Proses penuh dapat memakan sebagian besar kuota harian; jangan membeli kredit atau mengaktifkan hardware berbayar.
 
-**Keputusan:** Hunyuan3D-2.1 adalah kandidat texturing/PBR bersyarat, bukan jalur utama yang sudah terbukti multi-view. Untuk bentuk Arka, Hunyuan3D-2mv tetap kandidat utama karena konfigurasi resminya secara eksplisit menerima empat tampilan, tetapi output Space yang diperiksa hanya memberi GLB geometri putih. Jangan gabungkan dua hasil berbeda atau mengeklaim mesh+tekstur final sebelum ada file yang benar-benar diperiksa.
+**Keputusan:** Hunyuan3D-2mv adalah kandidat utama untuk bentuk Arka karena Space resminya secara eksplisit menyediakan empat slot tampilan. Gunakan `Gen Textured Shape` jika tombol benar-benar tersedia; jika tidak, unduh `white_mesh.glb` dan catat bahwa tekstur masih belum ada. Jangan menganggap tekstur tersedia sebelum memeriksa file GLB hasil unduhan.
 
 ### Kandidat rigging: SkinTokens / TokenRig
 
