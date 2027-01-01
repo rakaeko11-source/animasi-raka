@@ -1,4 +1,5 @@
 import { VehiclePhysics, VehicleRigController, VehicleFleetSystem } from "./vehicle-physics.js";
+import { applyAnimeCelShading } from "../render/anime-cel-shading.js";
 
 /**
  * Scene-level bridge between Three.js vehicle models and the fleet physics.
@@ -6,9 +7,11 @@ import { VehiclePhysics, VehicleRigController, VehicleFleetSystem } from "./vehi
  * simulation, input routing, fleet collisions and visual transform syncing.
  */
 export class VehicleSceneSystem {
-  constructor({ scene, collisionRestitution = 0.18, collisionIterations = 2 } = {}) {
+  constructor({ scene, THREE = null, collisionRestitution = 0.18, collisionIterations = 2 } = {}) {
     if (!scene?.add) throw new Error("VehicleSceneSystem requires a Three.js scene.");
     this.scene = scene;
+    this.THREE = THREE;
+    this.styles = new Map();
     this.fleet = new VehicleFleetSystem({ collisionRestitution, collisionIterations });
     this.rigs = new Map();
     this.inputs = {};
@@ -21,6 +24,7 @@ export class VehicleSceneSystem {
     const physics = new VehiclePhysics({ ...physicsOptions, type });
     physics.reset(position);
     const rig = new VehicleRigController({ physics, root, wheels, steeringWheels, propeller, rotor });
+    if (this.THREE) this.styles.set(id, applyAnimeCelShading(root, this.THREE, { levels: 4 }));
     if (!root.parent) this.scene.add(root);
     this.fleet.add(id, physics, { radius, onCollision });
     this.rigs.set(id, rig);
@@ -32,6 +36,8 @@ export class VehicleSceneSystem {
     const rig = this.rigs.get(id);
     if (!rig) return false;
     this.fleet.remove(id);
+    this.styles.get(id)?.dispose();
+    this.styles.delete(id);
     this.rigs.delete(id);
     if (removeObject) rig.root.parent?.remove?.(rig.root);
     return true;
