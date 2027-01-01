@@ -207,3 +207,17 @@ The inline JavaScript syntax is checked by `npm run check`, and project unit tes
 
 ### Verification
 Run `npm run check` and `npm test`. These tests verify local code contracts only. They do not verify provider connectivity, free GPU availability, model inference, Blender MCP, or generated mesh quality.
+
+
+## Free procedural auto-rigging — 2027-01-01
+
+- `src/characters/procedural-auto-rig.js` now implements a local browser-side pipeline: geometry bounds -> anatomy template -> parented semantic joints -> per-vertex distance-based skin weights -> Three.js `SkinnedMesh` and `Skeleton`.
+- Built-in starting templates: humanoid, quadruped, avian, serpentine and insectoid. Character identity and proportions are not hard-coded to Arka.
+- This is deterministic template fitting, not a learned neural model. It does not infer hidden anatomy, understand arbitrary mesh topology, separate intersecting body parts, or guarantee production-quality deformation. Each result is marked `requiresReview`.
+- The module is an API for the editor/runtime; it is not yet wired to a visible upload-and-rig button in a studio page. Do not claim end-user auto-rigging is already available until that UI integration and visual deformation tests are complete.
+- Free-only policy: browser-side CPU execution only. No cloud worker, hosted inference, API key, token, credit, trial, or billable resource is used.
+- Tests cover template coverage, joint hierarchy/bounds, normalized four-influence weights, and invalid inputs. These tests do not replace testing on real GLB/GLTF meshes and Android devices.
+
+### What this reproduces from the UniRig workflow
+
+UniRig's published design separates skeleton-tree prediction from per-vertex skinning prediction. This implementation mirrors those two engineering stages with anatomy templates and geometric distance weighting, but does not reproduce its learned transformer, point-cloud encoder, cross-attention model, training data, or accuracy. UniRig's official repository documents a CUDA-enabled GPU requirement (8 GB VRAM minimum) for generation; that is not a viable assumption for this static mobile browser project. See https://github.com/VAST-AI-Research/UniRig and https://zjp-shadow.github.io/works/UniRig/.
