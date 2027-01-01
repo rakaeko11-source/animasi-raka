@@ -1,0 +1,45 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {
+  getAutoRigProfileNames, buildAutoRigDefinition, computeAutoSkinWeights
+} from "../src/characters/procedural-auto-rig.js";
+
+const bounds={min:{x:-1,y:0,z:-0.5},max:{x:1,y:2,z:0.5}};
+
+test("offers universal anatomical templates, not a character-locked rig",()=>{
+  assert.deepEqual(getAutoRigProfileNames(),["humanoid","quadruped","avian","serpentine","insectoid"]);
+  for(const type of getAutoRigProfileNames()){
+    const rig=buildAutoRigDefinition(bounds,type);
+    assert.ok(rig.joints.length>=5,type);
+    assert.ok(rig.joints.some(j=>j.name==="head") || type==="serpentine");
+    assert.ok(rig.segments.length>0,type);
+  }
+});
+
+test("builds parented humanoid skeleton points inside mesh bounds",()=>{
+  const rig=buildAutoRigDefinition(bounds,"humanoid");
+  assert.equal(rig.joints[0].name,"hips");
+  assert.equal(rig.joints.find(j=>j.name==="head").parent,"neck");
+  for(const joint of rig.joints){
+    assert.ok(joint.position.every(Number.isFinite));
+    assert.ok(joint.position[1]>=0 && joint.position[1]<=2);
+  }
+});
+
+test("computes four normalized skin influences for every vertex",()=>{
+  const rig=buildAutoRigDefinition(bounds,"humanoid");
+  const weights=computeAutoSkinWeights(new Float32Array([0,0.1,0, 0,1,0, 0,1.9,0]),rig);
+  assert.equal(weights.skinIndex.length,12);
+  assert.equal(weights.skinWeight.length,12);
+  for(let i=0;i<weights.skinWeight.length;i+=4){
+    const sum=weights.skinWeight[i]+weights.skinWeight[i+1]+weights.skinWeight[i+2]+weights.skinWeight[i+3];
+    assert.ok(Math.abs(sum-1)<1e-5);
+  }
+  assert.ok([...weights.skinIndex].every(i=>i>=0 && i<rig.segments.length));
+});
+
+test("rejects unsupported anatomy and invalid geometry",()=>{
+  assert.throws(()=>buildAutoRigDefinition(bounds,"dragon"),/Unsupported/);
+  assert.throws(()=>buildAutoRigDefinition({min:{x:0,y:0,z:0},max:{x:0,y:1,z:1}}),/degenerate/);
+  assert.throws(()=>computeAutoSkinWeights([0,1],buildAutoRigDefinition(bounds)),/flat xyz/);
+});
