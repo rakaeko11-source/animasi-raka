@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   getAutoRigProfileNames, buildAutoRigDefinition, computeAutoSkinWeights
 } from "../src/characters/procedural-auto-rig.js";
+import { getAutoRigActions, getAutoRigMotionBoneNames } from "../src/animation/auto-rig-motion.js";
 
 const bounds={min:{x:-1,y:0,z:-0.5},max:{x:1,y:2,z:0.5}};
 
