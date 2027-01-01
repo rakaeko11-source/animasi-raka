@@ -9,7 +9,7 @@ const EXPRESSION_ALIASES = Object.freeze({
   happy: { smile: ["smile", "happy", "mouthsmile"], cheekRaise: ["cheekraise", "cheeksquint"] },
   sad: { frown: ["frown", "sad", "mouthfrown"], browDown: ["browdown", "browlowerer"] },
   angry: { browDown: ["browdown", "browlowerer"], squint: ["squint", "eyesquint"] },
-  surprised: { jawOpen: ["jawopen", "mouthopen"], browUp: ["browup", "browinnerup"], eyesWide: ["eyeswide", "eyeb Open"] },
+  surprised: { jawOpen: ["jawopen", "mouthopen"], browUp: ["browup", "browinnerup"], eyesWide: ["eyeswide", "eyeswide"] },
   blink: { blink: ["blink", "eyeblink", "eyesclosed"] }
 });
 
@@ -111,11 +111,11 @@ export class CharacterRigController {
     if (!Number.isFinite(amount)) return { ok: false, reason: "invalid-intensity" };
     const changed = [];
     const missing = [];
+    for (const item of this.morphs) {
+      const key = item.mesh.uuid + ":" + item.index;
+      item.mesh.morphTargetInfluences[item.index] = this.morphRest.get(key) || 0;
+    }
     if (expression === "neutral") {
-      for (const item of this.morphs) {
-        const key = item.mesh.uuid + ":" + item.index;
-        item.mesh.morphTargetInfluences[item.index] = this.morphRest.get(key) || 0;
-      }
       return { ok: true, expression, changed: this.morphs.length, missing: [] };
     }
     for (const [semantic, aliases] of Object.entries(definition)) {
