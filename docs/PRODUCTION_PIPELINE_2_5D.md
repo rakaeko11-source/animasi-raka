@@ -129,3 +129,27 @@ A separate mobile browser proof is available at `/studio-humanoid.html`.
 
 ### Verification gate
 The inline JavaScript syntax is checked by `npm run check`, and project unit tests run with `npm test`. A successful CI run does not replace visual testing on the target Android phone; verify that the CDN module loads, the character renders, and each playback control produces visible motion.
+
+
+## Anime 2.5D implementation increment — 2027-01-01
+
+### Implemented in code
+- `src/animation/anime-2.5d-pipeline.js` defines reusable asset contracts for human, animal, creature, plant, world, prop, vehicle and effect categories. It enforces stable IDs, safe source paths, draft/review/approved states, identity metadata, layered source parts, and shot camera/depth/parallax/audio metadata.
+- Approval requires explicit identity and visual review flags. A source asset cannot become canonical merely because it was imported.
+- `src/render/anime-cel-shading.js` adds a shared four-tone cel gradient and silhouette shell outlines for Three.js meshes. Physically transmissive materials are preserved instead of being flattened into toon materials.
+- The main 3D scene, vehicle studio, and imported GLB/GLTF characters receive the anime cel treatment. The 2.5D compositor now accepts all eight visual categories, per-layer parallax, opacity, and simple ambient motion.
+- 2.5D shot exports now include the normalized universal shot contract.
+
+### Not yet achieved; do not claim completion
+- The repository still contains no approved production artwork/model library for Arka, the supporting cast, animals, creatures, plants, locations, props or vehicles. The current 3D meshes and generated ambient objects remain prototypes.
+- Cel shading and outlines improve rendering style but do not replace hand-authored anime designs, detailed textures, facial rigs, articulated cutout parts, or pose sequences.
+- The compositor's float/sway/drift/pulse modes animate image layers, not anatomical joints. Walking, acting, hand contact and facial performance still require separated artwork or rigged assets.
+- There is no proof yet of visual quality on the user's Android device; CI can verify initialization and runtime errors, not artistic quality or sustained frame rate.
+
+### Next production stages
+1. Create canonical model sheets and full-body turnaround references for each approved character/species and location.
+2. Produce layered transparent artwork for 2.5D cutout animation, with pivots and occlusion masks; use rigged 3D only for shots that need full spatial rotation.
+3. Build a real asset library with source, license, version, identity-lock metadata, preview, and approval status.
+4. Upgrade character puppets with species-specific joint graphs, IK/contact constraints, face/eye/mouth layers, and pose libraries.
+5. Create reusable plant, world, prop, creature and vehicle asset families with animator-friendly pivots and environment reactions.
+6. Validate a short representative anime scene visually on Android before claiming production readiness.
