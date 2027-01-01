@@ -1,3 +1,5 @@
+import { applyAnimeCelShading } from "../render/anime-cel-shading.js";
+
 /**
  * Mobile-friendly scene editor for the Three.js animation studio.
  * Edits existing scene objects, imports GLB/GLTF character assets by URL,
@@ -204,6 +206,7 @@ export function mountSceneEditor({
         model: url, capabilities: [], actions: {}
       });
       const instance = await characterFactory.create(id, { instanceId, metadata: { importedFrom: url } });
+      instance.animeStyle = applyAnimeCelShading(instance.root, THREE, { levels: 4 });
       scene.add(instance.root);
       addObject(instanceId, instance.root, id);
       el("studioObject").value = instanceId;
