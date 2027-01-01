@@ -73,8 +73,10 @@ export class UniversalAnimationSystem {
     for (const semantic of Object.keys(profile)) {
       if (this.resolve(instance, semantic)) result.push(semantic);
     }
-    for (const semantic of instance.controller.definition.capabilities) {
-      if (!result.includes(semantic)) result.push(semantic);
+    if (instance.controller.proceduralUpdate) {
+      for (const semantic of instance.controller.definition.capabilities) {
+        if (!result.includes(semantic)) result.push(semantic);
+      }
     }
     return result;
   }
