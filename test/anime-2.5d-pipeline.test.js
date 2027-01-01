@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { approveVisualAsset, getAnimeQualityProfile, normalizeAnimeShot, validateVisualAsset } from "../src/animation/anime-2.5d-pipeline.js";
+import { approveVisualAsset, getAnimeQualityProfile, normalizeAnimeShot, validateShotAssetApproval, validateVisualAsset } from "../src/animation/anime-2.5d-pipeline.js";
 
 test("validates reusable visual assets across all production categories", () => {
   for (const category of ["human","animal","creature","plant","world","prop","vehicle","effect"]) {
@@ -30,4 +30,12 @@ test("provides bounded mobile quality profiles", () => {
   assert.equal(getAnimeQualityProfile("low").shadows,false);
   assert.equal(getAnimeQualityProfile("high").textureLimit,4096);
   assert.equal(getAnimeQualityProfile("unknown").level,"medium");
+});
+
+test("final shot validation rejects missing, draft and mismatched assets", () => {
+  const shot={duration:4,assets:[{assetId:"arka-main",category:"human"}]};
+  assert.throws(()=>validateShotAssetApproval(shot,[]),/missing/);
+  assert.throws(()=>validateShotAssetApproval(shot,[{id:"arka-main",category:"human",status:"DRAFT"}]),/not approved/);
+  assert.throws(()=>validateShotAssetApproval(shot,[{id:"arka-main",category:"animal",status:"APPROVED"}]),/mismatch/);
+  assert.equal(validateShotAssetApproval(shot,[{id:"arka-main",category:"human",status:"APPROVED"}]).assets.length,1);
 });
