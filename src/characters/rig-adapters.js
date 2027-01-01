@@ -1,3 +1,4 @@
+import { validateAnatomyProfile } from "./anatomy-profiles.js";
 /**
  * Anatomy-aware rig adapters for Three.js r170.
  * Adapters discover and validate existing bones; they do not invent a rig.
@@ -26,6 +27,31 @@ const QUADRUPED_ALIASES = {
   rearLeftUpper: ["rearleftupperleg", "thigh_l", "upleg_l"],
   rearRightUpper: ["rearrightupperleg", "thigh_r", "upleg_r"],
   tail: ["tail", "tail1"]
+};
+
+const AVIAN_ALIASES = {
+  root: ["root", "hips", "pelvis"], spine: ["spine", "body", "thorax"],
+  head: ["head"], leftWing: ["leftwing", "wing_l", "wingleft"],
+  rightWing: ["rightwing", "wing_r", "wingright"],
+  leftLeg: ["leftleg", "leg_l"], rightLeg: ["rightleg", "leg_r"],
+  neck: ["neck"], beak: ["beak", "bill"], tail: ["tail", "tail1"],
+  leftWingTip: ["leftwingtip", "wingtip_l"], rightWingTip: ["rightwingtip", "wingtip_r"]
+};
+const SERPENTINE_ALIASES = {
+  root: ["root", "hips"], bodyFront: ["bodyfront", "spine", "body1"],
+  bodyMid: ["bodymid", "body2", "spine2"], bodyRear: ["bodyrear", "body3", "spine3"],
+  head: ["head"], neck: ["neck"], tail: ["tail", "tail1"], jaw: ["jaw"]
+};
+const INSECTOID_ALIASES = {
+  root: ["root", "hips"], thorax: ["thorax", "chest", "body"],
+  head: ["head"], frontLeftLeg: ["frontleftleg", "leg1_l", "frontlegl"],
+  frontRightLeg: ["frontrightleg", "leg1_r", "frontr_legr"],
+  middleLeftLeg: ["middleleftleg", "leg2_l", "midlegl"],
+  middleRightLeg: ["middlerightleg", "leg2_r", "midlegr"],
+  rearLeftLeg: ["rearleftleg", "leg3_l", "rearlegl"],
+  rearRightLeg: ["rearrightleg", "leg3_r", "rear_legr"],
+  abdomen: ["abdomen"], leftAntenna: ["leftantenna", "antenna_l"],
+  rightAntenna: ["rightantenna", "antenna_r"], mandible: ["mandible"]
 };
 
 function normalizeBoneName(name) {
@@ -59,6 +85,7 @@ export class RigAdapter {
     );
     return {
       rigType: this.type,
+      anatomy: validateAnatomyProfile(this.type),
       boneCount: bones.length,
       resolved,
       missing, optionalMissing,
@@ -102,6 +129,9 @@ export class RigAdapterRegistry {
     this.adapters = new Map([
       ["humanoid", new HumanoidRigAdapter()],
       ["quadruped", new QuadrupedRigAdapter()],
+      ["avian", new RigAdapter("avian", AVIAN_ALIASES, ["root", "spine", "head", "leftWing", "rightWing", "leftLeg", "rightLeg"])],
+      ["serpentine", new RigAdapter("serpentine", SERPENTINE_ALIASES, ["root", "bodyFront", "bodyMid", "bodyRear", "head"])],
+      ["insectoid", new RigAdapter("insectoid", INSECTOID_ALIASES, ["root", "thorax", "head", "frontLeftLeg", "frontRightLeg", "middleLeftLeg", "middleRightLeg", "rearLeftLeg", "rearRightLeg"])],
       ["custom", new CustomRigAdapter()]
     ]);
   }
