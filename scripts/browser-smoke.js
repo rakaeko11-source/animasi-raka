@@ -142,6 +142,17 @@ try {
         page.locator("#export").click()
       ]);
       if (rigDownload.suggestedFilename() !== "animasi-raka-auto-rig.glb") throw new Error("Auto-rig export filename mismatch");
+      const exportedPath = await rigDownload.path();
+      const exportedBuffer = await readFile(exportedPath);
+      if (exportedBuffer.length < 100) throw new Error("Exported GLB is unexpectedly small or empty");
+      await page.locator("#file").setInputFiles({
+        name: rigDownload.suggestedFilename(),
+        mimeType: "model/gltf-binary",
+        buffer: exportedBuffer
+      });
+      await page.waitForFunction(() => document.querySelector("#status")?.textContent.includes("Model dimuat"), null, { timeout: 30000 });
+      const roundTrip = await page.locator("#meshChoice option").count();
+      if (roundTrip < 1) throw new Error("Exported rigged GLB could not be re-imported");
     } else if (route === "/studio-humanoid.html") {
       await page.waitForFunction(() => document.querySelector("#status")?.textContent.includes("berhasil dimuat"), null, { timeout: 60000 });
       const style = await page.evaluate(() => window.__HUMANOID_ANIME_STYLE__);
