@@ -18,7 +18,8 @@ const MOTION_BONES = Object.freeze({
   insectoid: ["root","thorax","head","abdomen","frontLeftLeg","frontRightLeg","middleLeftLeg","middleRightLeg","rearLeftLeg","rearRightLeg","leftWing","rightWing","leftAntenna","rightAntenna"]
 });
 export function getAutoRigMotionBoneNames(type){ return [...(MOTION_BONES[type]||[])]; }
-\nconst clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
+
+const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
 const finite=(v,fallback)=>Number.isFinite(Number(v))?Number(v):fallback;
 const angleDelta=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a));
 
