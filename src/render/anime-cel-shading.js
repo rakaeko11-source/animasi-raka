@@ -54,8 +54,9 @@ export function applyAnimeCelShading(root, THREE, { levels = 4, include = null, 
   const outlineMaterial = outlines ? new THREE.MeshBasicMaterial({
     color: outlineColor, side: THREE.BackSide, depthWrite: true, depthTest: true
   }) : null;
+  const createdOutlines = [];
   if (outlineMaterial) {
-    for (const mesh of outlineMeshes) {
+    for (const mesh of [...outlineMeshes]) {
       if (!mesh.parent || mesh.isInstancedMesh) continue;
       const shell = mesh.isSkinnedMesh
         ? new THREE.SkinnedMesh(mesh.geometry, outlineMaterial)
@@ -77,10 +78,9 @@ export function applyAnimeCelShading(root, THREE, { levels = 4, include = null, 
         shell.morphTargetDictionary = mesh.morphTargetDictionary;
       }
       mesh.parent.add(shell);
-      outlineMeshes.push(shell);
+      createdOutlines.push(shell);
     }
   }
-  const createdOutlines = outlineMeshes.filter(mesh => mesh.userData?.skipAnimeOutline);
   return {
     meshes, materials, outlines: createdOutlines.length, gradientMap,
     dispose() {
