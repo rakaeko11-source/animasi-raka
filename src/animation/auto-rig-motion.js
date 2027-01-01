@@ -74,11 +74,20 @@ export class AutoRigMotionController {
       current[axis]=value*intensity;
       offsets.set(name,current);
     };
+    const add=(name,axis,value)=>{
+      if(!this.bones.has(name)) return;
+      const current=offsets.get(name)||{x:0,y:0,z:0};
+      current[axis]+=value*intensity;
+      offsets.set(name,current);
+    };
     const sin=(phase,amp)=>Math.sin(phase)*amp;
     const move=(name,axis,value)=>{if(!this.bones.has(name))return;const current=positionOffsets.get(name)||{x:0,y:0,z:0};current[axis]=value*intensity;positionOffsets.set(name,current)};
     const walk=["walk","run","trot","gallop","crawl","climb","slither","swim","hop"].includes(action);
     const fast=["run","gallop"].includes(action);
-    const stride=(fast?0.82:0.52)*(0.5+energy*0.5);
+    const moodStrideScale=this.type==="humanoid"
+      ? (mood==="alert"?1.08:mood==="tired"?0.68:mood==="playful"?1.12:1)
+      : 1;
+    const stride=(fast?0.82:0.52)*(0.5+energy*0.5)*moodStrideScale;
     const idleScale=mood==="alert"?1.7:mood==="tired"?0.45:mood==="playful"?1.3:1;
 
     if(this.type==="humanoid"){
@@ -173,6 +182,14 @@ export class AutoRigMotionController {
     // Small natural idle motion is retained while transitioning between actions.
     if(action==="idle"){
       put(this.type==="humanoid"?"chest":this.type==="serpentine"?"bodyMid":"spine","x",sin(p*0.7,0.012*idleScale));
+    }
+    // Wind adds a small, counterbalanced torso sway to humanoids. Hair and loose
+    // clothing still need dedicated secondary-motion bones or simulation.
+    if(this.type==="humanoid"&&wind>0){
+      const sway=sin(p*0.55+0.4,wind*0.05);
+      add("spine","z",sway);
+      add("chest","z",-sway*0.52);
+      add("head","z",-sway*0.28);
     }
     // Environment response: slope lean, wind response and fatigue-scaled motion.
     const rootName=this.type==="humanoid"?"hips":"root";
