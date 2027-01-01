@@ -51,14 +51,22 @@ try {
       const types = ["car","motorcycle","bicycle","truck","bus","boat","airplane","helicopter"];
       for (const type of types) {
         await page.locator("#type").selectOption(type);
-        const actual = await page.evaluate(() => window.__VEHICLE_DIAGNOSTICS__.type);
-        if (actual !== type) throw new Error("Vehicle selection failed: " + type);
+        const visual = await page.evaluate(() => ({type:window.__VEHICLE_DIAGNOSTICS__.type,meshes:window.__VEHICLE_DIAGNOSTICS__.visualMeshCount,wheels:window.__VEHICLE_DIAGNOSTICS__.wheelCount}));
+        if (visual.type !== type) throw new Error("Vehicle selection failed: " + type);
+        if (visual.meshes < 5) throw new Error("Vehicle visual model is incomplete: " + type + " (" + visual.meshes + " meshes)");
+        if (["car","truck","bus","motorcycle","bicycle"].includes(type) && visual.wheels < 2) throw new Error("Vehicle wheels missing: " + type);
       }
-      await page.locator("#throttle").dispatchEvent("pointerdown");
+      await page.locator("#type").selectOption("car");
+      await page.locator("#throttle").click({ noWaitAfter: true, timeout: 5000 }).catch(async () => {
+        const button = await page.locator("#throttle").boundingBox();
+        await page.mouse.move(button.x + button.width / 2, button.y + button.height / 2);
+        await page.mouse.down();
+        await page.waitForTimeout(500);
+        await page.mouse.up();
+      });
       await page.waitForTimeout(500);
       const speed = await page.evaluate(() => window.__VEHICLE_DIAGNOSTICS__.state.speed);
-      await page.locator("#throttle").dispatchEvent("pointerup");
-      if (!(speed > 0)) throw new Error("Vehicle throttle did not accelerate");
+      if (!(speed > 0)) throw new Error("Vehicle throttle did not accelerate: " + speed);
     } else if (route === "/studio-humanoid.html") {
       await page.waitForFunction(() => document.querySelector("#status")?.textContent.includes("berhasil dimuat"), null, { timeout: 60000 });
       for (const mode of ["idle", "walk", "run"]) {
