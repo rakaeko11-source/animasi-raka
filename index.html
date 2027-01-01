@@ -37,6 +37,7 @@ canvas { display:block; width:100%; height:100%; touch-action:pan-y; }
 
 <script type="module">
 import * as THREE from "three";
+import { CharacterRegistry, CharacterFactory } from "./src/characters/character-system.js";
 
 /* PENGATURAN DASAR */
 const scene = new THREE.Scene();
@@ -377,6 +378,24 @@ createArm(0.55);
 /* TAS PUNGGUNG */
 box(arka, 0.65, 0.85, 0.25, 0, 1.65, -0.32, black);
 
+// REGISTRY MULTI-KARAKTER: Arka terdaftar sebagai satu profil, bukan template universal.
+const characterRegistry = new CharacterRegistry();
+characterRegistry.register({
+  id: "arka",
+  displayName: "Arka",
+  assetVersion: "0.1.0",
+  status: "DRAFT",
+  rigType: "humanoid",
+  animatorProfile: "humanoidTeen",
+  capabilities: ["idle", "walk", "wave"],
+  model: null
+});
+const characterFactory = new CharacterFactory(characterRegistry, THREE);
+const arkaInstance = characterFactory.attachExisting("arka", arka, {
+  instanceId: "arka-main",
+  metadata: { source: "procedural-demo", finalModel: false }
+});
+
 /* TEMAN SEKELAS ARKA DI DEKAT GERBANG */
 const classmates = [];
 function createClassmate(x, z, shirtColor, pantsColor) {
@@ -419,6 +438,8 @@ function animate() {
   const t = elapsed;
   const progress = Math.min(t / duration, 1);
   const walking = t < duration;
+  arkaInstance.controller.state = walking ? "walk" : (t < duration + 6 ? "wave" : "idle");
+  characterFactory.update(delta);
 
   /* ARKA BERJALAN MENDEKATI GERBANG */
   arka.position.z = -4 + progress * 14.5;
