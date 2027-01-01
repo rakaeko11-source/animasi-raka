@@ -1,4 +1,5 @@
 import { RigAdapterRegistry } from "./rig-adapters.js";
+import { AssetManager } from "../assets/asset-manager.js";
 
 /** Registry of reusable character definitions. */
 export class CharacterRegistry {
@@ -105,6 +106,7 @@ export class CharacterFactory {
     this.instances = new Map();
     this.nextInstance = 1;
     this.rigAdapters = new RigAdapterRegistry();
+    this.assets = new AssetManager(THREE);
   }
 
   attachExisting(characterId, object3D, options = {}) {
@@ -141,10 +143,9 @@ export class CharacterFactory {
       return this.attachExisting(characterId, object3D, options);
     }
     if (!definition.model) throw new Error("Character has no build function or model URL: " + characterId);
-    const { GLTFLoader } = await import("three/addons/loaders/GLTFLoader.js");
-    const gltf = await new GLTFLoader().loadAsync(definition.model);
+    const gltf = await this.assets.instantiateGLTF(definition.model);
     const instance = this.attachExisting(characterId, gltf.scene, { ...options, animations: gltf.animations });
-    instance.gltf = gltf;
+    instance.gltf = gltf.asset;
     return instance;
   }
 
