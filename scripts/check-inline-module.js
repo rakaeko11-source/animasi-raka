@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { spawnSync } from "node:child_process";
 
-for (const page of ["index.html", "studio-2d.html", "studio-puppet.html"]) {
+for (const page of ["index.html", "studio-2d.html", "studio-puppet.html", "studio-humanoid.html"]) {
   const html = readFileSync(new URL("../" + page, import.meta.url), "utf8");
   const match = html.match(/<script\s+type=["']module["']\s*>([\s\S]*?)<\/script>/i);
   if (!match) throw new Error(page + " has no inline module script");
