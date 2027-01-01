@@ -87,3 +87,30 @@ A mobile-first proof-of-pipeline page is available at `/studio-2d.html`.
 7. Export the shot settings as JSON. The JSON stores layout metadata only; image files must be uploaded again after reloading the page.
 
 This prototype validates image-layer composition, basic camera parallax, mobile controls, and simple shot motion. It is not yet a full cutout puppet rig, pose-sequence editor, lip-sync editor, or final video exporter. Character movement currently translates a flat image plane; do not describe it as walking or full-body animation.
+
+
+## Repair audit — 2027-01-01
+
+### Fixed in the current runtime
+- High-level behavior states now reach the procedural gait callback instead of only changing a behavior label.
+- The gait controller is updated through the character controller once per frame, avoiding the previous separate duplicate update path.
+- Pause now freezes behavior handlers, procedural gait, and imported GLTF animation mixers.
+- The 2.5D compositor labels its Play action as composition playback and explicitly states that it moves image layers, not articulated character joints.
+
+### Still blocking the approved character-animation target
+- The 2.5D compositor still moves flat image planes; it is a layout/camera tool, not the character animation solution.
+- The puppet editor requires separate transparent body-part PNGs. The original Arka-and-friends reference is a group/upper-body sheet and does not contain the complete full-body parts needed for a finished puppet.
+- The current procedural Arka in the main Three.js scene is a placeholder made from primitive meshes. It is not the approved final character model.
+- The current gait has no world-space foot locking, knee/ankle IK, hand IK, or physically simulated active ragdoll.
+- The current puppet walk is simplified pivot rotation, not production-quality locomotion.
+- The main scene's visual appearance and frame rate have not been validated on the target Android phone.
+- Audio scheduling infrastructure exists, but final dialogue, voices, sound effects, ambience, and music have not yet been generated and integrated as production assets.
+
+### Acceptance gates before calling the earlier problems resolved
+1. Produce and approve a full-body Arka source design that matches the canonical reference.
+2. Create isolated transparent head, torso, upper/lower arms, hands, thighs, shins, and feet; inspect every crop and alpha edge.
+3. Build the puppet hierarchy from those exact assets and test idle, walk, turn, wave, reach, and contact poses.
+4. Verify feet stay planted during stance and body parts do not detach, overlap incorrectly, or change identity.
+5. Integrate the approved puppet/pose system into the shot timeline; the character must move through the scene rather than merely slide as one image.
+6. Test on the Android target and record actual playback/performance results.
+7. Only then mark the image-slide problem resolved. A passing JavaScript test is not visual proof.
