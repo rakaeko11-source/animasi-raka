@@ -23,6 +23,7 @@
 import * as THREE from "three";
 import {VehiclePhysics,VehicleRigController} from "./src/vehicles/vehicle-physics.js";
 import {buildVehicleModel} from "./src/vehicles/vehicle-models.js";
+import {applyAnimeCelShading} from "./src/render/anime-cel-shading.js";
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x9bc5dc);scene.fog=new THREE.Fog(0x9bc5dc,35,100);
 const camera=new THREE.PerspectiveCamera(55,innerWidth/innerHeight,.1,300);camera.position.set(0,7,-12);
 const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.shadowMap.enabled=true;document.body.appendChild(renderer.domElement);
@@ -31,12 +32,13 @@ const ground=new THREE.Mesh(new THREE.PlaneGeometry(300,300),new THREE.MeshStand
 const road=new THREE.Mesh(new THREE.PlaneGeometry(12,300),new THREE.MeshStandardMaterial({color:0x424b52,roughness:.95}));road.rotation.x=-Math.PI/2;road.position.y=-.02;scene.add(road);
 for(let z=-140;z<150;z+=8){const line=new THREE.Mesh(new THREE.BoxGeometry(.18,.02,3.2),new THREE.MeshStandardMaterial({color:0xe6dfc6}));line.position.set(0,.005,z);scene.add(line);}
 const mat=(color,metalness=0,roughness=.6)=>new THREE.MeshStandardMaterial({color,metalness,roughness});
-let rig,physics,vehicleRoot,wheelParts=[],steerParts=[],rotor,propeller,water=null;
+let rig,physics,vehicleRoot,wheelParts=[],steerParts=[],rotor,propeller,water=null,animeStyle=null;
 function mesh(parent,geometry,material,position){const o=new THREE.Mesh(geometry,material);o.position.set(...position);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o;}
 function buildVehicle(type){
- if(rig){scene.remove(vehicleRoot);vehicleRoot.traverse(o=>{o.geometry?.dispose?.();if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());else o.material?.dispose?.();});}
+ if(rig){animeStyle?.dispose();animeStyle=null;scene.remove(vehicleRoot);vehicleRoot.traverse(o=>{o.geometry?.dispose?.();if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());else o.material?.dispose?.();});}
  const model=buildVehicleModel(THREE,type);
  vehicleRoot=model.root;wheelParts=model.wheels;steerParts=model.steeringWheels;rotor=model.rotor;propeller=model.propeller;
+ animeStyle=applyAnimeCelShading(vehicleRoot,THREE,{levels:4});
  scene.add(vehicleRoot);
  physics=new VehiclePhysics({type,groundHeight:0,waterHeight:0});
  rig=new VehicleRigController({physics,root:vehicleRoot,wheels:wheelParts,steeringWheels:steerParts,rotor,propeller});
