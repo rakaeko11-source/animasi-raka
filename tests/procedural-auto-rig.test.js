@@ -43,3 +43,22 @@ test("rejects unsupported anatomy and invalid geometry",()=>{
   assert.throws(()=>buildAutoRigDefinition({min:{x:0,y:0,z:0},max:{x:0,y:1,z:1}}),/degenerate/);
   assert.throws(()=>computeAutoSkinWeights([0,1],buildAutoRigDefinition(bounds)),/flat xyz/);
 });
+
+
+test("rejects non-finite vertex coordinates and malformed rig definitions",()=>{
+  const rig=buildAutoRigDefinition(bounds,"humanoid");
+  assert.throws(()=>computeAutoSkinWeights([0,NaN,0],rig),/finite numbers/);
+  assert.throws(()=>computeAutoSkinWeights([0,Infinity,0],rig),/finite numbers/);
+  assert.throws(()=>computeAutoSkinWeights([0,0,0],{segments:[]}),/at least one bone segment/);
+});
+
+test("supports one through four influences and clamps invalid counts",()=>{
+  const rig=buildAutoRigDefinition(bounds,"humanoid");
+  for(const count of [1,2,3,4,0,99,NaN]){
+    const result=computeAutoSkinWeights([0,1,0],rig,count);
+    const weights=[...result.skinWeight];
+    assert.equal(weights.length,4);
+    assert.ok(Math.abs(weights.reduce((a,b)=>a+b,0)-1)<1e-5);
+    assert.equal(weights.filter(v=>v>0).length,Number.isFinite(count)?Math.max(1,Math.min(4,Math.trunc(count))):4);
+  }
+});
