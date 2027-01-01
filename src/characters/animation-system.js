@@ -20,6 +20,9 @@ const PROFILES = Object.freeze({
     jump: ["jump", "leap"],
     sit: ["sit", "sitting", "lie_down"]
   }),
+  avian: Object.freeze({ idle: ["idle", "perch"], walk: ["walk", "walking"], run: ["run", "running"], hop: ["hop", "hopping"], flap: ["flap", "flapping"], glide: ["glide", "soar"], takeoff: ["takeoff", "take_off"], land: ["land", "landing"] }),
+  serpentine: Object.freeze({ idle: ["idle", "rest"], slither: ["slither", "slithering"], coil: ["coil", "coiling"], strike: ["strike", "attack"], swim: ["swim", "swimming"] }),
+  insectoid: Object.freeze({ idle: ["idle", "rest"], crawl: ["crawl", "crawling"], walk: ["walk", "walking"], run: ["run", "running"], climb: ["climb", "climbing"], fly: ["fly", "flying"] }),
   custom: Object.freeze({})
 });
 
