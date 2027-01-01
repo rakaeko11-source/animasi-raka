@@ -85,8 +85,7 @@ export class AutoRigMotionController {
       if(walk){
         // A human gait is asymmetric: stance occupies about 62% of the cycle,
         // while the shorter swing phase includes knee flexion and foot recovery.
-        const cycleRate=(fast?1.45:0.92)*speed*(0.65+energy*0.35);
-        const gaitPhase=(p/(Math.PI*2))*Math.max(0.001,cycleRate/Math.max(0.2,this.frequency));
+        const gaitPhase=p*(fast?0.82:0.52); // ~0.94 Hz walk, ~1.48 Hz run at default controller rate
         const sample=(phase)=>{
           const t=((phase%(Math.PI*2))+Math.PI*2)%(Math.PI*2)/(Math.PI*2);
           const stance=0.62, swing=(t-stance)/(1-stance);
@@ -105,7 +104,7 @@ export class AutoRigMotionController {
           }
           return {hip,knee,ankle,stance:t<stance?1:0};
         };
-        const left=sample(p),right=sample(p+Math.PI);
+        const left=sample(gaitPhase),right=sample(gaitPhase+Math.PI);
         put("leftUpperLeg","x",left.hip*stride/0.52);
         put("rightUpperLeg","x",right.hip*stride/0.52);
         put("leftLowerLeg","x",left.knee*(fast?1.08:1));
