@@ -155,7 +155,7 @@ try {
         });
         await page.waitForFunction(() => document.querySelector("#status")?.textContent.includes("Model dimuat"), null, { timeout: 30000 });
         await page.locator("#rig").click();
-        await page.waitForFunction(() => document.querySelector("#status")?.textContent.includes("Rig dibuat"), null, { timeout: 30000 });
+        await page.waitForFunction(() => document.querySelector("#status")?.textContent.includes("Rig seluruh karakter dibuat"), null, { timeout: 30000 });
         const previewReady = await page.evaluate(() => ({
           helperVisible: window.__AUTO_RIG_DIAGNOSTICS__?.helperVisible,
           jointCount: window.__AUTO_RIG_DIAGNOSTICS__?.jointCount,
