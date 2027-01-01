@@ -25,7 +25,8 @@ test("VehicleSceneSystem adds, simulates, synchronizes and removes a vehicle mod
   const { physics } = system.add("hero-car", { type: "car", root, wheels: [wheel], position: { x: 2, z: -1 } });
   assert.equal(scene.children.length, 1);
   assert.equal(root.position.x, 2);
-  for (let i=0; i<120; i++) system.update(1/60, { "hero-car": { throttle: 1 } });
+  system.setInputs({ "hero-car": { throttle: 1 } });
+  for (let i=0; i<120; i++) system.update(1/60);
   assert.ok(physics.state.speed > 0);
   assert.ok(root.position.z > -1);
   assert.ok(wheel.rotation.x > 0);
