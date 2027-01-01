@@ -35,6 +35,7 @@ button.active{background:#2765a5;border-color:#8fc7ff}
 <script type="module">
 import * as THREE from "three";
 import { createHumanoid, Locomotion, FootIK, createWaveClip } from "anima3d";
+import { applyAnimeCelShading } from "./src/render/anime-cel-shading.js";
 
 const host=document.querySelector("#view"),$=id=>document.getElementById(id);
 const scene=new THREE.Scene();
@@ -80,6 +81,8 @@ const tieShape=new THREE.Shape();
 tieShape.moveTo(-.045,.12);tieShape.lineTo(.045,.12);tieShape.lineTo(.026,-.13);tieShape.lineTo(0,-.19);tieShape.lineTo(-.026,-.13);tieShape.closePath();
 const tie=new THREE.Mesh(new THREE.ShapeGeometry(tieShape),new THREE.MeshStandardMaterial({color:0x152b50,roughness:.72,side:THREE.DoubleSide}));
 tie.position.set(0,.02,.105);tie.castShadow=true;rig.bones.Chest.add(tie);
+const humanoidAnimeStyle=applyAnimeCelShading(scene,THREE,{levels:4});
+window.__HUMANOID_ANIME_STYLE__={styledMeshes:humanoidAnimeStyle.meshes,outlines:humanoidAnimeStyle.outlines};
 
 const loco=new Locomotion(rig);
 const footIK=new FootIK(rig,{ground:0});
