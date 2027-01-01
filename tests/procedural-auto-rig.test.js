@@ -37,6 +37,10 @@ test("computes four normalized skin influences for every vertex",()=>{
     assert.ok(Math.abs(sum-1)<1e-5);
   }
   assert.ok([...weights.skinIndex].every(i=>i>=0 && i<rig.segments.length));
+  assert.ok(rig.segments.some(segment=>segment.name==="hips"),"root hips must be a skin influence");
+  const hipsIndex=rig.segments.findIndex(segment=>segment.name==="hips");
+  const hipsVertex=computeAutoSkinWeights([0,0.96,0],rig,4);
+  assert.ok([...hipsVertex.skinIndex.slice(0,4)].includes(hipsIndex),"vertices near hips should be influenced by root");
 });
 
 test("rejects unsupported anatomy and invalid geometry",()=>{
