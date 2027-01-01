@@ -62,3 +62,11 @@ test("supports one through four influences and clamps invalid counts",()=>{
     assert.equal(weights.filter(v=>v>0).length,Number.isFinite(count)?Math.max(1,Math.min(4,Math.trunc(count))):4);
   }
 });
+
+
+test("adds missing anatomical controls for strike, flight and insectoid motion",()=>{
+  const serpentine=buildAutoRigDefinition(bounds,"serpentine");
+  assert.ok(serpentine.joints.some(j=>j.name==="neck"));
+  const insectoid=buildAutoRigDefinition(bounds,"insectoid");
+  for(const name of ["leftWing","rightWing","leftAntenna","rightAntenna"]) assert.ok(insectoid.joints.some(j=>j.name===name),name);
+});
