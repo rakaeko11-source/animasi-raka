@@ -33,7 +33,7 @@ import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { GLTFExporter } from "three/addons/exporters/GLTFExporter.js";
-import { createAutoRiggedMesh } from "./src/characters/procedural-auto-rig.js";
+import { createAutoRiggedMesh, analyzeMeshTopology } from "./src/characters/procedural-auto-rig.js";
 import { AutoRigMotionController, getAutoRigActions } from "./src/animation/auto-rig-motion.js";
 const host=document.querySelector("#view"),status=document.querySelector("#status");
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x26364d);
