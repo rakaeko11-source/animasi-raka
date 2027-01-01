@@ -62,10 +62,11 @@ Space resmi Hunyuan3D-2.1 juga saat audit berstatus **Running on Zero** dan meny
 
 - Space: https://huggingface.co/spaces/VAST-AI/SkinTokens
 - Kode: https://github.com/VAST-AI-Research/SkinTokens
-- Kode dan repository menyatakan lisensi MIT.
-- Sistem menerima satu mesh 3D dan menghasilkan hierarki skeleton serta skinning weights.
-- Dokumentasi repository menyebut kebutuhan minimal GPU NVIDIA 14 GB untuk inferensi lokal; Space publik saat audit berjalan di ZeroGPU.
-- Ini kandidat untuk dibandingkan terhadap template rig yang ada, bukan jaminan rig karakter stylized pasti benar. Posisi joint, nama bone, deformasi, dan kontak tetap harus diuji manual.
+- Repository utama menyatakan lisensi MIT; Space publik saat audit berjalan di ZeroGPU. Sistem menerima satu mesh 3D dan menghasilkan hierarki skeleton serta skinning weights.
+- Dokumentasi repository menyebut kebutuhan minimal GPU NVIDIA 14 GB untuk inferensi lokal.
+- **Lisensi bobot/data belum boleh dianggap beres untuk produksi:** issue terbuka #9 membahas folder Michelangelo yang berlisensi GPL serta meminta kejelasan hak checkpoint, komponen transformer, dan provenance data training. Collaborator menjawab bahwa hanya subfolder Michelangelo yang ditandai GPL, tetapi permintaan bukti checkpoint/data tetap belum ditutup pada saat audit (2027-01-02). Sumber: https://github.com/VAST-AI-Research/SkinTokens/issues/9.
+- Karena itu, SkinTokens/TokenRig hanya kandidat uji teknis sampai batas kode, checkpoint, dan data latihnya mendapat kejelasan yang memadai. Jangan menafsirkan label MIT pada repository utama sebagai bukti seluruh bobot/data mempunyai status identik.
+- Output tetap harus diuji pada model Arka. Prediksi skeleton/weights bukan jaminan bahwa anatomi stylized, rambut, pakaian, dan deformasi akan benar.
 
 ### Kandidat yang tidak dipilih untuk multi-view utama: TRELLIS.2
 
