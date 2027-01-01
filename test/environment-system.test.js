@@ -56,3 +56,31 @@ test("wind animates clouds and trees; rain can be enabled and cleared", () => {
   assert.equal(system.getState().raining, false);
   assert.equal(system.rain, null);
 });
+
+test("time-of-day presets update ambient light, sun height and lamps", () => {
+  const scene = { background: new Color(), fog: { color: new Color() }, add() {}, remove() {} };
+  const sunlight = { intensity: 0, position: { y: 0 } };
+  const ambientLight = { intensity: 0 };
+  const lampHead = { material: { emissiveIntensity: 0 } };
+  const system = new EnvironmentSystem({ THREE, scene, sunlight, ambientLight, lampHeads: [lampHead] });
+  assert.equal(system.setTimeOfDay("night").ok, true);
+  assert.equal(system.getState().timeOfDay, "night");
+  assert.equal(sunlight.position.y, -3);
+  assert.equal(ambientLight.intensity, 0.38);
+  assert.equal(lampHead.material.emissiveIntensity, 1.8);
+  assert.equal(system.setTimeOfDay("midnight").ok, false);
+});
+
+test("automatic day cycle advances through time presets", () => {
+  const scene = { background: new Color(), fog: { color: new Color() }, add() {}, remove() {} };
+  const sunlight = { intensity: 0, position: { y: 0 } };
+  const ambientLight = { intensity: 0 };
+  const system = new EnvironmentSystem({ THREE, scene, sunlight, ambientLight });
+  system.time = 40;
+  system.setAutoCycle(true);
+  system.update(0.01);
+  assert.equal(system.getState().timeOfDay, "day");
+  system.time = 80;
+  system.update(0.01);
+  assert.equal(system.getState().timeOfDay, "sunset");
+});
