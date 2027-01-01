@@ -45,6 +45,8 @@ import { AnimationSequence, TimelinePlayer } from "./src/animation/timeline.js";
 import { mountSceneEditor } from "./src/editor/scene-editor.js";
 import { EnvironmentSystem } from "./src/environment/environment-system.js";
 import { EnvironmentLifeSystem } from "./src/environment/environment-life-system.js";
+import { PuddleSystem } from "./src/environment/puddle-system.js";
+import { Reflector } from "three/addons/objects/Reflector.js";
 
 /* PENGATURAN DASAR */
 const scene = new THREE.Scene();
@@ -73,6 +75,15 @@ const sunlight = new THREE.DirectionalLight(0xffffff, 2.2);
 sunlight.position.set(-8, 15, 8);
 sunlight.castShadow = true;
 sunlight.shadow.mapSize.set(1024, 1024);
+sunlight.shadow.camera.left = -20;
+sunlight.shadow.camera.right = 20;
+sunlight.shadow.camera.top = 24;
+sunlight.shadow.camera.bottom = -24;
+sunlight.shadow.camera.near = 0.5;
+sunlight.shadow.camera.far = 65;
+sunlight.shadow.bias = -0.00018;
+sunlight.shadow.normalBias = 0.025;
+sunlight.shadow.camera.updateProjectionMatrix();
 scene.add(sunlight);
 
 /* MATERIAL */
@@ -107,6 +118,7 @@ function sphere(parent, x, y, z, sx, sy, sz, mat) {
   obj.position.set(x, y, z);
   obj.scale.set(sx, sy, sz);
   obj.castShadow = true;
+  obj.receiveShadow = true;
   parent.add(obj);
   return obj;
 }
@@ -129,6 +141,11 @@ road.rotation.x = -Math.PI / 2;
 road.position.set(0, -0.035, 0);
 road.receiveShadow = true;
 scene.add(road);
+
+// Reflective puddles: low-resolution planar mirrors, deliberately limited in count for mobile GPUs.
+const puddleSystem = new PuddleSystem({ THREE, scene, Reflector, resolution: 256 });
+puddleSystem.add({ x: -0.9, z: 1.8, width: 1.15, depth: 0.72 });
+puddleSystem.add({ x: 0.95, z: 6.4, width: 1.35, depth: 0.82, tint: 0x7899aa });
 
 /* HALAMAN SEKOLAH */
 const school = new THREE.Group();
@@ -207,6 +224,7 @@ function createLamp(x, z) {
   pole.position.y = 1.35; pole.castShadow = true; lamp.add(pole);
   const head = new THREE.Mesh(new THREE.SphereGeometry(0.22, 12, 10), new THREE.MeshStandardMaterial({color:0xffe5a1, emissive:0xffc45b, emissiveIntensity:0.45}));
   head.position.y = 2.75; lamp.add(head);
+  lampHeads.push(head);
 }
 createLamp(-3.4, 7); createLamp(3.4, 7); createLamp(-3.4, 13); createLamp(3.4, 13);
 
