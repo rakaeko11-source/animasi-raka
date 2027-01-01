@@ -663,8 +663,14 @@ function animate() {
 /* KONTROL UNTUK HP */
 document.getElementById("pauseBtn").addEventListener("click", () => {
   paused = !paused;
-  if (paused) timelinePlayer.pause();
-  else timelinePlayer.resume();
+  if (paused) {
+    timelinePlayer.pause();
+    audioDirector.pause();
+  } else {
+    timelinePlayer.resume();
+    // Resume audio synchronously inside the tap handler for mobile autoplay policies.
+    audioDirector.resume();
+  }
   document.getElementById("pauseBtn").textContent = paused ? "LANJUT" : "JEDA";
   clock.getDelta();
 });
