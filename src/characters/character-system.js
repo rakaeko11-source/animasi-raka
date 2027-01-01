@@ -1,6 +1,7 @@
 import { RigAdapterRegistry } from "./rig-adapters.js";
 import { AssetManager } from "../assets/asset-manager.js";
 import { CharacterRigController } from "./rig-controller.js";
+import { SpeciesMotionController } from "./species-motion.js";
 
 /** Registry of reusable character definitions. */
 export class CharacterRegistry {
@@ -47,7 +48,7 @@ export class CharacterController {
   }
 
   supports(action) {
-    return this.actions.has(action) || (this.definition.capabilities?.includes(action) === true && typeof this.proceduralUpdate === "function");
+    return this.actions.has(action) || this.speciesMotion?.supports(action) === true || (this.definition.capabilities?.includes(action) === true && typeof this.proceduralUpdate === "function");
   }
 
   play(action, options = {}) {
@@ -144,7 +145,7 @@ export class CharacterFactory {
       rigAdapter, controller: null
     };
     instance.rigValidation = rigAdapter.bind(instance);
-    instance.rigController = new CharacterRigController(instance);
+    instance.rigController = new CharacterRigController(instance);\n    instance.speciesMotion = options.proceduralMotion === false ? null : new SpeciesMotionController(instance);
     if (options.requireValidRig && !instance.rigValidation.valid) {
       throw new Error("Rig validation failed for " + characterId + ": " + instance.rigValidation.missing.join(", "));
     }
