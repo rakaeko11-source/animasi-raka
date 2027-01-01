@@ -36,6 +36,15 @@ test("timeline cues fire once when crossing their scheduled time and reset on re
   assert.equal(audio.playCount, 2);
 });
 
+test("unlock primes audio elements for mobile playback", async () => {
+  const director = new AudioDirector({ AudioClass: FakeAudio });
+  director.addTrack({ url: "ambience.mp3", channel: "ambience" });
+  assert.equal(await director.unlock(), 1);
+  const audio = [...director.tracks.values()][0].audio;
+  assert.equal(audio.paused, true);
+  assert.equal(audio.muted, false);
+});
+
 test("pause freezes playback, resume and stop behave, temporary files revoke URLs", async () => {
   const revoked = [];
   const URLApi = { createObjectURL: file => "blob:" + file.name, revokeObjectURL: url => revoked.push(url) };
