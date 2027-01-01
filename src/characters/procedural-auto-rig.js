@@ -29,13 +29,15 @@ const PROFILES = Object.freeze({
     ["leftLeg","root",-0.16,0.24,0],["rightLeg","root",0.16,0.24,0],["tail","root",0,0.46,0.42]
   ],
   serpentine: [
-    ["root",null,0,0.5,0],["bodyFront","root",0,0.54,0.18],["bodyMid","bodyFront",0,0.52,0.48],["bodyRear","bodyMid",0,0.5,0.78],["head","bodyFront",0,0.66,-0.06],["tail","bodyRear",0,0.48,1]
+    ["root",null,0,0.5,0],["bodyFront","root",0,0.54,0.18],["bodyMid","bodyFront",0,0.52,0.48],["bodyRear","bodyMid",0,0.5,0.78],["neck","bodyFront",0,0.61,-0.02],["head","neck",0,0.68,-0.06],["tail","bodyRear",0,0.48,1]
   ],
   insectoid: [
     ["root",null,0,0.48,0],["thorax","root",0,0.62,0],["head","thorax",0,0.78,-0.08],["abdomen","thorax",0,0.58,0.24],
     ["frontLeftLeg","thorax",-0.32,0.56,-0.12],["frontRightLeg","thorax",0.32,0.56,-0.12],
     ["middleLeftLeg","thorax",-0.42,0.5,0.04],["middleRightLeg","thorax",0.42,0.5,0.04],
-    ["rearLeftLeg","thorax",-0.32,0.44,0.24],["rearRightLeg","thorax",0.32,0.44,0.24]
+    ["rearLeftLeg","thorax",-0.32,0.44,0.24],["rearRightLeg","thorax",0.32,0.44,0.24],
+    ["leftWing","thorax",-0.42,0.68,-0.02],["rightWing","thorax",0.42,0.68,-0.02],
+    ["leftAntenna","head",-0.08,0.88,-0.10],["rightAntenna","head",0.08,0.88,-0.10]
   ]
 });
 
