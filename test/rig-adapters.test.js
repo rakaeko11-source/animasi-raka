@@ -42,3 +42,24 @@ test("quadruped adapter accepts a four-limbed skeleton", () => {
   assert.equal(report.valid, true);
   assert.equal(report.anatomy.reference, "mammal");
 });
+
+
+test("humanoid lower-arm and lower-leg bones remain optional", () => {
+  const registry = new RigAdapterRegistry();
+  const report = registry.inspect("humanoid", skeleton([
+    "Hips", "Spine", "Head", "LeftArm", "RightArm", "LeftUpLeg", "RightUpLeg"
+  ]));
+  assert.equal(report.valid, true);
+  assert.deepEqual(report.missing, []);
+  assert.ok(report.optionalMissing.includes("leftLowerArm"));
+  assert.ok(report.optionalMissing.includes("leftLowerLeg"));
+});
+
+test("adapter does not map one short bone name to several semantic bones", () => {
+  const registry = new RigAdapterRegistry();
+  const report = registry.inspect("humanoid", skeleton([
+    "Hips", "Spine", "Head", "LeftArm", "RightArm", "LeftUpLeg", "RightUpLeg", "Arm"
+  ]));
+  assert.equal(report.resolved.leftUpperArm.name, "LeftArm");
+  assert.equal(report.resolved.rightUpperArm.name, "RightArm");
+});
