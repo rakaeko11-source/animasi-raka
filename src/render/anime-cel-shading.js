@@ -74,7 +74,7 @@ export function applyAnimeCelShading(root, THREE, { levels = 4, include = null, 
         shell.bind(mesh.skeleton, mesh.bindMatrix);
       }
       if (mesh.morphTargetInfluences) {
-        shell.morphTargetInfluences = [...mesh.morphTargetInfluences];
+        shell.morphTargetInfluences = mesh.morphTargetInfluences;
         shell.morphTargetDictionary = mesh.morphTargetDictionary;
       }
       mesh.parent.add(shell);
