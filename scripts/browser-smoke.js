@@ -1,0 +1,65 @@
+import { createServer } from "node:http";
+import { readFile } from "node:fs/promises";
+import { extname, resolve, sep } from "node:path";
+import { chromium } from "playwright";
+
+const root = process.cwd();
+const mime = {
+  ".html": "text/html; charset=utf-8",
+  ".js": "text/javascript; charset=utf-8",
+  ".json": "application/json; charset=utf-8",
+  ".css": "text/css; charset=utf-8",
+  ".png": "image/png",
+  ".webp": "image/webp",
+  ".mp3": "audio/mpeg",
+  ".wav": "audio/wav"
+};
+const server = createServer(async (req, res) => {
+  try {
+    const pathname = decodeURIComponent(new URL(req.url, "http://localhost").pathname);
+    const file = resolve(root, "." + pathname);
+    if (file !== root && !file.startsWith(root + sep)) throw new Error("Invalid path");
+    const data = await readFile(file);
+    res.writeHead(200, { "content-type": mime[extname(file)] || "application/octet-stream" });
+    res.end(data);
+  } catch {
+    res.writeHead(404);
+    res.end("Not found");
+  }
+});
+await new Promise(resolveListen => server.listen(4173, "127.0.0.1", resolveListen));
+
+let browser;
+try {
+  browser = await chromium.launch({
+    headless: true,
+    args: ["--enable-webgl", "--ignore-gpu-blocklist", "--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"]
+  });
+  for (const route of ["/index.html", "/studio-humanoid.html"]) {
+    const page = await browser.newPage({ viewport: { width: 412, height: 915 }, deviceScaleFactor: 1 });
+    const errors = [];
+    page.on("pageerror", error => errors.push(error.message));
+    await page.goto("http://127.0.0.1:4173" + route, { waitUntil: "domcontentloaded", timeout: 60000 });
+    await page.waitForSelector("canvas", { timeout: 60000 });
+    if (route === "/studio-humanoid.html") {
+      await page.waitForFunction(() => document.querySelector("#status")?.textContent.includes("berhasil dimuat"), null, { timeout: 60000 });
+      for (const mode of ["idle", "walk", "run"]) {
+        await page.locator('[data-mode="' + mode + '"]').click();
+      }
+      await page.locator("#wave").click();
+      await page.locator("#turn").click();
+    } else {
+      await page.locator("#pauseBtn").click();
+      await page.locator("#pauseBtn").click();
+    }
+    await page.waitForTimeout(1200);
+    if (errors.length) throw new Error(route + " runtime errors: " + errors.join(" | "));
+    const canvas = await page.locator("canvas").count();
+    if (!canvas) throw new Error(route + " did not create a WebGL canvas");
+    console.log("BROWSER SMOKE PASS " + route);
+    await page.close();
+  }
+} finally {
+  await browser?.close();
+  await new Promise(resolveClose => server.close(resolveClose));
+}
