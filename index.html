@@ -42,6 +42,7 @@ import { CharacterRegistry, CharacterFactory } from "./src/characters/character-
 import { UniversalAnimationSystem } from "./src/characters/animation-system.js";
 import { BehaviorRegistry, CharacterBehaviorSystem } from "./src/characters/behavior-system.js";
 import { AnimationSequence, TimelinePlayer } from "./src/animation/timeline.js";
+import { mountSceneEditor } from "./src/editor/scene-editor.js";
 
 /* PENGATURAN DASAR */
 const scene = new THREE.Scene();
@@ -496,6 +497,7 @@ const arkaSequence = new AnimationSequence({
 });
 const timelinePlayer = new TimelinePlayer(id => timelineTargets.get(id) || null);
 timelinePlayer.play(arkaSequence);
+const sceneEditor = mountSceneEditor({ THREE, scene, camera, characterFactory, timelinePlayer, timelineTargets });
 
 /* ANIMASI */
 const clock = new THREE.Clock();
