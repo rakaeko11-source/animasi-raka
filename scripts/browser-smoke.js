@@ -41,7 +41,8 @@ try {
     page.on("pageerror", error => errors.push(error.stack || error.message));
     page.on("console", message => { if (message.type() === "error") errors.push("console: " + message.text()); });
     await page.goto("http://127.0.0.1:4173" + route, { waitUntil: "domcontentloaded", timeout: 60000 });
-    await page.waitForSelector("canvas", { timeout: 60000 });
+    try { await page.waitForSelector("canvas", { timeout: 60000 }); }
+    catch (error) { throw new Error(route + " failed to create canvas: " + errors.join(" | ") + " " + error.message); }
     if (route === "/studio-vehicles.html") {
       try {
         await page.waitForFunction(() => window.__VEHICLE_DIAGNOSTICS__?.ready === true, null, { timeout: 30000 });
