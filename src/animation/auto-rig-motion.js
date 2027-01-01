@@ -6,11 +6,19 @@
 const ACTIONS = Object.freeze({
   humanoid: ["idle","walk","run","jump","wave"],
   quadruped: ["idle","walk","trot","gallop","run","jump"],
-  avian: ["idle","walk","hop","flap","glide","takeoff","land"],
+  avian: ["idle","walk","hop","flap","glide","takeoff","land","fly"],
   serpentine: ["idle","slither","swim","coil","strike"],
   insectoid: ["idle","crawl","walk","run","climb","fly"]
 });
-const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
+const MOTION_BONES = Object.freeze({
+  humanoid: ["hips","spine","chest","head","leftUpperLeg","rightUpperLeg","leftLowerLeg","rightLowerLeg","leftUpperArm","rightUpperArm","leftLowerArm","rightLowerArm"],
+  quadruped: ["root","spine","head","frontLeftUpper","frontRightUpper","rearLeftUpper","rearRightUpper","frontLeftLower","frontRightLower","rearLeftLower","rearRightLower","tail"],
+  avian: ["root","head","leftWing","rightWing","leftWingTip","rightWingTip","leftLeg","rightLeg","tail"],
+  serpentine: ["root","bodyFront","bodyMid","bodyRear","neck","head","tail"],
+  insectoid: ["root","thorax","head","abdomen","frontLeftLeg","frontRightLeg","middleLeftLeg","middleRightLeg","rearLeftLeg","rearRightLeg","leftWing","rightWing","leftAntenna","rightAntenna"]
+});
+export function getAutoRigMotionBoneNames(type){ return [...(MOTION_BONES[type]||[])]; }
+\nconst clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
 const finite=(v,fallback)=>Number.isFinite(Number(v))?Number(v):fallback;
 const angleDelta=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a));
 
