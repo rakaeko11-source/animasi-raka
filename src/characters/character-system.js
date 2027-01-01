@@ -1,3 +1,5 @@
+import { RigAdapterRegistry } from "./rig-adapters.js";
+
 /**
  * Multi-character runtime for Three.js r170.
  * Keeps identity, assets and per-instance animation state separate.
@@ -36,6 +38,7 @@ export class CharacterController {
     this.definition = definition;
     this.mixer = mixer;
     this.proceduralUpdate = instance.proceduralUpdate || null;
+    this.rigAdapter = instance.rigAdapter || null;
     this.actions = new Map();
     this.activeAction = null;
     this.state = "idle";
@@ -81,6 +84,7 @@ export class CharacterController {
     if (this.disposed) return;
     const delta = Math.min(Math.max(deltaSeconds, 0), 0.05);
     this.mixer?.update(delta);
+    this.rigAdapter?.update?.({ deltaSeconds: delta, state: this.state, instance: this.instance });
     this.proceduralUpdate?.({ deltaSeconds: delta, state: this.state, instance: this.instance });
   }
 
@@ -100,6 +104,7 @@ export class CharacterFactory {
     this.THREE = THREE;
     this.instances = new Map();
     this.nextInstance = 1;
+    this.rigAdapters = new RigAdapterRegistry();
   }
 
   attachExisting(characterId, object3D, options = {}) {
@@ -117,7 +122,7 @@ export class CharacterFactory {
       proceduralUpdate: typeof options.update === "function" ? options.update : null,
       controller: null
     };
-    instance.controller = new CharacterController(instance, definition, mixer);
+    instance.rigValidation = rigAdapter.bind(instance);\n    if (options.requireValidRig && !instance.rigValidation.valid) {\n      throw new Error("Rig validation failed for " + characterId + ": " + instance.rigValidation.missing.join(", "));\n    }\n    instance.controller = new CharacterController(instance, definition, mixer);
     this.instances.set(instanceId, instance);
     return instance;
   }
