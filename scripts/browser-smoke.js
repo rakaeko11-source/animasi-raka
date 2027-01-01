@@ -129,6 +129,31 @@ try {
         hairRig.geometry.computeBoundingBox();
         const hairCenterY = (hairRig.geometry.boundingBox.min.y + hairRig.geometry.boundingBox.max.y) / 2;
         if (Math.abs(hairCenterY - 0.82) > 1e-4) throw new Error("Child mesh transform was not baked into character-local coordinates: " + hairCenterY);
+        const headBone = wholeCharacterRig.skeleton.getBoneByName("head");
+        const hairIndices = hairRig.geometry.getAttribute("skinIndex");
+        const hairWeights = hairRig.geometry.getAttribute("skinWeight");
+        const headIndexInSkeleton = wholeCharacterRig.skeleton.bones.indexOf(headBone);
+        let headInfluencedHairVertices = 0;
+        const hairBefore = [];
+        for (let i = 0; i < hairRig.geometry.getAttribute("position").count; i++) {
+          for (let k = 0; k < 4; k++) {
+            if (hairIndices.getComponent(i, k) === headIndexInSkeleton && hairWeights.getComponent(i, k) > 0.01) {
+              headInfluencedHairVertices++;
+              break;
+            }
+          }
+          hairBefore.push(hairRig.getVertexPosition(i, new THREE.Vector3()).clone());
+        }
+        if (!headInfluencedHairVertices) throw new Error("Hair mesh has no head-bone influence.");
+        headBone.rotation.z = 0.45;
+        characterGroup.updateMatrixWorld(true);
+        wholeCharacterRig.skeleton.update();
+        let hairMoved = 0;
+        for (let i = 0; i < hairBefore.length; i++) {
+          if (hairRig.getVertexPosition(i, new THREE.Vector3()).distanceTo(hairBefore[i]) > 0.01) hairMoved++;
+        }
+        if (!hairMoved) throw new Error("Rotating the shared head bone did not deform the separate hair mesh.");
+
 
         if (wholeCharacterRig.report.jointCount < 40) throw new Error("Whole-character rig is missing articulated humanoid joints.");
 
