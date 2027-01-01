@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Studio Karakter 3D — Animasi Terartikulasi</title>
+<style>
+:root{color-scheme:dark;font-family:system-ui,Arial,sans-serif}*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101827;color:#f4f6fa}
+#view{position:fixed;inset:0}canvas{display:block;width:100%;height:100%;touch-action:none}
+header{position:fixed;top:8px;left:8px;right:8px;display:flex;justify-content:space-between;gap:8px;pointer-events:none}
+header>*{pointer-events:auto;background:#111d30e8;border-radius:9px;padding:9px 11px;color:white;text-decoration:none;font-size:12px}
+#panel{position:fixed;left:8px;right:8px;bottom:8px;background:#111d30ed;border:1px solid #ffffff24;border-radius:14px;padding:10px;box-shadow:0 8px 28px #0006}
+.row{display:flex;gap:7px;flex-wrap:wrap;align-items:center;margin:6px 0}
+button{font:inherit;font-size:12px;border:1px solid #ffffff25;border-radius:8px;padding:10px;background:#223550;color:#fff;cursor:pointer;font-weight:650;flex:1;min-width:70px}
+button.active{background:#2765a5;border-color:#8fc7ff}
+.hint,#status{font-size:11px;line-height:1.45;color:#c5d0df}#status{color:#a9d8ff;min-height:16px}
+@media(min-width:700px){#panel{left:12px;right:auto;width:390px;bottom:12px}header{left:12px;right:12px}}
+</style>
+</head>
+<body>
+<div id="view"></div>
+<header><strong>STUDIO KARAKTER 3D</strong><a href="./">Studio utama</a></header>
+<section id="panel">
+ <div class="row">
+  <button data-mode="idle">DIAM</button><button data-mode="walk" class="active">BERJALAN</button><button data-mode="run">BERLARI</button><button id="wave">MELEMPAR SAPAAN</button>
+ </div>
+ <div class="row"><button id="turn">PUTAR KARAKTER</button><button id="reset">RESET KAMERA</button></div>
+ <div id="status">Memuat rig humanoid dan animasi prosedural…</div>
+ <p class="hint">Ini demonstrasi animasi 3D terartikulasi: skeleton 19 tulang, skinning, idle/walk/run blending, stride matching, foot IK dan gesture tangan. Modelnya humanoid low-poly generik, BUKAN desain final Arka. Seret layar untuk memutar kamera.</p>
+</section>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","anima3d":"https://esm.sh/anima3d@0.70.0?external=three"}}
+</script>
+<script type="module">
+import * as THREE from "three";
+import { createHumanoid, Locomotion, FootIK, createWaveClip } from "anima3d";
+
+const host=document.querySelector("#view"),$=id=>document.getElementById(id);
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x18283b);
+scene.fog=new THREE.Fog(0x18283b,8,24);
+const camera=new THREE.PerspectiveCamera(34,innerWidth/innerHeight,.1,80);
+let orbit=0,dragging=false,lastX=0;
+camera.position.set(0,1.65,6.2);camera.lookAt(0,1.05,0);
+const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:"high-performance"});
+renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.35));
+renderer.setSize(innerWidth,innerHeight);
+renderer.outputColorSpace=THREE.SRGBColorSpace;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure=1.05;
+renderer.shadowMap.enabled=true;
+renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+host.appendChild(renderer.domElement);
+
+scene.add(new THREE.HemisphereLight(0xc8dcff,0x574333,2.0));
+const key=new THREE.DirectionalLight(0xffdfb3,3.0);
+key.position.set(-3,6,4);key.castShadow=true;key.shadow.mapSize.set(1024,1024);
+key.shadow.camera.left=-4;key.shadow.camera.right=4;key.shadow.camera.top=5;key.shadow.camera.bottom=-3;
+scene.add(key);
+const fill=new THREE.DirectionalLight(0x8fbaff,1.1);fill.position.set(4,3,-3);scene.add(fill);
+
+const floor=new THREE.Mesh(new THREE.PlaneGeometry(80,80),new THREE.MeshStandardMaterial({color:0x43505a,roughness:.94}));
+floor.rotation.x=-Math.PI/2;floor.position.y=-.025;floor.receiveShadow=true;scene.add(floor);
+const grid=new THREE.GridHelper(30,30,0x657587,0x344454);grid.position.y=-.018;scene.add(grid);
+
+const rig=createHumanoid({
+ seed:117,height:1.72,build:1.0,bodyType:"masculine",
+ outfit:{top:"shirt",bottom:"pants",sleeves:"short",collar:true,belt:false},
+ colors:{skin:0xc9906e,hair:0x17130f,top:0xf1f2ed,bottom:0x263d65,boots:0x252a30},
+ hair:{style:"side-part",color:0x17130f},accessories:"none",
+ face:{facialHair:"none",mouth:{smile:.12}}
+});
+scene.add(rig.object);
+rig.object.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});
+rig.object.position.y=0;
+
+// Simple navy tie accessory attached to the chest bone; it follows the torso.
+const tieShape=new THREE.Shape();
+tieShape.moveTo(-.045,.12);tieShape.lineTo(.045,.12);tieShape.lineTo(.026,-.13);tieShape.lineTo(0,-.19);tieShape.lineTo(-.026,-.13);tieShape.closePath();
+const tie=new THREE.Mesh(new THREE.ShapeGeometry(tieShape),new THREE.MeshStandardMaterial({color:0x152b50,roughness:.72,side:THREE.DoubleSide}));
+tie.position.set(0,.02,.105);tie.castShadow=true;rig.bones.Chest.add(tie);
+
+const loco=new Locomotion(rig);
+const footIK=new FootIK(rig,{ground:0});
+let speed=1.15,mode="walk",waveAction=null,turning=false;
+document.querySelectorAll("[data-mode]").forEach(b=>b.addEventListener("click",()=>{
+ mode=b.dataset.mode;speed=mode==="idle"?0:mode==="walk"?1.15:2.65;
+ document.querySelectorAll("[data-mode]").forEach(x=>x.classList.toggle("active",x===b));
+ $("status").textContent=mode==="idle"?"Pose diam dan pernapasan berjalan.":mode==="walk"?"Siklus gait berjalan aktif.":"Siklus lari aktif.";
+}));
+$("wave").addEventListener("click",()=>{
+ if(waveAction)loco.stopOverlay(waveAction,.08);
+ waveAction=loco.overlay(createWaveClip(rig),{loop:false,fadeIn:.12});
+ $("status").textContent="Gesture sapaan diputar di atas gerakan dasar.";
+});
+$("turn").addEventListener("click",()=>{turning=!turning;$("status").textContent=turning?"Karakter berputar perlahan.":"Putaran karakter dihentikan."});
+$("reset").addEventListener("click",()=>{orbit=0;camera.position.set(0,1.65,6.2);camera.lookAt(0,1.05,0);rig.object.rotation.y=0;$("status").textContent="Kamera dan karakter direset."});
+renderer.domElement.addEventListener("pointerdown",e=>{dragging=true;lastX=e.clientX;renderer.domElement.setPointerCapture(e.pointerId)});
+renderer.domElement.addEventListener("pointermove",e=>{if(!dragging)return;orbit+=(e.clientX-lastX)*.008;lastX=e.clientX});
+renderer.domElement.addEventListener("pointerup",()=>dragging=false);
+renderer.domElement.addEventListener("pointercancel",()=>dragging=false);
+function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.35))}
+addEventListener("resize",resize);
+let previous=performance.now();
+function frame(now){
+ requestAnimationFrame(frame);
+ const dt=Math.min(.05,(now-previous)/1000);previous=now;
+ loco.update(dt,speed);
+ footIK.update();
+ if(turning)rig.object.rotation.y+=dt*.8;
+ const radius=6.2;
+ camera.position.x=Math.sin(orbit)*radius;
+ camera.position.z=Math.cos(orbit)*radius;
+ camera.position.y=1.65;
+ camera.lookAt(0,1.02,0);
+ renderer.render(scene,camera);
+}
+requestAnimationFrame(frame);
+$("status").textContent="Karakter 3D berhasil dimuat. Pilih diam, berjalan, berlari, atau gesture sapaan.";
+</script>
+</body>
+</html>
