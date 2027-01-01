@@ -203,7 +203,7 @@ export class VehicleFleetSystem {
       results.set(id, entry.physics.update(deltaSeconds, inputs[id] || {}, environment[id] || environment));
     }
     const entries = [...this.vehicles.values()];
-    const collisions = [];
+    const collisionPairs = new Map();
     for (let iteration = 0; iteration < this.collisionIterations; iteration++) {
       for (let i = 0; i < entries.length; i++) for (let j = i + 1; j < entries.length; j++) {
         const a = entries[i], b = entries[j], sa = a.physics.state, sb = b.physics.state;
@@ -229,13 +229,16 @@ export class VehicleFleetSystem {
           sa.damage = clamp(sa.damage + severity * 0.006, 0, 0.85);
           sb.damage = clamp(sb.damage + severity * 0.006, 0, 0.85);
         }
-        const collision = { a: a.id, b: b.id, penetration, relativeSpeed: Math.abs(relative) };
-        collisions.push(collision);
-        a.onCollision?.(collision);
-        b.onCollision?.(collision);
+        const key = a.id + "::" + b.id;
+        if (!collisionPairs.has(key)) {
+          const collision = { a: a.id, b: b.id, penetration, relativeSpeed: Math.abs(relative) };
+          collisionPairs.set(key, collision);
+          a.onCollision?.(collision);
+          b.onCollision?.(collision);
+        }
       }
     }
-    return { results, collisions };
+    return { results, collisions: [...collisionPairs.values()] };
   }
 
   dispose() { this.vehicles.clear(); }
