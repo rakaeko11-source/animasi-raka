@@ -41,7 +41,7 @@ input[type=file]{display:none}input[type=number]{width:76px}input[type=range]{fl
 </section>
 <script type="module">
 import * as THREE from "three";
-import { validateLayer, sampleMotion } from "./src/animation/two-point-five-d-scene.js";
+import { sampleMotion } from "./src/animation/two-point-five-d-scene.js";
 
 const host=document.querySelector("#view");
 const scene=new THREE.Scene();
@@ -74,7 +74,7 @@ const dust=[];const dustGeometry=new THREE.BufferGeometry();const dustPositions=
 function resize(){const aspect=innerWidth/innerHeight;const h=4.5;camera.left=-h*aspect;camera.right=h*aspect;camera.top=h;camera.bottom=-h;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5))}
 addEventListener("resize",resize);
 function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-last)/1000);last=now;pointer.x+=(pointer.targetX-pointer.x)*Math.min(1,dt*3);pointer.y+=(pointer.targetY-pointer.y)*Math.min(1,dt*3);const parallax=Number($("parallax").value)||0;camera.position.x=pointer.x*parallax;camera.position.y=-pointer.y*parallax;camera.lookAt(camera.position.x,camera.position.y,0);
-if(playing){elapsed+=dt;const p=Math.min(1,elapsed/duration);const item=layers.get(activeId);if(item){item.mesh.position.x=startX+sampleMotion(0,2,p,"easeInOut");item.mesh.position.y+=Math.sin(now*.004)*dt*.025}if(p>=1)playing=false}
+if(playing){elapsed+=dt;const p=Math.min(1,elapsed/duration);const item=layers.get(activeId);if(item){item.mesh.position.x=startX+sampleMotion(0,2,p,"easeInOut");item.mesh.position.y=item.baseY+Math.sin(now*.004)*.06}if(p>=1)playing=false}
 const positions=dustGeometry.attributes.position.array;for(let i=0;i<dust.length;i++){const j=i*3;positions[j]+=dust[i].speed*dt;positions[j+1]+=Math.sin(now*.0005+dust[i].phase)*dt*.06;if(positions[j]>9)positions[j]=-9}dustGeometry.attributes.position.needsUpdate=true;renderer.render(scene,camera)}
 requestAnimationFrame(frame);
 </script>
