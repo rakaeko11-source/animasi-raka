@@ -73,6 +73,7 @@ import { PuddleSystem } from "./src/environment/puddle-system.js";
 import { Reflector } from "three/addons/objects/Reflector.js";
 import { AudioDirector } from "./src/audio/audio-director.js";
 import { ProceduralGaitController } from "./src/characters/procedural-gait.js";
+import { createProceduralSurfaceMaps, applyProceduralSurfaceDetail, configureCinematicRenderer } from "./src/render/procedural-surface-maps.js";
 
 /* PENGATURAN DASAR */
 const scene = new THREE.Scene();
@@ -88,7 +89,8 @@ const renderer = new THREE.WebGLRenderer({
   powerPreference: "high-performance"
 });
 renderer.setSize(window.innerWidth, window.innerHeight);
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.25));
+configureCinematicRenderer(renderer, THREE, { exposure: 1.08 });
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -169,6 +171,11 @@ road.rotation.x = -Math.PI / 2;
 road.position.set(0, -0.035, 0);
 road.receiveShadow = true;
 scene.add(road);
+
+// Detail maps are limited to terrain and pavement; preserve their base colors.
+const surfaceMaps = createProceduralSurfaceMaps(THREE, { size: 128, seed: 41 });
+applyProceduralSurfaceDetail(ground.material, surfaceMaps, { repeat: 18, bumpScale: 0.012 });
+applyProceduralSurfaceDetail(road.material, surfaceMaps, { repeat: 9, bumpScale: 0.006 });
 
 // Reflective puddles: low-resolution planar mirrors, deliberately limited in count for mobile GPUs.
 const puddleSystem = new PuddleSystem({ THREE, scene, Reflector, resolution: 256 });
@@ -298,6 +305,75 @@ for (let z = -12; z < 25; z += 5) {
   sphere(scene, -3.1, 0.45, z, 0.55, 0.45, 0.55, green);
   sphere(scene, 3.1, 0.45, z - 2, 0.55, 0.45, 0.55, green);
 }
+
+/* DETAIL LINGKUNGAN — rumput, bunga liar, dan batu memakai instancing agar draw call tetap rendah. */
+const groundDetailGroup = new THREE.Group();
+scene.add(groundDetailGroup);
+let detailSeed = 2027;
+const detailRandom = () => ((detailSeed = (detailSeed * 1664525 + 1013904223) >>> 0) / 4294967296);
+const grassGeometry = new THREE.ConeGeometry(0.035, 0.42, 3);
+grassGeometry.translate(0, 0.21, 0);
+const grassMaterial = new THREE.MeshStandardMaterial({ color: 0x4d873b, roughness: 0.96 });
+const grassInstances = new THREE.InstancedMesh(grassGeometry, grassMaterial, 260);
+grassInstances.castShadow = false;
+grassInstances.receiveShadow = true;
+const dummy = new THREE.Object3D();
+let grassCount = 0;
+for (let i = 0; i < 260; i++) {
+  const side = detailRandom() < 0.5 ? -1 : 1;
+  const x = side * (2.25 + detailRandom() * 2.9);
+  const z = -20 + detailRandom() * 45;
+  if (Math.abs(x) < 2.15 || (z > 3 && z < 15 && Math.abs(x) < 2.35)) continue;
+  dummy.position.set(x, 0, z);
+  dummy.rotation.set((detailRandom() - 0.5) * 0.18, detailRandom() * Math.PI, (detailRandom() - 0.5) * 0.18);
+  const scale = 0.65 + detailRandom() * 0.9;
+  dummy.scale.set(scale, scale, scale);
+  dummy.updateMatrix();
+  grassInstances.setMatrixAt(grassCount++, dummy.matrix);
+}
+grassInstances.count = grassCount;
+grassInstances.instanceMatrix.needsUpdate = true;
+groundDetailGroup.add(grassInstances);
+
+const flowerGeometry = new THREE.SphereGeometry(0.075, 7, 5);
+const flowerMaterials = [
+  new THREE.MeshStandardMaterial({ color: 0xf0d36b, roughness: 0.72 }),
+  new THREE.MeshStandardMaterial({ color: 0xe9a6b6, roughness: 0.72 }),
+  new THREE.MeshStandardMaterial({ color: 0xf0eee2, roughness: 0.72 })
+];
+for (let m = 0; m < flowerMaterials.length; m++) {
+  const flowers = new THREE.InstancedMesh(flowerGeometry, flowerMaterials[m], 12);
+  let count = 0;
+  for (let i = 0; i < 12; i++) {
+    const side = detailRandom() < 0.5 ? -1 : 1;
+    const x = side * (2.6 + detailRandom() * 2.4);
+    const z = -18 + detailRandom() * 40;
+    if (z > 3 && z < 15 && Math.abs(x) < 2.5) continue;
+    dummy.position.set(x, 0.09 + detailRandom() * 0.08, z);
+    dummy.rotation.set(0, detailRandom() * Math.PI, 0);
+    const s = 0.7 + detailRandom() * 0.7;
+    dummy.scale.set(s, s, s);
+    dummy.updateMatrix();
+    flowers.setMatrixAt(count++, dummy.matrix);
+  }
+  flowers.count = count;
+  flowers.instanceMatrix.needsUpdate = true;
+  groundDetailGroup.add(flowers);
+}
+
+const stoneGeometry = new THREE.DodecahedronGeometry(0.18, 0);
+const stoneMaterial = new THREE.MeshStandardMaterial({ color: 0x77766d, roughness: 1 });
+const stones = new THREE.InstancedMesh(stoneGeometry, stoneMaterial, 28);
+for (let i = 0; i < 28; i++) {
+  const side = detailRandom() < 0.5 ? -1 : 1;
+  dummy.position.set(side * (2.45 + detailRandom() * 2.6), 0.07, -20 + detailRandom() * 43);
+  dummy.rotation.set(detailRandom(), detailRandom() * Math.PI, detailRandom());
+  dummy.scale.set(0.55 + detailRandom(), 0.35 + detailRandom() * 0.45, 0.55 + detailRandom());
+  dummy.updateMatrix();
+  stones.setMatrixAt(i, dummy.matrix);
+}
+stones.instanceMatrix.needsUpdate = true;
+groundDetailGroup.add(stones);
 
 /* AWAN */
 const clouds = [];
