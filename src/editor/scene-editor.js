@@ -74,6 +74,7 @@ export function mountSceneEditor({
   const el = id => panel.querySelector("#" + id);
   const status = message => { el("studioStatus").textContent = message; };
   const objects = new Map();
+  const assetMixers = new Map();
 
   function addObject(id, object, label = id) {
     objects.set(id, { object, label });
@@ -222,6 +223,12 @@ export function mountSceneEditor({
         const object = loaded.scene;
         object.userData.visualCategory = category;
         object.userData.importedAnimations = loaded.animations;
+        if (loaded.animations.length) {
+          const mixer = new THREE.AnimationMixer(object);
+          mixer.clipAction(loaded.animations[0]).play();
+          assetMixers.set(instanceId, mixer);
+        }
+        object.userData.importedFrom = url;
         object.userData.animeStyle = applyAnimeCelShading(object, THREE, { levels: 4 });
         scene.add(object);
         addObject(instanceId, object, id);
@@ -260,6 +267,8 @@ export function mountSceneEditor({
       savedAt: new Date().toISOString(),
       objects: [...objects.entries()].map(([id, entry]) => ({
         id,
+        source: entry.object.userData.importedFrom || null,
+        category: entry.object.userData.visualCategory || null,
         position: entry.object.position.toArray(),
         rotation: [entry.object.rotation.x, entry.object.rotation.y, entry.object.rotation.z],
         scale: entry.object.scale.toArray()
@@ -318,6 +327,11 @@ export function mountSceneEditor({
 
   return {
     refresh: readTransform,
+    update(deltaSeconds, paused = false) {
+      if (paused) return;
+      const delta = Math.min(Math.max(Number(deltaSeconds) || 0, 0), 0.05);
+      for (const mixer of assetMixers.values()) mixer.update(delta);
+    },
     getProjectData: projectData,
     destroy() { style.remove(); toggle.remove(); panel.remove(); }
   };
