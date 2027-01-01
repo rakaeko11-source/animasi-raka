@@ -130,9 +130,30 @@ try {
         await page.waitForFunction(() => document.querySelector("#status")?.textContent.includes("Rig dibuat"), null, { timeout: 30000 });
         const previewReady = await page.evaluate(() => ({
           helperVisible: window.__AUTO_RIG_DIAGNOSTICS__?.helperVisible,
-          jointCount: window.__AUTO_RIG_DIAGNOSTICS__?.jointCount
+          jointCount: window.__AUTO_RIG_DIAGNOSTICS__?.jointCount,
+          motionEnabled: !document.querySelector("#motionAction").disabled
         }));
-        if (!previewReady.helperVisible || previewReady.jointCount < 5) throw new Error("Skeleton preview was not initialized: " + anatomy);
+        if (!previewReady.helperVisible || previewReady.jointCount < 5 || !previewReady.motionEnabled) throw new Error("Skeleton or motion preview was not initialized: " + anatomy);
+        const motionOption = await page.locator("#motionAction option").evaluateAll(options => options.find(option => option.value !== "idle")?.value);
+        if (!motionOption) throw new Error("No non-idle motion action available for " + anatomy);
+        await page.locator("#motionAction").selectOption(motionOption);
+        await page.locator("#motionSpeed").fill("1.4");
+        await page.locator("#motionEnergy").fill("0.65");
+        await page.locator("#motionSlope").fill("12");
+        await page.locator("#motionWind").fill("0.4");
+        await page.locator("#motionMood").selectOption("alert");
+        await page.waitForTimeout(350);
+        const motionState = await page.evaluate(() => ({
+          action: window.__AUTO_RIG_DIAGNOSTICS__.motionAction,
+          phase: window.__AUTO_RIG_DIAGNOSTICS__.motionPhase,
+          animatedBones: window.__AUTO_RIG_DIAGNOSTICS__.motionAnimatedBones,
+          playing: window.__AUTO_RIG_DIAGNOSTICS__.motionPlaying
+        }));
+        if (motionState.action !== motionOption || motionState.phase <= 0 || motionState.animatedBones < 1 || !motionState.playing) throw new Error("Adaptive motion did not run for " + anatomy + ": " + JSON.stringify(motionState));
+        await page.locator("#motionToggle").click();
+        if (await page.evaluate(() => window.__AUTO_RIG_DIAGNOSTICS__.motionPlaying)) throw new Error("Motion pause control failed for " + anatomy);
+        await page.locator("#motionToggle").click();
+        if (!(await page.evaluate(() => window.__AUTO_RIG_DIAGNOSTICS__.motionPlaying))) throw new Error("Motion resume control failed for " + anatomy);
         await page.locator("#jointChoice").selectOption("head");
         await page.locator("#jointAxis").selectOption("z");
         await page.locator("#jointAngle").evaluate(element => {
