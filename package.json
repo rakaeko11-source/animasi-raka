@@ -1,0 +1,9 @@
+{
+  "name": "animasi-raka",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test",
+    "check": "node --check src/animation/timeline.js && node --check src/assets/asset-manager.js && node --check src/characters/character-system.js && node --check src/characters/animation-system.js && node --check src/characters/behavior-system.js && node --check src/characters/rig-adapters.js"
+  }
+}
