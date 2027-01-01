@@ -4,6 +4,6 @@
   "type": "module",
   "scripts": {
     "test": "node --test",
-    "check": "node scripts/check-inline-module.js && node --check src/animation/timeline.js && node --check src/assets/asset-manager.js && node --check src/characters/character-system.js && node --check src/characters/animation-system.js && node --check src/characters/behavior-system.js && node --check src/characters/rig-adapters.js && node --check src/characters/rig-controller.js && node --check src/editor/scene-editor.js && node --check src/environment/environment-system.js && node --check src/environment/environment-life-system.js && node --check src/environment/puddle-system.js"
+    "check": "node scripts/check-inline-module.js && node --check src/audio/audio-director.js && node --check src/animation/timeline.js && node --check src/assets/asset-manager.js && node --check src/characters/character-system.js && node --check src/characters/animation-system.js && node --check src/characters/behavior-system.js && node --check src/characters/rig-adapters.js && node --check src/characters/rig-controller.js && node --check src/editor/scene-editor.js && node --check src/environment/environment-system.js && node --check src/environment/environment-life-system.js && node --check src/environment/puddle-system.js"
   }
 }
