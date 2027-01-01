@@ -70,14 +70,24 @@ export function buildAutoRigDefinition(bounds, type="humanoid") {
 }
 
 export function computeAutoSkinWeights(positions, definition, influenceCount=4) {
-  if(!positions || positions.length%3) throw new Error("Vertex positions must be a flat xyz array.");
+  if (!positions || typeof positions.length !== "number" || positions.length % 3) {
+    throw new Error("Vertex positions must be a flat xyz array.");
+  }
+  if (!Array.from(positions).every(Number.isFinite)) {
+    throw new Error("Vertex positions must contain only finite numbers.");
+  }
+  if (!Array.isArray(definition?.segments) || !definition.segments.length) {
+    throw new Error("A rig definition with at least one bone segment is required.");
+  }
+  const requested = Number.isFinite(Number(influenceCount)) ? Math.trunc(Number(influenceCount)) : 4;
+  const count = clamp(requested, 1, 4);
   const names=definition.segments.map(s=>s.name);
   const indices=[],weights=[];
   for(let i=0;i<positions.length;i+=3) {
     const p=[positions[i],positions[i+1],positions[i+2]];
     const nearest=definition.segments.map((s,index)=>({
       index,distance:distanceToSegment(p,s.a,s.b)
-    })).sort((a,b)=>a.distance-b.distance).slice(0,clamp(influenceCount,1,4));
+    })).sort((a,b)=>a.distance-b.distance).slice(0,count);
     const raw=nearest.map(v=>1/Math.max(v.distance,0.0001)**2);
     const total=raw.reduce((a,b)=>a+b,0)||1;
     for(let k=0;k<4;k++) {
@@ -118,6 +128,9 @@ export function createAutoRiggedMesh(THREE, mesh, type="humanoid", options={}) {
   skinned.name=mesh.name||"AutoRiggedMesh";
   skinned.position.copy(mesh.position); skinned.quaternion.copy(mesh.quaternion); skinned.scale.copy(mesh.scale);
   skinned.castShadow=mesh.castShadow; skinned.receiveShadow=mesh.receiveShadow;
+  skinned.visible=mesh.visible; skinned.renderOrder=mesh.renderOrder;
+  skinned.frustumCulled=mesh.frustumCulled; skinned.layers.mask=mesh.layers.mask;
+  skinned.matrixAutoUpdate=mesh.matrixAutoUpdate; skinned.rotation.order=mesh.rotation.order;
   skinned.add(root);
   const skeleton=new THREE.Skeleton([...bones.values()]);
   skinned.bind(skeleton);
