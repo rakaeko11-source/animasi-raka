@@ -524,7 +524,12 @@ const characterFactory = new CharacterFactory(characterRegistry, THREE);
 const animationSystem = new UniversalAnimationSystem(characterFactory);
 const arkaInstance = characterFactory.attachExisting("arka", arka, {
   instanceId: "arka-main",
-  metadata: { source: "procedural-demo", finalModel: false }
+  metadata: { source: "procedural-demo", finalModel: false },
+  // Connect high-level behavior states to the actual articulated gait controller.
+  update: ({ deltaSeconds, state }) => gaitController.update(deltaSeconds, {
+    walking: state === "walk",
+    speed: state === "walk" ? 1 : 0.35
+  })
 });
 
 // Perilaku adegan dipisahkan dari gerakan tubuh prosedural karakter.
@@ -707,11 +712,8 @@ function animate() {
     walking ? "ARKA — MENUJU SEKOLAH" :
     (t < duration + 6 ? "ARKA — MENYAPA TEMAN-TEMAN" : "ADEGAN SELESAI — DEPAN SEKOLAH");
 
-  gaitController.update(delta, { walking, speed: walking ? 1 : 0.35 });
-  if (!walking) {
-    // Sapaan tangan tetap dikendalikan keyframe pada arkaSequence.
-    legs.forEach(l => { l.rotation.x *= 0.88; });
-  }
+  // Gait is updated by CharacterController through the active behavior state.
+  // The wave remains an independent authored keyframe on the right arm.
 
   /* KEDIPAN MATA ALAMI: KEDIP SINGKAT SECARA BERKALA */
   const blinkPhase = t % 4.2;
