@@ -64,7 +64,7 @@ export class CharacterController {
     const fade = Math.max(0, options.fade ?? 0.2);
     next.reset();
     next.enabled = true;
-    next.setLoop(options.loop === false ? 2200 : 2201, options.repetitions ?? Infinity);
+    next.setLoop(options.loop === false ? 2200 : 2201, options.loop === false ? 1 : (options.repetitions ?? Infinity));
     next.play();
     if (this.activeAction && this.activeAction !== next) {
       this.activeAction.crossFadeTo(next, fade, false);
