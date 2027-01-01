@@ -82,13 +82,56 @@ export class AutoRigMotionController {
     const idleScale=mood==="alert"?1.7:mood==="tired"?0.45:mood==="playful"?1.3:1;
 
     if(this.type==="humanoid"){
-      if(walk||action==="jump"){
-        put("leftUpperLeg","x",sin(p,stride));put("rightUpperLeg","x",sin(p+Math.PI,stride));
-        put("leftLowerLeg","x",Math.max(0,-sin(p,0.62)));put("rightLowerLeg","x",Math.max(0,-sin(p+Math.PI,0.62)));
-        put("leftUpperArm","x",sin(p+Math.PI,0.34));put("rightUpperArm","x",sin(p,0.34));
-        move("hips","y",Math.abs(sin(p*2,fast?0.045:0.022)));
-        put("leftFoot","x",Math.max(0,-sin(p,0.28)));put("rightFoot","x",Math.max(0,-sin(p+Math.PI,0.28)));
-        put("hips","z",sin(p,0.025));put("spine","z",fast?-0.075:-0.025);
+      if(walk){
+        // A human gait is asymmetric: stance occupies about 62% of the cycle,
+        // while the shorter swing phase includes knee flexion and foot recovery.
+        const cycleRate=(fast?1.45:0.92)*speed*(0.65+energy*0.35);
+        const gaitPhase=(p/(Math.PI*2))*Math.max(0.001,cycleRate/Math.max(0.2,this.frequency));
+        const sample=(phase)=>{
+          const t=((phase%(Math.PI*2))+Math.PI*2)%(Math.PI*2)/(Math.PI*2);
+          const stance=0.62, swing=(t-stance)/(1-stance);
+          const smooth=v=>v*v*(3-2*v);
+          let hip,knee,ankle;
+          if(t<stance){
+            const q=t/stance;
+            hip=0.22-0.58*smooth(q); // controlled extension through stance
+            knee=0.10+0.18*Math.sin(Math.PI*q); // loading response then extension
+            ankle=-0.08+0.22*smooth(q); // roll from heel toward toe
+          }else{
+            const q=clamp(swing,0,1);
+            hip=-0.36+0.78*smooth(q); // swing leg advances
+            knee=0.12+0.78*Math.sin(Math.PI*q); // flex for clearance, extend before contact
+            ankle=0.14-0.28*smooth(q);
+          }
+          return {hip,knee,ankle,stance:t<stance?1:0};
+        };
+        const left=sample(p),right=sample(p+Math.PI);
+        put("leftUpperLeg","x",left.hip*stride/0.52);
+        put("rightUpperLeg","x",right.hip*stride/0.52);
+        put("leftLowerLeg","x",left.knee*(fast?1.08:1));
+        put("rightLowerLeg","x",right.knee*(fast?1.08:1));
+        put("leftFoot","x",left.ankle);
+        put("rightFoot","x",right.ankle);
+        // Arms counter-swing against the legs; elbows remain softly flexed.
+        put("leftUpperArm","x",-left.hip*0.62);
+        put("rightUpperArm","x",-right.hip*0.62);
+        put("leftLowerArm","x",-0.18+Math.max(0,left.hip)*0.18);
+        put("rightLowerArm","x",-0.18+Math.max(0,right.hip)*0.18);
+        // Pelvis counter-rotation and small lateral weight transfer.
+        put("hips","y",sin(p,0.035));
+        put("hips","z",sin(p,0.045));
+        put("spine","z",fast?-0.065:-0.018);
+        move("hips","y",Math.abs(sin(p*2,fast?0.055:0.025)));
+        // Chest and head stabilize against lower-body motion.
+        put("chest","z",-sin(p,0.018));
+        put("head","z",-sin(p,0.012));
+      }
+      if(action==="jump"){
+        const legSpan=(this.bones.get("leftUpperLeg")?.position?.length?.()||0.25)+(this.bones.get("leftLowerLeg")?.position?.length?.()||0.25);
+        move("hips","y",Math.max(0,Math.sin(p))*legSpan*0.7);
+        put("leftUpperLeg","x",-0.48);put("rightUpperLeg","x",-0.48);
+        put("leftLowerLeg","x",0.82);put("rightLowerLeg","x",0.82);
+        put("leftUpperArm","x",0.55);put("rightUpperArm","x",0.55);put("spine","x",-0.10);
       }
       if(action==="jump"){
         const legSpan=(this.bones.get("leftUpperLeg")?.position?.length?.()||0.25)+(this.bones.get("leftLowerLeg")?.position?.length?.()||0.25);
