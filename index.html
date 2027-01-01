@@ -703,8 +703,11 @@ function animate() {
   if (behaviorSystem.get("arka-main")?.state !== desiredBehavior) {
     behaviorSystem.transition("arka-main", desiredBehavior, "timeline");
   }
-  behaviorSystem.update(delta);
-  animationSystem.update(delta);
+  // Freeze procedural gait, behavior handlers and imported GLTF mixers while paused.
+  if (!paused) {
+    behaviorSystem.update(delta);
+    animationSystem.update(delta);
+  }
 
   /* ARKA BERJALAN MENDEKATI GERBANG */
   document.getElementById("progressFill").style.width = (progress * 100).toFixed(1) + "%";
