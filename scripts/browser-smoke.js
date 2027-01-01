@@ -35,7 +35,7 @@ try {
     headless: true,
     args: ["--enable-webgl", "--ignore-gpu-blocklist", "--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"]
   });
-  for (const route of ["/index.html", "/studio-humanoid.html", "/studio-vehicles.html", "/studio-2d.html"]) {
+  for (const route of ["/index.html", "/studio-humanoid.html", "/studio-vehicles.html", "/studio-2d.html", "/studio-puppet.html"]) {
     const page = await browser.newPage({ viewport: { width: 412, height: 915 }, deviceScaleFactor: 1 });
     const errors = [];
     page.on("pageerror", error => errors.push(error.stack || error.message));
@@ -51,9 +51,10 @@ try {
       const types = ["car","motorcycle","bicycle","truck","bus","boat","airplane","helicopter"];
       for (const type of types) {
         await page.locator("#type").selectOption(type);
-        const visual = await page.evaluate(() => ({type:window.__VEHICLE_DIAGNOSTICS__.type,meshes:window.__VEHICLE_DIAGNOSTICS__.visualMeshCount,wheels:window.__VEHICLE_DIAGNOSTICS__.wheelCount}));
+        const visual = await page.evaluate(() => ({type:window.__VEHICLE_DIAGNOSTICS__.type,meshes:window.__VEHICLE_DIAGNOSTICS__.visualMeshCount,wheels:window.__VEHICLE_DIAGNOSTICS__.wheelCount,outlines:window.__VEHICLE_DIAGNOSTICS__.outlineCount,styled:window.__VEHICLE_DIAGNOSTICS__.styledMeshes}));
         if (visual.type !== type) throw new Error("Vehicle selection failed: " + type);
         if (visual.meshes < 5) throw new Error("Vehicle visual model is incomplete: " + type + " (" + visual.meshes + " meshes)");
+        if (visual.styled < 1 || visual.outlines < 1) throw new Error("Anime cel/outline renderer missing for vehicle: " + type);
         if (["car","truck","bus","motorcycle","bicycle"].includes(type) && visual.wheels < 2) throw new Error("Vehicle wheels missing: " + type);
       }
       await page.locator("#type").selectOption("car");
@@ -67,6 +68,12 @@ try {
       if (!(speed > 0)) throw new Error("Vehicle throttle did not accelerate: " + speed);
     } else if (route === "/studio-2d.html") {
       await page.waitForTimeout(500);
+    } else if (route === "/studio-puppet.html") {
+      for (const species of ["humanoid","quadruped","avian","serpentine","insectoid","plant"]) {
+        await page.locator("#species").selectOption(species);
+        const count = await page.locator("#motion option").count();
+        if (count < 2) throw new Error("Puppet motion profile missing: " + species);
+      }
     } else if (route === "/studio-humanoid.html") {
       await page.waitForFunction(() => document.querySelector("#status")?.textContent.includes("berhasil dimuat"), null, { timeout: 60000 });
       for (const mode of ["idle", "walk", "run"]) {
