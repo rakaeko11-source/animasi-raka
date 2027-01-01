@@ -66,8 +66,8 @@ export function buildAutoRigDefinition(bounds, type="humanoid") {
   }));
   const byName=new Map(joints.map(j=>[j.name,j]));
   const segments=joints.filter(j=>j.parent).map(j=>({name:j.name,a:byName.get(j.parent).position,b:j.position}));
-  // Include root joints as point influences, so a one-bone custom section remains weighted.
-  if(!segments.length) segments.push({name:joints[0].name,a:joints[0].position,b:joints[0].position});
+  // Root joints must also influence vertices near the body core; otherwise the root bone never skins any vertex.
+  for(const joint of joints.filter(j=>!j.parent)) segments.unshift({name:joint.name,a:joint.position,b:joint.position});
   return {type,joints,segments,bounds:{min:[min.x,min.y,min.z],max:[max.x,max.y,max.z]}};
 }
 
