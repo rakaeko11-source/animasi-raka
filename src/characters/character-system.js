@@ -47,7 +47,7 @@ export class CharacterController {
   }
 
   supports(action) {
-    return this.actions.has(action) || typeof this.proceduralUpdate === "function";
+    return this.actions.has(action) || (this.definition.capabilities?.includes(action) === true && typeof this.proceduralUpdate === "function");
   }
 
   play(action, options = {}) {
