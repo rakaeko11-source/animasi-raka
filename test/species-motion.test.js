@@ -41,6 +41,17 @@ test("procedural motion supports five anatomy families without character-specifi
   }
 });
 
+test("switching actions clears joint offsets from the previous action", () => {
+  const instance = makeInstance("humanoid");
+  const motion = new SpeciesMotionController(instance);
+  const arm = instance.rigValidation.resolved.rightUpperArm;
+  motion.update(1 / 60, { action: "wave" });
+  for (let i = 0; i < 30; i++) motion.update(1 / 60, { action: "wave" });
+  assert.ok(Math.abs(arm.rotation.z) > 0.1);
+  for (let i = 0; i < 90; i++) motion.update(1 / 60, { action: "idle" });
+  assert.ok(Math.abs(arm.rotation.z) < 1e-9);
+});
+
 test("species motion rejects actions from another anatomy family", () => {
   const motion = new SpeciesMotionController(makeInstance("avian"));
   assert.equal(motion.setAction("slither"), false);
