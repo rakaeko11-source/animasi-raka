@@ -76,6 +76,7 @@ import { Reflector } from "three/addons/objects/Reflector.js";
 import { AudioDirector } from "./src/audio/audio-director.js";
 import { createHumanoid, Locomotion, FootIK, createWaveClip } from "anima3d";
 import { createProceduralSurfaceMaps, applyProceduralSurfaceDetail, configureCinematicRenderer } from "./src/render/procedural-surface-maps.js";
+import { applyAnimeCelShading } from "./src/render/anime-cel-shading.js";
 
 /* PENGATURAN DASAR */
 const scene = new THREE.Scene();
@@ -699,6 +700,9 @@ window.addEventListener("resize", () => {
   renderer.setSize(window.innerWidth, window.innerHeight);
 });
 
+// Apply a unified four-tone anime cel treatment to authored 3D scene assets.
+const animeCelStyle = applyAnimeCelShading(scene, THREE, { levels: 4 });
+window.__ANIME_25D_DIAGNOSTICS__ = { style: "anime-2.5d-cel", styledMeshes: animeCelStyle.meshes, styledMaterials: animeCelStyle.materials };
 animate();
 </script>
 </body>
