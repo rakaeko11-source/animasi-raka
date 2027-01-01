@@ -3,6 +3,24 @@
  * Adds simple birds, butterflies, grass and a wind-reactive flag.
  * This is procedural scenery, not a biological simulation.
  */
+function disposeTree(root, geometries, materials) {
+  if (!root) return;
+  if (root.geometry && !geometries.has(root.geometry)) {
+    geometries.add(root.geometry);
+    root.geometry.dispose?.();
+  }
+  const list = Array.isArray(root.material) ? root.material : [root.material];
+  for (const material of list) {
+    if (!material || materials.has(material)) continue;
+    materials.add(material);
+    for (const value of Object.values(material)) {
+      if (value?.isTexture) value.dispose?.();
+    }
+    material.dispose?.();
+  }
+  for (const child of root.children || []) disposeTree(child, geometries, materials);
+}
+
 export class EnvironmentLifeSystem {
   constructor({ THREE, scene, seed = 17 }) {
     if (!THREE || !scene) throw new Error("EnvironmentLifeSystem requires THREE and scene.");
@@ -144,8 +162,18 @@ export class EnvironmentLifeSystem {
   }
 
   dispose() {
-    for (const item of [...this.birds, ...this.butterflies, ...this.grass]) this.scene.remove(item.root || item);
-    if (this.flag) this.scene.remove(this.flag.root);
+    const geometries = new Set();
+    const materials = new Set();
+    const roots = [
+      ...this.birds.map(item => item.root),
+      ...this.butterflies.map(item => item.root),
+      ...this.grass,
+      this.flag?.root
+    ].filter(Boolean);
+    for (const root of roots) {
+      this.scene.remove(root);
+      disposeTree(root, geometries, materials);
+    }
     this.birds.length = 0;
     this.butterflies.length = 0;
     this.grass.length = 0;
