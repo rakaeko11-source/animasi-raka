@@ -48,3 +48,15 @@ test("environment life validates required dependencies and clamps wind", () => {
   life.setWind(-2);
   assert.equal(life.wind, 0);
 });
+
+
+test("birds and butterflies stay within bounded hover paths over long updates", () => {
+  const life = new EnvironmentLifeSystem({ THREE, scene, seed: 19 });
+  const birdBase = life.birds[0].baseY;
+  const butterfly = life.butterflies[0];
+  for (let i = 0; i < 1200; i++) life.update(0.05);
+  assert.ok(Math.abs(life.birds[0].root.position.y - birdBase) <= 0.121);
+  assert.ok(Math.abs(butterfly.root.position.x - butterfly.baseX) <= 0.701);
+  assert.ok(Math.abs(butterfly.root.position.z - butterfly.baseZ) <= 0.601);
+  life.dispose();
+});
