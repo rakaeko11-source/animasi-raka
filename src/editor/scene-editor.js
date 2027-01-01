@@ -47,6 +47,15 @@ export function mountSceneEditor({
     <label for="studioTime">Timeline — waktu (detik)</label>
     <input id="studioTime" type="range" min="0" max="26" step="0.05" value="0">
     <small id="studioTimeLabel">0.00 detik</small>
+    <label for="studioBone">Kontrol tulang / bone</label>
+    <select id="studioBone"></select>
+    <div class="studioGrid"><input id="studioBoneX" type="number" step="1" value="0" aria-label="Rotasi tulang X derajat"><input id="studioBoneY" type="number" step="1" value="0" aria-label="Rotasi tulang Y derajat"><input id="studioBoneZ" type="number" step="1" value="0" aria-label="Rotasi tulang Z derajat"></div>
+    <div class="studioActions"><button id="studioApplyBone" type="button">TERAPKAN ROTASI TULANG</button><button id="studioResetPose" type="button">RESET POSE</button></div>
+    <label for="studioExpression">Ekspresi wajah (memerlukan morph target)</label>
+    <select id="studioExpression"><option value="neutral">Neutral</option><option value="happy">Happy</option><option value="sad">Sad</option><option value="angry">Angry</option><option value="surprised">Surprised</option><option value="blink">Blink</option></select>
+    <label for="studioExpressionIntensity">Intensitas ekspresi</label>
+    <input id="studioExpressionIntensity" type="range" min="0" max="1" step="0.05" value="1">
+    <button id="studioApplyExpression" type="button">TERAPKAN EKSPRESI</button>
     <label for="studioModelUrl">Impor karakter GLB/GLTF melalui URL langsung</label>
     <input id="studioModelUrl" type="url" placeholder="https://.../karakter.glb">
     <label for="studioRig">Tipe rig</label>
@@ -111,11 +120,62 @@ export function mountSceneEditor({
     );
   }
 
-  el("studioObject").addEventListener("change", readTransform);
+  function selectedInstance() {
+    const object = selected();
+    return characterFactory.list().find(instance => instance.root === object) || null;
+  }
+
+  function refreshRigControls() {
+    const instance = selectedInstance();
+    const select = el("studioBone");
+    select.innerHTML = "";
+    const bones = instance?.rigController?.report?.().bones || [];
+    for (const semantic of bones) {
+      const option = document.createElement("option");
+      option.value = semantic;
+      option.textContent = semantic;
+      select.appendChild(option);
+    }
+    const enabled = bones.length > 0;
+    el("studioBone").disabled = !enabled;
+    el("studioApplyBone").disabled = !enabled;
+    el("studioResetPose").disabled = !enabled;
+    el("studioApplyExpression").disabled = !instance?.rigController?.report?.().morphTargetCount;
+  }
+
+  el("studioObject").addEventListener("change", () => {
+    readTransform();
+    refreshRigControls();
+  });
   for (const key of ["PX","PY","PZ","RX","RY","RZ","SX","SY","SZ"]) {
     el("studio" + key).addEventListener("change", applyTransform);
   }
   readTransform();
+  refreshRigControls();
+
+  el("studioApplyBone").addEventListener("click", () => {
+    const rig = selectedInstance()?.rigController;
+    if (!rig) { status("Karakter ini tidak memiliki controller rig."); return; }
+    const degrees = key => Number(el("studioBone" + key).value) || 0;
+    const result = rig.setBoneRotation(el("studioBone").value, {
+      x: THREE.MathUtils.degToRad(degrees("X")),
+      y: THREE.MathUtils.degToRad(degrees("Y")),
+      z: THREE.MathUtils.degToRad(degrees("Z"))
+    });
+    status(result.ok ? "Rotasi tulang diterapkan." : "Gagal: tulang tidak ditemukan.");
+  });
+  el("studioResetPose").addEventListener("click", () => {
+    const result = selectedInstance()?.rigController?.resetPose();
+    status(result?.ok ? "Pose tulang dikembalikan ke pose awal." : "Controller rig tidak tersedia.");
+  });
+  el("studioApplyExpression").addEventListener("click", () => {
+    const rig = selectedInstance()?.rigController;
+    if (!rig) { status("Controller wajah tidak tersedia."); return; }
+    const result = rig.setExpression(el("studioExpression").value, Number(el("studioExpressionIntensity").value));
+    status(result.ok
+      ? "Ekspresi diterapkan pada " + result.changed.length + " morph target."
+      : "Ekspresi tidak diterapkan. Morph target yang cocok tidak ditemukan: " + (result.missing || []).join(", "));
+  });
 
   toggle.addEventListener("click", () => {
     panel.classList.toggle("open");
@@ -149,6 +209,7 @@ export function mountSceneEditor({
       el("studioObject").value = instanceId;
       timelineTargets?.set(instanceId, instance.root);
       readTransform();
+      refreshRigControls();
       const validation = instance.rigValidation;
       status("Model berhasil dimuat. Validasi rig: " + (validation.valid ? "valid" : "belum lengkap") +
         ". Klip animasi ditemukan: " + instance.animations.length + ".");
