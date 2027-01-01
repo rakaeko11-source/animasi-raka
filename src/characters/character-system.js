@@ -98,6 +98,22 @@ export class CharacterController {
   }
 }
 
+/**
+ * Enables directional-light shadow casting/receiving on every mesh in a character.
+ * Imported GLTF assets often ship with these flags disabled.
+ */
+export function configureCharacterShadows(root, { castShadow = true, receiveShadow = true } = {}) {
+  if (!root?.traverse) return 0;
+  let configured = 0;
+  root.traverse(node => {
+    if (!node.isMesh) return;
+    node.castShadow = Boolean(castShadow);
+    node.receiveShadow = Boolean(receiveShadow);
+    configured++;
+  });
+  return configured;
+}
+
 export class CharacterFactory {
   constructor(registry, THREE) {
     if (!registry || !THREE) throw new Error("CharacterFactory requires registry and THREE.");
@@ -113,6 +129,7 @@ export class CharacterFactory {
     const definition = this.registry.get(characterId);
     if (!definition) throw new Error("Unknown character id: " + characterId);
     if (!object3D?.isObject3D) throw new Error("A Three.js Object3D is required.");
+    if (options.shadows !== false) configureCharacterShadows(object3D, options.shadowOptions);
     const instanceId = options.instanceId || characterId + "#" + this.nextInstance++;
     if (this.instances.has(instanceId)) throw new Error("Instance id already exists: " + instanceId);
 
