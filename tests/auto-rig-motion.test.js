@@ -37,16 +37,41 @@ test("blends action changes continuously rather than snapping poses",()=>{
  assert.ok(controller.bones.get("rightUpperArm").rotation.z<beforeReturn,"switching to idle should blend the arm back toward rest pose");
 });
 
-test("walk cycle changes opposing limbs and reacts to slope, energy and wind",()=>{
- const controller=new AutoRigMotionController(makeSkeleton(profiles.humanoid),"humanoid");
- for(let i=0;i<30;i++)controller.update(1/60,{action:"walk",speed:1,energy:1,slope:0.5});
- const left=controller.bones.get("leftUpperLeg").rotation.x;
- const right=controller.bones.get("rightUpperLeg").rotation.x;
- assert.notEqual(left,right);
- assert.ok(controller.bones.get("hips").rotation.x>0);
- const before=controller.bones.get("leftUpperLeg").rotation.x;
- for(let i=0;i<30;i++)controller.update(1/60,{action:"walk",speed:1,energy:0.2,slope:0,wind:0});
- assert.ok(Number.isFinite(before));
+test("walk cycle changes opposing limbs and energy changes phase and stride",()=>{
+ const highEnergy=new AutoRigMotionController(makeSkeleton(profiles.humanoid),"humanoid");
+ const lowEnergy=new AutoRigMotionController(makeSkeleton(profiles.humanoid),"humanoid");
+ for(let i=0;i<30;i++){
+  highEnergy.update(1/60,{action:"walk",speed:1,energy:1});
+  lowEnergy.update(1/60,{action:"walk",speed:1,energy:0.2});
+ }
+ const left=highEnergy.bones.get("leftUpperLeg").rotation.x;
+ const right=highEnergy.bones.get("rightUpperLeg").rotation.x;
+ assert.notEqual(left,right,"opposing legs must occupy different phases");
+ assert.ok(highEnergy.phase>lowEnergy.phase,"lower energy must reduce gait phase progression");
+ assert.ok(Math.abs(left-lowEnergy.bones.get("leftUpperLeg").rotation.x)>0.01,"energy must measurably change leg stride");
+});
+
+test("humanoid wind and mood produce measurable pose changes",()=>{
+ const calmWind=new AutoRigMotionController(makeSkeleton(profiles.humanoid),"humanoid");
+ const windy=new AutoRigMotionController(makeSkeleton(profiles.humanoid),"humanoid");
+ const alert=new AutoRigMotionController(makeSkeleton(profiles.humanoid),"humanoid");
+ const tired=new AutoRigMotionController(makeSkeleton(profiles.humanoid),"humanoid");
+ const playful=new AutoRigMotionController(makeSkeleton(profiles.humanoid),"humanoid");
+ const tiredWalk=new AutoRigMotionController(makeSkeleton(profiles.humanoid),"humanoid");
+ for(let i=0;i<30;i++){
+  calmWind.update(1/60,{action:"idle",wind:0,mood:"calm"});
+  windy.update(1/60,{action:"idle",wind:0.8,mood:"calm"});
+  alert.update(1/60,{action:"idle",mood:"alert"});
+  tired.update(1/60,{action:"idle",mood:"tired"});
+  playful.update(1/60,{action:"walk",mood:"playful"});
+  tiredWalk.update(1/60,{action:"walk",mood:"tired"});
+ }
+ assert.ok(Math.abs(windy.bones.get("spine").rotation.z-calmWind.bones.get("spine").rotation.z)>0.001,
+  "wind must sway the humanoid spine");
+ assert.ok(Math.abs(alert.bones.get("chest").rotation.x-tired.bones.get("chest").rotation.x)>0.001,
+  "alert and tired moods must change breathing/posture amplitude");
+ assert.ok(Math.abs(playful.bones.get("leftUpperLeg").rotation.x-tiredWalk.bones.get("leftUpperLeg").rotation.x)>0.001,
+  "playful and tired moods must change gait stride");
 });
 
 test("supports environment and mood values without non-finite transforms",()=>{
