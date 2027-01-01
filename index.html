@@ -18,6 +18,17 @@ canvas { display:block; width:100%; height:100%; touch-action:pan-y; }
 #progress { display:block; width:100%; height:4px; margin-top:7px; border-radius:4px; background:#ffffff55; overflow:hidden; }
 #progress span { display:block; height:100%; width:0; background:#f7d56b; }
 @media (max-width:480px) { #info { font-size:11px; max-width:42%; } #controls { max-width:58%; } #controls button, #controls select { padding:8px 9px; font-size:10px; } }
+#audioPanel { position:fixed; left:12px; bottom:12px; z-index:3; width:min(390px,calc(100vw - 24px)); max-height:42vh; overflow:auto; padding:10px; border-radius:12px; color:#fff; background:rgba(15,27,42,.88); font-size:11px; }
+#audioPanel summary { cursor:pointer; font-weight:700; font-size:12px; }
+#audioPanel .audioRow { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; align-items:center; }
+#audioPanel input, #audioPanel select, #audioPanel button { min-width:0; border:0; border-radius:7px; padding:7px; font-size:11px; }
+#audioPanel input[type=url] { flex:1 1 160px; }
+#audioPanel button { background:#244b7a; color:#fff; font-weight:700; }
+#audioPanel .track { display:flex; justify-content:space-between; gap:8px; align-items:center; padding:6px 0; border-top:1px solid #ffffff30; }
+#audioPanel .track span { overflow-wrap:anywhere; }
+#audioPanel input[type=range] { flex:1; }
+#audioHint { opacity:.8; line-height:1.4; margin-top:7px; }
+@media (max-width:480px) { #audioPanel { max-height:34vh; bottom:8px; left:8px; width:calc(100vw - 16px); } }
 </style>
 
 <script type="importmap">
@@ -35,6 +46,19 @@ canvas { display:block; width:100%; height:100%; touch-action:pan-y; }
   <div id="info">ARKA — PERJALANAN KE SEKOLAH<span id="progress"><span id="progressFill"></span></span></div>
   <div id="controls"><select id="environmentMode" aria-label="Cuaca"><option value="sunny">CERAH</option><option value="cloudy">MENDUNG</option><option value="sunset">SENJA</option><option value="rainy">HUJAN</option></select><select id="timeOfDay" aria-label="Waktu"><option value="dawn">FAJAR</option><option value="day" selected>SIANG</option><option value="sunset">SORE</option><option value="night">MALAM</option></select><button id="autoCycleBtn" type="button">SIKLUS: MATI</button><button id="pauseBtn" type="button">JEDA</button><button id="restartBtn" type="button">ULANG</button></div>
 </div>
+<details id="audioPanel">
+  <summary>AUDIO STUDIO — DIALOG / SFX / AMBIENCE / MUSIK</summary>
+  <div class="audioRow">
+    <select id="audioChannel" aria-label="Jenis audio"><option value="dialogue">Dialog</option><option value="sfx" selected>Efek suara</option><option value="ambience">Ambience</option><option value="music">Musik</option></select>
+    <input id="audioAt" type="number" min="0" step="0.1" value="0" aria-label="Waktu mulai (detik)">
+    <label><input id="audioLoop" type="checkbox"> Loop</label>
+  </div>
+  <div class="audioRow"><input id="audioUrl" type="url" placeholder="./assets/audio/nama-file.mp3" aria-label="URL audio"><button id="addAudioUrl" type="button">Tambah URL</button></div>
+  <div class="audioRow"><input id="audioFiles" type="file" accept="audio/*" multiple aria-label="Impor file audio"></div>
+  <div class="audioRow"><label for="audioMaster">Volume utama</label><input id="audioMaster" type="range" min="0" max="1" step="0.05" value="1"><button id="stopAudio" type="button">STOP AUDIO</button></div>
+  <div id="audioTrackList"></div>
+  <div id="audioHint">Buat audio di ElevenLabs, unduh MP3, lalu impor untuk pratinjau. Agar permanen, unggah file ke assets/audio di GitHub lalu tambahkan URL relatifnya. Audio mulai setelah tombol ditekan karena aturan autoplay HP.</div>
+</details>
 
 <script type="module">
 import * as THREE from "three";
@@ -47,6 +71,7 @@ import { EnvironmentSystem } from "./src/environment/environment-system.js";
 import { EnvironmentLifeSystem } from "./src/environment/environment-life-system.js";
 import { PuddleSystem } from "./src/environment/puddle-system.js";
 import { Reflector } from "three/addons/objects/Reflector.js";
+import { AudioDirector } from "./src/audio/audio-director.js";
 
 /* PENGATURAN DASAR */
 const scene = new THREE.Scene();
@@ -526,6 +551,41 @@ document.getElementById("environmentMode").addEventListener("change", event => {
   environmentSystem.applyMode(event.target.value);
 });
 
+/* AUDIO STUDIO */
+const audioDirector = new AudioDirector();
+const audioTrackList = document.getElementById("audioTrackList");
+const audioChannel = document.getElementById("audioChannel");
+const audioAt = document.getElementById("audioAt");
+const audioLoop = document.getElementById("audioLoop");
+function renderAudioTracks() {
+  audioTrackList.replaceChildren();
+  for (const track of audioDirector.list()) {
+    const row = document.createElement("div"); row.className = "track";
+    const label = document.createElement("span");
+    label.textContent = track.name + " · " + track.channel + (track.at !== null ? " · " + track.at + "s" : "") + (track.loop ? " · loop" : "");
+    const play = document.createElement("button"); play.type = "button"; play.textContent = "PUTAR";
+    play.addEventListener("click", () => audioDirector.play(track.id).catch(error => alert("Audio gagal diputar: " + error.message)));
+    const remove = document.createElement("button"); remove.type = "button"; remove.textContent = "HAPUS";
+    remove.addEventListener("click", () => { audioDirector.remove(track.id); renderAudioTracks(); });
+    row.append(label, play, remove); audioTrackList.append(row);
+  }
+}
+document.getElementById("addAudioUrl").addEventListener("click", () => {
+  const url = document.getElementById("audioUrl").value.trim();
+  if (!url) return;
+  try { audioDirector.addTrack({ url, name: url.split("/").pop(), channel: audioChannel.value, at: Math.max(0, Number(audioAt.value) || 0), loop: audioLoop.checked }); renderAudioTracks(); }
+  catch (error) { alert(error.message); }
+});
+document.getElementById("audioFiles").addEventListener("change", event => {
+  for (const file of event.target.files || []) {
+    try { audioDirector.addFile(file, { channel: audioChannel.value, at: Math.max(0, Number(audioAt.value) || 0), loop: audioLoop.checked }); }
+    catch (error) { alert(error.message); }
+  }
+  renderAudioTracks(); event.target.value = "";
+});
+document.getElementById("audioMaster").addEventListener("input", event => audioDirector.setMasterVolume(event.target.value));
+document.getElementById("stopAudio").addEventListener("click", () => audioDirector.stop());
+
 /* ANIMASI */
 const clock = new THREE.Clock();
 const duration = 20;
@@ -538,6 +598,7 @@ function animate() {
   const delta = Math.min(clock.getDelta(), 0.05);
   if (!paused && timelinePlayer.playing) elapsed += delta;
   if (!paused) timelinePlayer.update(delta);
+  audioDirector.update(elapsed, { paused });
   if (!paused) {
     environmentSystem.update(delta);
     environmentLife.setWind(environmentSystem.getState().wind);
@@ -616,6 +677,8 @@ document.getElementById("pauseBtn").addEventListener("click", () => {
 });
 document.getElementById("restartBtn").addEventListener("click", () => {
   elapsed = 0;
+  audioDirector.update(0, { paused: false });
+  audioDirector.stop();
   paused = false;
   timelinePlayer.play(arkaSequence);
   behaviorSystem.transition("arka-main", "idle", "restart");
