@@ -118,6 +118,18 @@ try {
         if (wholeCharacterRig.report.meshCount !== 2) throw new Error("Whole-character rig did not bind every mesh.");
         if (!wholeCharacterRig.meshes.every(mesh => mesh.skeleton === wholeCharacterRig.skeleton)) throw new Error("Character meshes do not share one skeleton.");
         if (wholeCharacterRig.meshes.some(mesh => !mesh.isSkinnedMesh || !mesh.geometry.getAttribute("skinWeight"))) throw new Error("A character mesh is missing skinning attributes.");
+        for (const mesh of wholeCharacterRig.meshes) {
+          const weights = mesh.geometry.getAttribute("skinWeight");
+          for (let i = 0; i < weights.count; i++) {
+            const sum = weights.getX(i) + weights.getY(i) + weights.getZ(i) + weights.getW(i);
+            if (!Number.isFinite(sum) || Math.abs(sum - 1) > 1e-5) throw new Error("Whole-character skin weights are not normalized on " + mesh.name + " vertex " + i);
+          }
+        }
+        const hairRig = wholeCharacterRig.meshes.find(mesh => mesh.name === "character-hair");
+        hairRig.geometry.computeBoundingBox();
+        const hairCenterY = (hairRig.geometry.boundingBox.min.y + hairRig.geometry.boundingBox.max.y) / 2;
+        if (Math.abs(hairCenterY - 0.82) > 1e-4) throw new Error("Child mesh transform was not baked into character-local coordinates: " + hairCenterY);
+
         if (wholeCharacterRig.report.jointCount < 40) throw new Error("Whole-character rig is missing articulated humanoid joints.");
 
         const fixture = new THREE.Scene();
