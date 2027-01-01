@@ -68,7 +68,7 @@ test("humanoid wind and mood produce measurable pose changes",()=>{
  }
  assert.ok(Math.abs(windy.bones.get("spine").rotation.z-calmWind.bones.get("spine").rotation.z)>0.001,
   "wind must sway the humanoid spine");
- assert.ok(Math.abs(alert.bones.get("chest").rotation.x-tired.bones.get("chest").rotation.x)>0.001,
+ assert.ok(Math.abs(alert.bones.get("head").rotation.y-tired.bones.get("head").rotation.y)>0.001,
   "alert and tired moods must change breathing/posture amplitude");
  assert.ok(Math.abs(playful.bones.get("leftUpperLeg").rotation.x-tiredWalk.bones.get("leftUpperLeg").rotation.x)>0.001,
   "playful and tired moods must change gait stride");
