@@ -63,3 +63,13 @@ test("vehicle rig applies simulation transform and wheel motion", () => {
   assert.ok(wheel.rotation.x>0);
   assert.equal(root.position.y,physics.state.y);
 });
+
+
+test("telemetry is safe before the first fixed physics tick and after reset", () => {
+  const vehicle = new VehiclePhysics({ type: "car" });
+  const first = vehicle.update(0.001);
+  assert.equal(first.telemetry.speedKmh, 0);
+  assert.equal(first.telemetry.grip, vehicle.config.grip);
+  vehicle.reset();
+  assert.equal(vehicle.update(0.001).telemetry.rpm, 850);
+});
