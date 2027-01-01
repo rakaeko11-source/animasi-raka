@@ -37,7 +37,7 @@ test("serpentine and insectoid adapters report missing required bones", () => {
 test("quadruped adapter accepts a four-limbed skeleton", () => {
   const registry = new RigAdapterRegistry();
   const report = registry.inspect("quadruped", skeleton([
-    "root", "spine", "head", "frontLeftUpper", "frontRightUpper", "rearLeftUpper", "rearRightUpper"
+    "root", "spine", "head", "frontLeftUpperLeg", "frontRightUpperLeg", "rearLeftUpperLeg", "rearRightUpperLeg"
   ]));
   assert.equal(report.valid, true);
   assert.equal(report.anatomy.reference, "mammal");
