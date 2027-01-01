@@ -43,6 +43,21 @@ Space resmi Tencent saat diperiksa berstatus **Running on Zero**. Implementasiny
 - Status lisensi harus dicatat sebelum distribusi. Model card memakai Tencent Hunyuan Community License, sementara header kode Space memuat komentar lama yang menyebut non-commercial license. Ada ketidakkonsistenan teks tersebut; periksa LICENSE yang berlaku di Space/model pada saat penggunaan. Jangan menyimpulkan bahwa Space gratis berarti seluruh penggunaan dan distribusi bebas syarat.
 - Perjanjian Hunyuan3D-2 yang diperiksa mengecualikan wilayah EU, UK, dan Korea Selatan serta memiliki ketentuan distribusi dan ambang lebih dari 1 juta monthly active users. Periksa naskah perjanjian terkini dan cakupan khusus 2mv sebelum penggunaan komersial atau distribusi model/derivatif.
 
+### Kandidat tekstur: Hunyuan3D-2.1
+
+Space resmi Hunyuan3D-2.1 juga saat audit berstatus **Running on Zero** dan menyediakan implementasi shape generation serta PBR texture generation.
+
+- Space: https://huggingface.co/spaces/tencent/Hunyuan3D-2.1
+- Model card/repository: https://github.com/Tencent-Hunyuan/Hunyuan3D-2.1
+- Dokumentasi model menyebut kebutuhan VRAM sekitar 10 GB untuk shape, 21 GB untuk texture, dan 29 GB untuk shape+texture secara lokal.
+- Source Gradio saat ini memiliki komponen MultiView (Front/Back/Left/Right) hanya ketika `MV_MODE` aktif. Source menetapkan `MV_MODE` dari substring `mv` pada `args.model_path`, sedangkan argumen default adalah `tencent/Hunyuan3D-2.1`. Karena konfigurasi runtime Space dapat mengubah argumen, **jangan menganggap UI live mendukung multi-view sebelum benar-benar melihat empat slot tersebut**.
+- Tombol `Gen Textured Shape` hanya ditampilkan bila texture generator berhasil dimuat. Source membatasi fungsi gabungan itu sampai 180 detik GPU; model card menyebut total VRAM lokal 29 GB.
+- Texture pipeline juga mempunyai fungsi Python yang dapat mempaint mesh dari `mesh_path` dan `image_path`, tetapi Gradio Space yang diperiksa tidak secara jelas menyediakan input unggah GLB terpisah untuk tahap paint saja. Jadi jangan menganggapnya sebagai layanan texturing GLB eksternal yang sudah terbukti.
+- File LICENSE repository menyebut Tencent Hunyuan 3D 2.1 Community License Agreement: wilayah EU/UK/Korea Selatan dikecualikan; distribusi karya/model mempunyai kewajiban pemberitahuan; penggunaan komersial dengan MAU lebih dari 1 juta membutuhkan izin tambahan. Source Gradio masih memuat komentar "NON-COMMERCIAL LICENSE", sehingga simpan salinan LICENSE aktual dan jangan mengandalkan komentar kode sebagai pengganti teks perjanjian.
+- Space merupakan hosted service tanpa biaya penggunaan ZeroGPU dalam kuota gratis yang tersedia. Proses penuh dapat memakan sebagian besar kuota harian; jangan membeli kredit atau mengaktifkan hardware berbayar.
+
+**Keputusan:** Hunyuan3D-2.1 adalah kandidat texturing/PBR bersyarat, bukan jalur utama yang sudah terbukti multi-view. Untuk bentuk Arka, Hunyuan3D-2mv tetap kandidat utama karena konfigurasi resminya secara eksplisit menerima empat tampilan, tetapi output Space yang diperiksa hanya memberi GLB geometri putih. Jangan gabungkan dua hasil berbeda atau mengeklaim mesh+tekstur final sebelum ada file yang benar-benar diperiksa.
+
 ### Kandidat rigging: SkinTokens / TokenRig
 
 - Space: https://huggingface.co/spaces/VAST-AI/SkinTokens
