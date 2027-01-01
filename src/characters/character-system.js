@@ -1,11 +1,6 @@
 import { RigAdapterRegistry } from "./rig-adapters.js";
 
-import { RigAdapterRegistry } from "./rig-adapters.js";
-
-/**
- * Multi-character runtime for Three.js r170.
- * Keeps identity, assets and per-instance animation state separate.
- */
+/** Registry of reusable character definitions. */
 export class CharacterRegistry {
   constructor() { this.definitions = new Map(); }
 
@@ -13,15 +8,10 @@ export class CharacterRegistry {
     if (!definition || !/^[a-z0-9][a-z0-9-_]*$/.test(definition.id || "")) {
       throw new Error("Character definition requires a stable lowercase id.");
     }
-    if (this.definitions.has(definition.id)) {
-      throw new Error("Character id already registered: " + definition.id);
-    }
+    if (this.definitions.has(definition.id)) throw new Error("Character id already registered: " + definition.id);
     if (!definition.rigType) throw new Error("Character rigType is required.");
     const safe = Object.freeze({
-      status: "DRAFT",
-      capabilities: [],
-      actions: {},
-      ...definition,
+      status: "DRAFT", capabilities: [], actions: {}, ...definition,
       capabilities: Object.freeze([...(definition.capabilities || [])]),
       actions: Object.freeze({ ...(definition.actions || {}) })
     });
@@ -41,7 +31,6 @@ export class CharacterController {
     this.mixer = mixer;
     this.proceduralUpdate = instance.proceduralUpdate || null;
     this.rigAdapter = instance.rigAdapter || null;
-    this.rigAdapter = instance.rigAdapter || null;
     this.actions = new Map();
     this.activeAction = null;
     this.state = "idle";
@@ -56,22 +45,24 @@ export class CharacterController {
   }
 
   supports(action) {
-    return this.definition.capabilities.includes(action) ||
-      this.actions.has(action);
+    return this.actions.has(action) || this.definition.capabilities.includes(action) ||
+      typeof this.proceduralUpdate === "function";
   }
 
   play(action, options = {}) {
     if (this.disposed || !this.supports(action)) return false;
     const next = this.actions.get(action);
     if (!next) {
-      // A capability may be driven by a custom/procedural controller.
+      if (!this.proceduralUpdate && !this.definition.capabilities.includes(action)) return false;
       this.state = action;
       return true;
     }
     const fade = Math.max(0, options.fade ?? 0.2);
     next.reset();
     next.enabled = true;
-    next.setLoop(options.loop === false ? 2200 : 2201, options.loop === false ? 1 : (options.repetitions ?? Infinity));
+    next.setLoop(options.loop === false ? 2200 : 2201,
+      options.loop === false ? 1 : (options.repetitions ?? Infinity));
+    next.clampWhenFinished = options.loop === false;
     next.play();
     if (this.activeAction && this.activeAction !== next) {
       this.activeAction.crossFadeTo(next, fade, false);
@@ -83,11 +74,16 @@ export class CharacterController {
     return true;
   }
 
+  stop(fade = 0.2) {
+    if (this.activeAction) this.activeAction.fadeOut(Math.max(0, fade));
+    this.activeAction = null;
+    this.state = "idle";
+  }
+
   update(deltaSeconds) {
     if (this.disposed) return;
-    const delta = Math.min(Math.max(deltaSeconds, 0), 0.05);
+    const delta = Math.min(Math.max(Number(deltaSeconds) || 0, 0), 0.05);
     this.mixer?.update(delta);
-    this.rigAdapter?.update?.({ deltaSeconds: delta, state: this.state, instance: this.instance });
     this.rigAdapter?.update?.({ deltaSeconds: delta, state: this.state, instance: this.instance });
     this.proceduralUpdate?.({ deltaSeconds: delta, state: this.state, instance: this.instance });
   }
@@ -109,7 +105,6 @@ export class CharacterFactory {
     this.instances = new Map();
     this.nextInstance = 1;
     this.rigAdapters = new RigAdapterRegistry();
-    this.rigAdapters = new RigAdapterRegistry();
   }
 
   attachExisting(characterId, object3D, options = {}) {
@@ -121,13 +116,19 @@ export class CharacterFactory {
 
     const animations = options.animations || [];
     const mixer = animations.length ? new this.THREE.AnimationMixer(object3D) : null;
+    const rigAdapter = this.rigAdapters.get(definition.rigType);
+    if (!rigAdapter) throw new Error("No rig adapter registered for: " + definition.rigType);
     const instance = {
       instanceId, characterId, root: object3D, animations,
       metadata: { ...(options.metadata || {}) },
       proceduralUpdate: typeof options.update === "function" ? options.update : null,
-      controller: null
+      rigAdapter, controller: null
     };
-    instance.rigValidation = rigAdapter.bind(instance);\n    if (options.requireValidRig && !instance.rigValidation.valid) {\n      throw new Error("Rig validation failed for " + characterId + ": " + instance.rigValidation.missing.join(", "));\n    }\n    instance.rigValidation = rigAdapter.bind(instance);\n    if (options.requireValidRig && !instance.rigValidation.valid) {\n      throw new Error("Rig validation failed for " + characterId + ": " + instance.rigValidation.missing.join(", "));\n    }\n    instance.controller = new CharacterController(instance, definition, mixer);
+    instance.rigValidation = rigAdapter.bind(instance);
+    if (options.requireValidRig && !instance.rigValidation.valid) {
+      throw new Error("Rig validation failed for " + characterId + ": " + instance.rigValidation.missing.join(", "));
+    }
+    instance.controller = new CharacterController(instance, definition, mixer);
     this.instances.set(instanceId, instance);
     return instance;
   }
@@ -135,22 +136,14 @@ export class CharacterFactory {
   async create(characterId, options = {}) {
     const definition = this.registry.get(characterId);
     if (!definition) throw new Error("Unknown character id: " + characterId);
-
     if (typeof definition.build === "function") {
       const object3D = await definition.build({ THREE: this.THREE, options });
       return this.attachExisting(characterId, object3D, options);
     }
-
-    if (!definition.model) {
-      throw new Error("Character has no build function or model URL: " + characterId);
-    }
-
+    if (!definition.model) throw new Error("Character has no build function or model URL: " + characterId);
     const { GLTFLoader } = await import("three/addons/loaders/GLTFLoader.js");
-    const loader = new GLTFLoader();
-    const gltf = await loader.loadAsync(definition.model);
-    const instance = this.attachExisting(characterId, gltf.scene, {
-      ...options, animations: gltf.animations
-    });
+    const gltf = await new GLTFLoader().loadAsync(definition.model);
+    const instance = this.attachExisting(characterId, gltf.scene, { ...options, animations: gltf.animations });
     instance.gltf = gltf;
     return instance;
   }
@@ -160,24 +153,16 @@ export class CharacterFactory {
     if (!instance) return false;
     instance.controller.dispose();
     instance.root.parent?.remove(instance.root);
-    if (disposeObject) {
-      instance.root.traverse(node => {
-        if (!node.isMesh) return;
-        node.geometry?.dispose?.();
-        // Materials/textures may be shared: release them through AssetManager,
-        // not here, unless the caller explicitly owns those resources.
-      });
-    }
+    if (disposeObject) instance.root.traverse(node => {
+      if (node.isMesh) node.geometry?.dispose?.();
+    });
     this.instances.delete(instanceId);
     return true;
   }
 
   update(deltaSeconds) {
-    for (const instance of this.instances.values()) {
-      instance.controller.update(deltaSeconds);
-    }
+    for (const instance of this.instances.values()) instance.controller.update(deltaSeconds);
   }
-
   get(instanceId) { return this.instances.get(instanceId) || null; }
   list() { return [...this.instances.values()]; }
 }
