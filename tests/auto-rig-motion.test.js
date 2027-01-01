@@ -68,3 +68,17 @@ test("rejects unsupported actions and restores captured rest pose",()=>{
  controller.reset();
  for(const bone of skeleton.bones)assert.deepEqual(bone.rotation,{x:0,y:0,z:0});
 });
+
+test("humanoid gait uses longer stance, swing knee flexion and opposing arm motion",()=>{
+ const controller=new AutoRigMotionController(makeSkeleton(profiles.humanoid),"humanoid");
+ controller.setAction("walk");
+ for(let i=0;i<10;i++)controller.update(0.05,{action:"walk",speed:1,energy:1});
+ const leftKnee=controller.bones.get("leftLowerLeg").rotation.x;
+ const rightKnee=controller.bones.get("rightLowerLeg").rotation.x;
+ const leftArm=controller.bones.get("leftUpperArm").rotation.x;
+ const rightArm=controller.bones.get("rightUpperArm").rotation.x;
+ assert.notEqual(leftKnee,rightKnee,"opposite legs should occupy different gait phases");
+ assert.notEqual(leftArm,rightArm,"arms should counter-swing rather than mirror the legs");
+ assert.ok(Math.abs(leftKnee)<1.1&&Math.abs(rightKnee)<1.1,"knee flexion should remain within a plausible walk range");
+ assert.ok(Number.isFinite(controller.bones.get("hips").position.y));
+});
