@@ -67,7 +67,7 @@ export class EnvironmentSystem {
     this.scene.background?.setHex(preset.sky);
     if (this.scene.fog) this.scene.fog.color.setHex(preset.fog);
     this.sunlight.intensity = preset.sun * (this.mode === "rainy" ? 0.48 : this.mode === "cloudy" ? 0.72 : 1);
-    this.sunlight.position.y = preset.sunY;
+    if (this.sunlight.position) this.sunlight.position.y = preset.sunY;
     if (this.ambientLight) this.ambientLight.intensity = preset.ambient;
     for (const head of this.lampHeads) {
       if (head.material && "emissiveIntensity" in head.material) head.material.emissiveIntensity = preset.lamp;
