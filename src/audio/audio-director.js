@@ -74,6 +74,24 @@ export class AudioDirector {
     this._refreshVolumes();
   }
 
+  async unlock() {
+    const tracks = [...this.tracks.values()];
+    for (const track of tracks) {
+      const audio = track.audio;
+      audio.muted = true;
+      try {
+        await audio.play();
+        audio.pause();
+        try { audio.currentTime = 0; } catch {}
+        audio.muted = false;
+      } catch (error) {
+        audio.muted = false;
+        throw error;
+      }
+    }
+    return tracks.length;
+  }
+
   async play(id, { restart = true } = {}) {
     const track = this.tracks.get(id);
     if (!track) throw new Error("Audio track not found: " + id);
@@ -122,6 +140,7 @@ export class AudioDirector {
     }
     for (const track of this.tracks.values()) {
       if (track.at !== null && !track.fired && this.lastTime <= track.at && time >= track.at) {
+        track.fired = true;
         this.play(track.id).catch(error => {
           track.error = error?.message || "Playback failed";
         });
