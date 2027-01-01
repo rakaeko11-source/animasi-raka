@@ -33,7 +33,7 @@ canvas { display:block; width:100%; height:100%; touch-action:pan-y; }
 <body>
 <div id="hud">
   <div id="info">ARKA — PERJALANAN KE SEKOLAH<span id="progress"><span id="progressFill"></span></span></div>
-  <div id="controls"><select id="environmentMode" aria-label="Suasana lingkungan"><option value="sunny">CERAH</option><option value="cloudy">MENDUNG</option><option value="sunset">SENJA</option><option value="rainy">HUJAN</option></select><button id="pauseBtn" type="button">JEDA</button><button id="restartBtn" type="button">ULANG</button></div>
+  <div id="controls"><select id="environmentMode" aria-label="Cuaca"><option value="sunny">CERAH</option><option value="cloudy">MENDUNG</option><option value="sunset">SENJA</option><option value="rainy">HUJAN</option></select><select id="timeOfDay" aria-label="Waktu"><option value="dawn">FAJAR</option><option value="day" selected>SIANG</option><option value="sunset">SORE</option><option value="night">MALAM</option></select><button id="autoCycleBtn" type="button">SIKLUS: MATI</button><button id="pauseBtn" type="button">JEDA</button><button id="restartBtn" type="button">ULANG</button></div>
 </div>
 
 <script type="module">
@@ -67,7 +67,7 @@ renderer.outputColorSpace = THREE.SRGBColorSpace;
 document.body.appendChild(renderer.domElement);
 
 /* CAHAYA */
-scene.add(new THREE.HemisphereLight(0xffffff, 0x78905b, 2));
+const ambientLight = new THREE.HemisphereLight(0xffffff, 0x78905b, 2);\nscene.add(ambientLight);\nconst lampHeads = [];
 
 const sunlight = new THREE.DirectionalLight(0xffffff, 2.2);
 sunlight.position.set(-8, 15, 8);
@@ -500,7 +500,7 @@ const arkaSequence = new AnimationSequence({
 const timelinePlayer = new TimelinePlayer(id => timelineTargets.get(id) || null);
 timelinePlayer.play(arkaSequence);
 const sceneEditor = mountSceneEditor({ THREE, scene, camera, characterFactory, timelinePlayer, timelineTargets });
-const environmentSystem = new EnvironmentSystem({ THREE, scene, sunlight, clouds, trees, ground });
+const environmentSystem = new EnvironmentSystem({ THREE, scene, sunlight, ambientLight, lampHeads, clouds, trees, ground });
 const environmentLife = new EnvironmentLifeSystem({ THREE, scene });
 document.getElementById("environmentMode").addEventListener("change", event => {
   environmentSystem.applyMode(event.target.value);
