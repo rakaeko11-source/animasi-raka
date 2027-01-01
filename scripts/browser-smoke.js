@@ -128,6 +128,22 @@ try {
         await page.waitForFunction(() => document.querySelector("#status")?.textContent.includes("Model dimuat"), null, { timeout: 30000 });
         await page.locator("#rig").click();
         await page.waitForFunction(() => document.querySelector("#status")?.textContent.includes("Rig dibuat"), null, { timeout: 30000 });
+        const previewReady = await page.evaluate(() => ({
+          helperVisible: window.__AUTO_RIG_DIAGNOSTICS__?.helperVisible,
+          jointCount: window.__AUTO_RIG_DIAGNOSTICS__?.jointCount
+        }));
+        if (!previewReady.helperVisible || previewReady.jointCount < 5) throw new Error("Skeleton preview was not initialized: " + anatomy);
+        await page.locator("#jointChoice").selectOption("head");
+        await page.locator("#jointAxis").selectOption("z");
+        await page.locator("#jointAngle").evaluate(element => {
+          element.value = "35";
+          element.dispatchEvent(new Event("input", { bubbles: true }));
+        });
+        const posedAngle = await page.evaluate(() => window.__AUTO_RIG_DIAGNOSTICS__.selectedJointRotation);
+        if (Math.abs(posedAngle - 35 * Math.PI / 180) > 1e-4) throw new Error("Joint pose control failed: " + anatomy);
+        await page.locator("#resetPose").click();
+        const resetAngle = await page.evaluate(() => window.__AUTO_RIG_DIAGNOSTICS__.selectedJointRotation);
+        if (Math.abs(resetAngle) > 1e-4) throw new Error("Joint reset failed: " + anatomy);
         const rigState = await page.evaluate(() => ({
           report: document.querySelector("#status").textContent,
           selected: document.querySelector("#meshChoice").selectedOptions[0]?.textContent,
