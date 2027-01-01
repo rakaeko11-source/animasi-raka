@@ -48,11 +48,19 @@ jobs:
           npx --yes hyperframes@latest render ./hyperframes-project --output output/animasi-raka.mp4
           ffprobe -v error -show_entries format=duration,size -of default=noprint_wrappers=1 output/animasi-raka.mp4
       - name: Build Whisper.cpp
-        if: ${{ inputs.task == 'transcribe' || inputs.task == 'both' }}
+        if: ${{ github.event_name == 'push' || inputs.task == 'transcribe' || inputs.task == 'both' }}
         run: |
           git clone --depth 1 https://github.com/ggml-org/whisper.cpp.git /tmp/whisper.cpp
           cmake -S /tmp/whisper.cpp -B /tmp/whisper.cpp/build -DWHISPER_BUILD_TESTS=OFF -DWHISPER_BUILD_EXAMPLES=ON
           cmake --build /tmp/whisper.cpp/build --config Release -j2
+      - name: Smoke test Whisper.cpp on upstream speech sample
+        if: ${{ github.event_name == 'push' }}
+        run: |
+          mkdir -p output
+          cd /tmp/whisper.cpp
+          bash ./models/download-ggml-model.sh tiny
+          ./build/bin/whisper-cli -m ./models/ggml-tiny.bin -f ./samples/jfk.wav -osrt -of "$GITHUB_WORKSPACE/output/whisper-smoke"
+          test -s "$GITHUB_WORKSPACE/output/whisper-smoke.srt"
       - name: Transcribe audio to SRT
         if: ${{ inputs.task == 'transcribe' || inputs.task == 'both' }}
         env:
