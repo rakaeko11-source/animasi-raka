@@ -51,7 +51,7 @@ export function mountSceneEditor({
     <input id="studioModelUrl" type="url" placeholder="https://.../karakter.glb">
     <label for="studioRig">Tipe rig</label>
     <select id="studioRig"><option value="humanoid">Humanoid / manusia</option><option value="quadruped">Quadruped / hewan berkaki empat</option><option value="custom">Custom / lainnya</option></select>
-    <div class="studioActions"><button id="studioImport" type="button">IMPOR MODEL</button><button id="studioFrame" type="button">FOKUS KAMERA</button></div>
+    <div class="studioActions"><button id="studioImport" type="button">IMPOR MODEL</button><button id="studioFrame" type="button">FOKUS KAMERA</button><button id="studioFollow" type="button">IKUTI ARKA</button></div>
     <div class="studioActions"><button id="studioSave" type="button">SIMPAN PROYEK</button><button id="studioLoad" type="button">BUKA PROYEK</button></div>
     <input id="studioFile" type="file" accept="application/json,.json" hidden>
     <small id="studioStatus">Perubahan transformasi diterapkan langsung ke objek terpilih. Impor model membutuhkan URL file GLB/GLTF yang dapat diakses publik.</small>
@@ -166,6 +166,12 @@ export function mountSceneEditor({
     const distance = Math.max(size.x, size.y, size.z, 2) * 2.4;
     camera.position.set(center.x + distance * 0.65, center.y + distance * 0.5, center.z + distance);
     camera.lookAt(center);
+    camera.userData.manualControl = true;
+  });
+
+  el("studioFollow").addEventListener("click", () => {
+    camera.userData.manualControl = false;
+    status("Kamera kembali mengikuti Arka.");
   });
 
   function projectData() {
