@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Studio Puppet Karakter</title>
+<style>
+:root{color-scheme:dark;font-family:system-ui,Arial,sans-serif}*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101827;color:#f4f6fa}#view{position:fixed;inset:0}canvas{display:block;width:100%;height:100%;touch-action:none}
+header{position:fixed;top:8px;left:8px;right:8px;display:flex;justify-content:space-between;gap:8px;align-items:center;pointer-events:none}header>*{pointer-events:auto;background:#111d30e8;border-radius:9px;padding:9px 11px;color:white;text-decoration:none;font-size:12px}
+#panel{position:fixed;left:8px;right:8px;bottom:8px;max-height:57vh;overflow:auto;background:#111d30f2;border:1px solid #ffffff24;border-radius:14px;padding:10px;box-shadow:0 8px 28px #0006}
+.row{display:flex;gap:7px;flex-wrap:wrap;align-items:center;margin:6px 0}button,.file,label.button,select,input{font:inherit;font-size:12px;border:1px solid #ffffff25;border-radius:8px;padding:8px;background:#223550;color:#fff}button,.file,label.button{cursor:pointer;font-weight:650}button.primary{background:#2765a5}button:disabled{opacity:.45}input[type=file]{display:none}input[type=number]{width:72px}input[type=range]{flex:1;min-width:80px}select{flex:1;min-width:105px}label{font-size:11px;color:#c5d0df}.field{display:flex;align-items:center;gap:5px}.field span{min-width:22px}.hint{font-size:11px;line-height:1.45;color:#c5d0df}#status{font-size:11px;color:#a9d8ff;min-height:16px}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.grid label{display:flex;align-items:center;justify-content:space-between;gap:4px}.grid input,.grid select{width:90px;min-width:0}
+@media(min-width:760px){#panel{left:12px;right:auto;width:410px;max-height:78vh;bottom:12px}header{left:12px;right:12px}}
+</style>
+</head>
+<body>
+<div id="view"></div>
+<header><strong>STUDIO PUPPET KARAKTER</strong><a href="./studio-2d.html">Kembali ke Studio 2.5D</a></header>
+<section id="panel">
+ <div class="row"><label class="button">+ PNG BAGIAN TUBUH<input id="partFile" type="file" accept="image/png,image/webp" multiple></label><button id="deletePart">HAPUS BAGIAN</button></div>
+ <div class="row"><label for="partSelect">BAGIAN AKTIF</label><select id="partSelect"><option value="">Belum ada bagian</option></select></div>
+ <div class="grid">
+  <label>Peran <select id="role"><option value="torso">Badan</option><option value="head">Kepala</option><option value="upperArmL">Lengan atas kiri</option><option value="forearmL">Lengan bawah kiri</option><option value="handL">Tangan kiri</option><option value="upperArmR">Lengan atas kanan</option><option value="forearmR">Lengan bawah kanan</option><option value="handR">Tangan kanan</option><option value="thighL">Paha kiri</option><option value="shinL">Betis kiri</option><option value="footL">Kaki kiri</option><option value="thighR">Paha kanan</option><option value="shinR">Betis kanan</option><option value="footR">Kaki kanan</option><option value="other">Lainnya</option></select></label>
+  <label>Induk <select id="parent"><option value="">Akar adegan</option></select></label>
+  <label>Posisi X <input id="x" type="number" step=".05" value="0"></label>
+  <label>Posisi Y <input id="y" type="number" step=".05" value="0"></label>
+  <label>Engsel X % <input id="pivotX" type="number" min="0" max="100" value="50"></label>
+  <label>Engsel Y % <input id="pivotY" type="number" min="0" max="100" value="50"></label>
+  <label>Rotasi ° <input id="rotation" type="number" step="1" value="0"></label>
+  <label>Skala <input id="scale" type="number" min=".1" max="4" step=".05" value="1"></label>
+ </div>
+ <div class="row"><label class="field" style="flex:1">GERAKAN <select id="motion"><option value="idle">Diam / bernapas</option><option value="walk">Berjalan di tempat</option><option value="wave">Melambaikan tangan</option></select></label><button id="play" class="primary">PUTAR</button><button id="stop">BERHENTI</button></div>
+ <div class="row"><button id="save">EKSPOR SETTING RIG</button><label class="button">IMPOR SETTING<input id="load" type="file" accept="application/json"></label></div>
+ <div id="status">Unggah PNG transparan yang sudah dipisahkan per bagian tubuh. Atur peran, induk, posisi, dan engsel setiap bagian.</div>
+ <p class="hint"><b>Input wajib:</b> PNG transparan terpisah (misalnya torso, kepala, lengan atas/bawah, paha, betis). Peran menentukan gerak otomatis. Engsel adalah titik putar pada gambar (0–100%). Atur posisi tiap bagian di kanvas; pilih induknya agar bagian anak ikut bergerak. Ini puppet 2D, bukan model 3D.</p>
+</section>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}</script>
+<script type="module">
+import * as THREE from "three";
+const host=document.querySelector("#view"),$=id=>document.getElementById(id);
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x18263a);
+const camera=new THREE.OrthographicCamera(-8,8,4.5,-4.5,.1,100);camera.position.set(0,0,30);camera.lookAt(0,0,0);
+const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,powerPreference:"high-performance"});renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;host.appendChild(renderer.domElement);
+const loader=new THREE.TextureLoader(),parts=new Map();let nextId=1,playing=false,elapsed=0,last=performance.now();
+const parentRole={head:"torso",upperArmL:"torso",upperArmR:"torso",thighL:"torso",thighR:"torso",forearmL:"upperArmL",forearmR:"upperArmR",handL:"forearmL",handR:"forearmR",shinL:"thighL",shinR:"thighR",footL:"shinL",footR:"shinR"};
+const roleLabel={torso:"Badan",head:"Kepala",upperArmL:"Lengan atas kiri",forearmL:"Lengan bawah kiri",handL:"Tangan kiri",upperArmR:"Lengan atas kanan",forearmR:"Lengan bawah kanan",handR:"Tangan kanan",thighL:"Paha kiri",shinL:"Betis kiri",footL:"Kaki kiri",thighR:"Paha kanan",shinR:"Betis kanan",footR:"Kaki kanan",other:"Lainnya"};
+function status(s){$("status").textContent=s}
+function selected(){return parts.get($("partSelect").value)||null}
+function syncParentOptions(){const s=$("parent"),old=s.value;s.innerHTML='<option value="">Akar adegan</option>';for(const [id,p] of parts){if(id!==$("partSelect").value){const o=document.createElement("option");o.value=id;o.textContent=p.name;s.append(o)}}s.value=parts.has(old)?old:""}
+function syncSelect(){const s=$("partSelect"),old=s.value;s.innerHTML="";for(const [id,p] of parts){const o=document.createElement("option");o.value=id;o.textContent=p.name+" — "+roleLabel[p.role];s.append(o)}if(parts.has(old))s.value=old;else s.value=parts.keys().next().value||"";if(!parts.size){const o=document.createElement("option");o.value="";o.textContent="Belum ada bagian";s.append(o)}syncParentOptions();readControls()}
+function readControls(){const p=selected();if(!p)return; $("role").value=p.role;$("parent").value=p.parent||"";$("x").value=p.pivot.position.x.toFixed(2);$("y").value=p.pivot.position.y.toFixed(2);$("pivotX").value=p.px;$("pivotY").value=p.py;$("rotation").value=THREE.MathUtils.radToDeg(p.pivot.rotation.z).toFixed(1);$("scale").value=p.scale}
+function updatePart(){const p=selected();if(!p)return;p.role=$("role").value;p.parent=$("parent").value||null;p.pivot.position.x=Number($("x").value)||0;p.pivot.position.y=Number($("y").value)||0;p.px=THREE.MathUtils.clamp(Number($("pivotX").value)||0,0,100);p.py=THREE.MathUtils.clamp(Number($("pivotY").value)||0,0,100);p.baseRotation=THREE.MathUtils.degToRad(Number($("rotation").value)||0);p.pivot.rotation.z=p.baseRotation;p.scale=THREE.MathUtils.clamp(Number($("scale").value)||1,.1,4);p.pivot.scale.setScalar(p.scale);p.mesh.position.set((.5-p.px/100)*p.w,(p.py/100-.5)*p.h,0);p.mesh.updateMatrix();syncSelectNoRead()}
+function syncSelectNoRead(){const s=$("partSelect"),p=selected();if(p){const o=[...s.options].find(v=>v.value===p.id);if(o)o.textContent=p.name+" — "+roleLabel[p.role]}syncParentOptions()}
+function wouldCycle(id,parent){let p=parts.get(parent),seen=new Set([id]);while(p){if(seen.has(p.id))return true;seen.add(p.id);p=parts.get(p.parent)}return false}
+function addFile(file){const url=URL.createObjectURL(file),id="part-"+nextId++;loader.load(url,texture=>{texture.colorSpace=THREE.SRGBColorSpace;texture.minFilter=THREE.LinearFilter;const w=texture.image.width/100,h=texture.image.height/100;const pivot=new THREE.Group(),mesh=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:texture,transparent:true,depthWrite:false,side:THREE.DoubleSide}));pivot.add(mesh);scene.add(pivot);const role=Object.keys(roleLabel).find(k=>file.name.toLowerCase().includes(k.toLowerCase()))||"other";const p={id,name:file.name,url,texture,pivot,mesh,w,h,role,parent:null,px:50,py:50,scale:1,baseRotation:0};parts.set(id,p);$("partSelect").value=id;syncSelect();if(parentRole[role]){const candidate=[...parts.values()].find(v=>v.role===parentRole[role]&&v.id!==id);if(candidate){p.parent=candidate.id;$("parent").value=candidate.id}}status("Bagian dimuat. Atur posisi dan engsel; pastikan bagian anak memilih induk yang benar.")},undefined,e=>{URL.revokeObjectURL(url);status("Gagal memuat "+file.name+": "+e.message)})}
+$("partFile").addEventListener("change",e=>{for(const f of [...(e.target.files||[])])addFile(f);e.target.value=""});
+$("partSelect").addEventListener("change",()=>{syncParentOptions();readControls()});
+["role","parent","x","y","pivotX","pivotY","rotation","scale"].forEach(id=>$(id).addEventListener("change",()=>{if(id==="parent"&&wouldCycle($("partSelect").value,$("parent").value)){status("Induk tidak valid: hubungan akan membentuk siklus.");readControls();return}updatePart()}));
+$("deletePart").addEventListener("click",()=>{const p=selected();if(!p)return;for(const child of parts.values())if(child.parent===p.id){child.parent=null;scene.add(child.pivot)}scene.remove(p.pivot);p.mesh.geometry.dispose();p.mesh.material.dispose();p.texture.dispose();URL.revokeObjectURL(p.url);parts.delete(p.id);syncSelect();status("Bagian dihapus. Anak dari bagian ini dilepas menjadi akar.")});
+$("play").addEventListener("click",()=>{if(!parts.size){status("Unggah bagian tubuh terlebih dahulu.");return}playing=true;elapsed=0;status("Gerakan puppet berjalan: "+$("motion").value+". Periksa apakah engsel dan induk tiap bagian sudah tepat.")});
+$("stop").addEventListener("click",()=>{playing=false;for(const p of parts.values())p.pivot.rotation.z=p.baseRotation;status("Gerakan berhenti; pose dasar dipulihkan.")});
+function hierarchy(){for(const p of parts.values()){const parent=p.parent?parts.get(p.parent):null;if(parent){if(p.pivot.parent!==parent.pivot){p.pivot.parent?.remove(p.pivot);parent.pivot.add(p.pivot)}}else if(p.pivot.parent!==scene){p.pivot.parent?.remove(p.pivot);scene.add(p.pivot)}}}
+$("save").addEventListener("click",()=>{const data={format:"animasi-raka-puppet",version:1,parts:[...parts.values()].map(p=>({id:p.id,name:p.name,role:p.role,parent:p.parent,x:p.pivot.position.x,y:p.pivot.position.y,pivotX:p.px,pivotY:p.py,rotation:THREE.MathUtils.radToDeg(p.baseRotation),scale:p.scale}))};const u=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:"application/json"}));const a=document.createElement("a");a.href=u;a.download="rig-karakter.json";a.click();URL.revokeObjectURL(u);status("Setting rig diekspor. File PNG tidak disertakan; unggah ulang PNG sebelum memuat setting.")});
+$("load").addEventListener("change",async e=>{try{const d=JSON.parse(await e.target.files[0].text());if(d.format!=="animasi-raka-puppet"||d.version!==1||!Array.isArray(d.parts))throw Error("Format rig tidak dikenal.");const missing=d.parts.filter(x=>!parts.has(x.id));if(missing.length){status("Setting terbaca, tetapi "+missing.length+" gambar belum diunggah. Unggah PNG dengan nama/ID yang sesuai; impor metadata otomatis belum diterapkan.");}else{for(const x of d.parts){const p=parts.get(x.id);Object.assign(p,{role:x.role,parent:x.parent,px:x.pivotX,py:x.pivotY,scale:x.scale,baseRotation:THREE.MathUtils.degToRad(x.rotation)});p.pivot.position.set(x.x,x.y,0);p.pivot.rotation.z=p.baseRotation;p.mesh.position.set((.5-p.px/100)*p.w,(p.py/100-.5)*p.h,0);p.pivot.scale.setScalar(p.scale)}hierarchy();syncSelect();status("Setting rig berhasil diterapkan ke gambar yang cocok.")}}catch(err){status("Gagal membaca setting: "+err.message)}e.target.value=""});
+function animate(dt){if(!playing)return;elapsed+=dt;const mode=$("motion").value,phase=elapsed*Math.PI*2*(mode==="walk"?1.8:1.2);for(const p of parts.values()){let angle=p.baseRotation;if(mode==="walk"){if(/^upperArm/.test(p.role))angle+=Math.sin(phase+Math.PI)*.48;if(/^forearm/.test(p.role))angle+=Math.sin(phase+Math.PI)*.18;if(/^thigh/.test(p.role))angle+=Math.sin(phase)*.58;if(/^shin/.test(p.role))angle+=Math.max(0,Math.sin(phase+Math.PI))*.48;if(p.role==="torso")angle+=Math.sin(phase*2)*.025;if(p.role==="head")angle+=Math.sin(phase*2)*.025}else if(mode==="wave"){if(p.role==="upperArmR")angle+=Math.sin(elapsed*7)*.48-.75;if(p.role==="forearmR")angle+=Math.sin(elapsed*9)*.25;if(p.role==="torso")angle+=Math.sin(elapsed*2)*.015}else{if(p.role==="torso")angle+=Math.sin(elapsed*2)*.018;if(p.role==="head")angle+=Math.sin(elapsed*2)*.012}p.pivot.rotation.z=angle}}
+function resize(){const a=innerWidth/innerHeight,h=4.5;camera.left=-h*a;camera.right=h*a;camera.top=h;camera.bottom=-h;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5))}
+addEventListener("resize",resize);
+function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-last)/1000);last=now;hierarchy();animate(dt);renderer.render(scene,camera)}requestAnimationFrame(frame);
+</script>
+</body>
+</html>
