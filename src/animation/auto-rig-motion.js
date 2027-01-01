@@ -132,12 +132,6 @@ export class AutoRigMotionController {
         put("leftLowerLeg","x",0.82);put("rightLowerLeg","x",0.82);
         put("leftUpperArm","x",0.55);put("rightUpperArm","x",0.55);put("spine","x",-0.10);
       }
-      if(action==="jump"){
-        const legSpan=(this.bones.get("leftUpperLeg")?.position?.length?.()||0.25)+(this.bones.get("leftLowerLeg")?.position?.length?.()||0.25);
-        move("hips","y",Math.max(0,Math.sin(p))*legSpan*0.7);
-        put("leftUpperLeg","x",-0.48);put("rightUpperLeg","x",-0.48);put("leftLowerLeg","x",0.82);put("rightLowerLeg","x",0.82);
-        put("leftUpperArm","x",0.55);put("rightUpperArm","x",0.55);put("spine","x",-0.10);
-      }
       if(action==="wave"){put("rightUpperArm","z",0.92+sin(p*2,0.12));put("rightLowerArm","z",-0.48+sin(p*2,0.42));put("rightHand","z",sin(p*2,0.38));put("head","y",sin(p*0.5,0.05));}
       put("head","y",sin(p*0.45,action==="idle"?0.025*idleScale:0.012));
       put("chest","x",sin(p*2,action==="idle"?0.045:0.018));
