@@ -11,7 +11,7 @@ const ACTIONS = Object.freeze({
   insectoid: ["idle","crawl","walk","run","climb","fly"]
 });
 const MOTION_BONES = Object.freeze({
-  humanoid: ["hips","spine","chest","head","leftUpperLeg","rightUpperLeg","leftLowerLeg","rightLowerLeg","leftUpperArm","rightUpperArm","leftLowerArm","rightLowerArm"],
+  humanoid: ["hips","spine","chest","head","leftUpperLeg","rightUpperLeg","leftLowerLeg","rightLowerLeg","leftFoot","rightFoot","leftUpperArm","rightUpperArm","leftLowerArm","rightLowerArm","leftHand","rightHand"],
   quadruped: ["root","spine","head","frontLeftUpper","frontRightUpper","rearLeftUpper","rearRightUpper","frontLeftLower","frontRightLower","rearLeftLower","rearRightLower","tail"],
   avian: ["root","head","leftWing","rightWing","leftWingTip","rightWingTip","leftLeg","rightLeg","tail"],
   serpentine: ["root","bodyFront","bodyMid","bodyRear","neck","head","tail"],
@@ -67,14 +67,14 @@ export class AutoRigMotionController {
     const moving=!["idle","glide"].includes(action);
     const pace=speed*(0.45+energy*0.55);
     this.phase+=dt*this.frequency*pace*Math.PI*2;
-    const p=this.phase, offsets=new Map();
+    const p=this.phase, offsets=new Map(), positionOffsets=new Map();
     const put=(name,axis,value)=>{
       if(!this.bones.has(name)) return;
       const current=offsets.get(name)||{x:0,y:0,z:0};
       current[axis]=value*intensity;
       offsets.set(name,current);
     };
-    const sin=(phase,amp)=>Math.sin(phase)*amp;
+    const sin=(phase,amp)=>Math.sin(phase)*amp;\n    const move=(name,axis,value)=>{if(!this.bones.has(name))return;const current=positionOffsets.get(name)||{x:0,y:0,z:0};current[axis]=value*intensity;positionOffsets.set(name,current)};
     const walk=["walk","run","trot","gallop","crawl","climb","slither","swim","hop"].includes(action);
     const fast=["run","gallop"].includes(action);
     const stride=(fast?0.82:0.52)*(0.5+energy*0.5);
@@ -85,12 +85,12 @@ export class AutoRigMotionController {
         put("leftUpperLeg","x",sin(p,stride));put("rightUpperLeg","x",sin(p+Math.PI,stride));
         put("leftLowerLeg","x",Math.max(0,-sin(p,0.62)));put("rightLowerLeg","x",Math.max(0,-sin(p+Math.PI,0.62)));
         put("leftUpperArm","x",sin(p+Math.PI,0.34));put("rightUpperArm","x",sin(p,0.34));
-        put("hips","y",sin(p*2,0.025));put("spine","z",fast?-0.075:-0.025);
+        move("hips","y",Math.abs(sin(p*2,fast?0.045:0.022)));\n        put("leftFoot","x",Math.max(0,-sin(p,0.28)));put("rightFoot","x",Math.max(0,-sin(p+Math.PI,0.28)));\n        put("hips","z",sin(p,0.025));put("spine","z",fast?-0.075:-0.025);
       }
-      if(action==="jump"){put("leftUpperLeg","x",-0.5);put("rightUpperLeg","x",-0.5);put("leftUpperArm","x",0.5);put("rightUpperArm","x",0.5);put("hips","x",-0.08);}
-      if(action==="wave"){put("rightUpperArm","z",0.72+sin(p*2,0.13));put("rightLowerArm","z",0.35+sin(p*2,0.22));put("head","y",sin(p*0.5,0.05));}
+      if(action==="jump"){\n        const legSpan=(this.bones.get("leftUpperLeg")?.position?.length?.()||0.25)+(this.bones.get("leftLowerLeg")?.position?.length?.()||0.25);\n        move("hips","y",Math.max(0,Math.sin(p))*legSpan*0.7);\n        put("leftUpperLeg","x",-0.48);put("rightUpperLeg","x",-0.48);put("leftLowerLeg","x",0.82);put("rightLowerLeg","x",0.82);\n        put("leftUpperArm","x",0.55);put("rightUpperArm","x",0.55);put("spine","x",-0.10);\n      }
+      if(action==="wave"){put("rightUpperArm","z",0.92+sin(p*2,0.12));put("rightLowerArm","z",-0.48+sin(p*2,0.42));put("rightHand","z",sin(p*2,0.38));put("head","y",sin(p*0.5,0.05));}
       put("head","y",sin(p*0.45,action==="idle"?0.025*idleScale:0.012));
-      put("chest","x",sin(p*2,action==="idle"?0.018:0.012));
+      put("chest","x",sin(p*2,action==="idle"?0.045:0.018));\n      if(action==="idle"){move("chest","y",sin(p*2,0.006*idleScale));put("spine","x",sin(p*2,0.012*idleScale));}
     }else if(this.type==="quadruped"){
       if(walk){
         const phases=action==="trot"?[p,p+Math.PI,p+Math.PI,p]:[p,p+Math.PI,p+Math.PI*0.72,p+Math.PI*1.72];
@@ -136,14 +136,14 @@ export class AutoRigMotionController {
     const blend=1-Math.exp(-this.blendSpeed*dt);
     let changed=0;
     for(const [name,bone] of this.bones){
-      const rest=this.rest.get(name),target=offsets.get(name)||{x:0,y:0,z:0};
+      const rest=this.rest.get(name),target=offsets.get(name)||{x:0,y:0,z:0};\n      const positionTarget=positionOffsets.get(name)||{x:0,y:0,z:0};\n      if(rest.position&&bone.position){for(const axis of ["x","y","z"])bone.position[axis]=rest.position[axis]+positionTarget[axis]*blend;}
       for(const axis of ["x","y","z"]){
         const desired=rest.rotation[axis]+target[axis];
         bone.rotation[axis]+=angleDelta(bone.rotation[axis],desired)*blend;
       }
       if(Math.abs(target.x)+Math.abs(target.y)+Math.abs(target.z)>1e-5)changed++;
     }
-    this.lastOffsets=offsets;
+    this.lastOffsets=offsets;\n    for(const [name,offset] of positionOffsets)this.lastOffsets.set(name,offset);
     return {ok:true,action,rigType:this.type,phase:p,blend,animatedBones:changed,environment:{speed,energy,slope,wind,mood}};
   }
   reset(){
