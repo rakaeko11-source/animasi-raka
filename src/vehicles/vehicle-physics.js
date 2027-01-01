@@ -31,12 +31,13 @@ export class VehiclePhysics {
     this.bounds = bounds;
     this.accumulator = 0;
     this.state = { x: 0, y: groundHeight, z: 0, yaw: 0, speed: 0, vx: 0, vz: 0, verticalSpeed: 0, yawRate: 0, pitch: 0, roll: 0, wheelSpin: 0, steering: 0, grounded: true, submerged: false, rpm: 850, gear: 1, damage: 0 };
-    this.lastTelemetry = {};
+    this.lastTelemetry = { speed: 0, speedKmh: 0, rpm: 850, gear: 1, grounded: true, submerged: false, grip: this.config.grip, longitudinalAcceleration: 0, lateralSpeed: 0, damage: 0 };
   }
 
   reset(position = {}) {
     Object.assign(this.state, { x: finite(position.x), y: finite(position.y, this.groundHeight), z: finite(position.z), yaw: finite(position.yaw), speed: 0, vx: 0, vz: 0, verticalSpeed: 0, yawRate: 0, pitch: 0, roll: 0, wheelSpin: 0, steering: 0, grounded: true, submerged: false, rpm: 850, gear: 1, damage: 0 });
     this.accumulator = 0;
+    this.lastTelemetry = { speed: 0, speedKmh: 0, rpm: 850, gear: 1, grounded: true, submerged: false, grip: this.config.grip, longitudinalAcceleration: 0, lateralSpeed: 0, damage: 0 };
     return this.state;
   }
 
