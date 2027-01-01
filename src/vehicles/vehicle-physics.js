@@ -77,10 +77,12 @@ export class VehiclePhysics {
 
     const lateralDamping = clamp(1 - dt * (submerged ? 0.65 : 4.5 * grip), 0, 1);
     const lateralAccel = clamp(-lateralSpeed * (c.twoWheel ? 1.8 : 3.4) * grip, -maxGripAccel, maxGripAccel);
-    const accelX = forwardX * longitudinal + lateralX * lateralAccel;
-    const accelZ = forwardZ * longitudinal + lateralZ * lateralAccel;
-    s.vx = (s.vx + accelX * dt) * lateralDamping + windX * dt * (c.flight ? 0.025 : 0.003);
-    s.vz = (s.vz + accelZ * dt) * lateralDamping + windZ * dt * (c.flight ? 0.025 : 0.003);
+    // Apply tire damping to lateral slip only. Damping world velocity would
+    // incorrectly cancel forward engine acceleration and cap every vehicle.
+    const nextForwardSpeed = forwardSpeed + longitudinal * dt;
+    const nextLateralSpeed = (lateralSpeed + lateralAccel * dt) * lateralDamping;
+    s.vx = forwardX * nextForwardSpeed + lateralX * nextLateralSpeed + windX * dt * (c.flight ? 0.025 : 0.003);
+    s.vz = forwardZ * nextForwardSpeed + lateralZ * nextLateralSpeed + windZ * dt * (c.flight ? 0.025 : 0.003);
 
     const currentSpeed = Math.hypot(s.vx, s.vz);
     if (currentSpeed > c.maxSpeed) {
