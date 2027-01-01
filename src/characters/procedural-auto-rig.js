@@ -1,0 +1,128 @@
+/**
+ * Deterministic browser-side auto-rigging.
+ *
+ * This reproduces the useful pipeline stages (mesh bounds -> semantic joint
+ * template -> parented skeleton -> per-vertex skin weights) without an AI model,
+ * remote API, token, credit, GPU worker or external service. It is a template
+ * fitter, NOT a learned UniRig replacement; unusual topology needs review.
+ */
+const PROFILES = Object.freeze({
+  humanoid: [
+    ["hips",null,0,0.48,0],["spine","hips",0,0.58,0],["chest","spine",0,0.72,0],
+    ["neck","chest",0,0.84,0],["head","neck",0,0.94,0],
+    ["leftUpperArm","chest",-0.24,0.72,0],["leftLowerArm","leftUpperArm",-0.43,0.52,0],["leftHand","leftLowerArm",-0.48,0.40,0],
+    ["rightUpperArm","chest",0.24,0.72,0],["rightLowerArm","rightUpperArm",0.43,0.52,0],["rightHand","rightLowerArm",0.48,0.40,0],
+    ["leftUpperLeg","hips",-0.12,0.34,0],["leftLowerLeg","leftUpperLeg",-0.12,0.12,0],["leftFoot","leftLowerLeg",-0.12,0.02,0.10],
+    ["rightUpperLeg","hips",0.12,0.34,0],["rightLowerLeg","rightUpperLeg",0.12,0.12,0],["rightFoot","rightLowerLeg",0.12,0.02,0.10]
+  ],
+  quadruped: [
+    ["root",null,0,0.48,0],["spine","root",0,0.58,0],["neck","spine",0,0.72,0],["head","neck",0,0.82,0],
+    ["frontLeftUpper","spine",-0.25,0.55,0],["frontLeftLower","frontLeftUpper",-0.25,0.24,0],["frontLeftPaw","frontLeftLower",-0.25,0.04,0.08],
+    ["frontRightUpper","spine",0.25,0.55,0],["frontRightLower","frontRightUpper",0.25,0.24,0],["frontRightPaw","frontRightLower",0.25,0.04,0.08],
+    ["rearLeftUpper","root",-0.25,0.38,0.20],["rearLeftLower","rearLeftUpper",-0.25,0.18,0.20],["rearLeftPaw","rearLeftLower",-0.25,0.04,0.28],
+    ["rearRightUpper","root",0.25,0.38,0.20],["rearRightLower","rearRightUpper",0.25,0.18,0.20],["rearRightPaw","rearRightLower",0.25,0.04,0.28],
+    ["tail","root",0,0.52,0.42]
+  ],
+  avian: [
+    ["root",null,0,0.46,0],["spine","root",0,0.58,0],["neck","spine",0,0.76,0],["head","neck",0,0.9,0],
+    ["leftWing","spine",-0.48,0.68,0],["leftWingTip","leftWing",-0.95,0.66,0],["rightWing","spine",0.48,0.68,0],["rightWingTip","rightWing",0.95,0.66,0],
+    ["leftLeg","root",-0.16,0.24,0],["rightLeg","root",0.16,0.24,0],["tail","root",0,0.46,0.42]
+  ],
+  serpentine: [
+    ["root",null,0,0.5,0],["bodyFront","root",0,0.54,0.18],["bodyMid","bodyFront",0,0.52,0.48],["bodyRear","bodyMid",0,0.5,0.78],["head","bodyFront",0,0.66,-0.06],["tail","bodyRear",0,0.48,1]
+  ],
+  insectoid: [
+    ["root",null,0,0.48,0],["thorax","root",0,0.62,0],["head","thorax",0,0.78,-0.08],["abdomen","thorax",0,0.58,0.24],
+    ["frontLeftLeg","thorax",-0.32,0.56,-0.12],["frontRightLeg","thorax",0.32,0.56,-0.12],
+    ["middleLeftLeg","thorax",-0.42,0.5,0.04],["middleRightLeg","thorax",0.42,0.5,0.04],
+    ["rearLeftLeg","thorax",-0.32,0.44,0.24],["rearRightLeg","thorax",0.32,0.44,0.24]
+  ]
+});
+
+const clamp = (v,a,b) => Math.max(a,Math.min(b,v));
+const distanceToSegment = (p,a,b) => {
+  const ab=[b[0]-a[0],b[1]-a[1],b[2]-a[2]];
+  const ap=[p[0]-a[0],p[1]-a[1],p[2]-a[2]];
+  const den=ab[0]**2+ab[1]**2+ab[2]**2;
+  const t=den ? clamp((ap[0]*ab[0]+ap[1]*ab[1]+ap[2]*ab[2])/den,0,1) : 0;
+  return Math.hypot(p[0]-a[0]-t*ab[0],p[1]-a[1]-t*ab[1],p[2]-a[2]-t*ab[2]);
+};
+
+export function getAutoRigProfileNames() { return Object.keys(PROFILES); }
+
+export function buildAutoRigDefinition(bounds, type="humanoid") {
+  const template=PROFILES[type];
+  if(!template) throw new Error("Unsupported auto-rig anatomy: "+type);
+  const min=bounds?.min, max=bounds?.max;
+  if(!min||!max) throw new Error("A geometry bounding box is required.");
+  const size=[max.x-min.x,max.y-min.y,max.z-min.z];
+  if(size.some(v=>!Number.isFinite(v)||v<=1e-5)) throw new Error("Mesh bounds are degenerate.");
+  const center=[(min.x+max.x)/2,(min.y+max.y)/2,(min.z+max.z)/2];
+  const joints=template.map(([name,parent,x,y,z])=>({
+    name,parent,
+    position:[center[0]+x*size[0],min.y+y*size[1],center[2]+z*size[2]]
+  }));
+  const byName=new Map(joints.map(j=>[j.name,j]));
+  const segments=joints.filter(j=>j.parent).map(j=>({name:j.name,a:byName.get(j.parent).position,b:j.position}));
+  // Include root joints as point influences, so a one-bone custom section remains weighted.
+  if(!segments.length) segments.push({name:joints[0].name,a:joints[0].position,b:joints[0].position});
+  return {type,joints,segments,bounds:{min:[min.x,min.y,min.z],max:[max.x,max.y,max.z]}};
+}
+
+export function computeAutoSkinWeights(positions, definition, influenceCount=4) {
+  if(!positions || positions.length%3) throw new Error("Vertex positions must be a flat xyz array.");
+  const names=definition.segments.map(s=>s.name);
+  const indices=[],weights=[];
+  for(let i=0;i<positions.length;i+=3) {
+    const p=[positions[i],positions[i+1],positions[i+2]];
+    const nearest=definition.segments.map((s,index)=>({
+      index,distance:distanceToSegment(p,s.a,s.b)
+    })).sort((a,b)=>a.distance-b.distance).slice(0,clamp(influenceCount,1,4));
+    const raw=nearest.map(v=>1/Math.max(v.distance,0.0001)**2);
+    const total=raw.reduce((a,b)=>a+b,0)||1;
+    for(let k=0;k<4;k++) {
+      const item=nearest[k];
+      indices.push(item?.index ?? nearest[0].index);
+      weights.push(item ? raw[k]/total : 0);
+    }
+  }
+  return {jointNames:names,skinIndex:new Uint16Array(indices),skinWeight:new Float32Array(weights)};
+}
+
+export function createAutoRiggedMesh(THREE, mesh, type="humanoid", options={}) {
+  if(!THREE?.Bone||!THREE?.Skeleton||!THREE?.SkinnedMesh) throw new Error("Three.js skeletal classes are required.");
+  if(!mesh?.isMesh||!mesh.geometry) throw new Error("A Three.js mesh with geometry is required.");
+  const geometry=mesh.geometry.clone();
+  geometry.computeBoundingBox();
+  const definition=buildAutoRigDefinition(geometry.boundingBox,type);
+  const position=geometry.getAttribute("position");
+  if(!position) throw new Error("Mesh geometry has no position attribute.");
+  const weighted=computeAutoSkinWeights(position.array,definition,options.influenceCount||4);
+  geometry.setAttribute("skinIndex",new THREE.Uint16BufferAttribute(weighted.skinIndex,4));
+  geometry.setAttribute("skinWeight",new THREE.Float32BufferAttribute(weighted.skinWeight,4));
+  const bones=new Map();
+  for(const joint of definition.joints) bones.set(joint.name,new THREE.Bone());
+  for(const joint of definition.joints) {
+    const bone=bones.get(joint.name); bone.name=joint.name;
+    if(joint.parent) bones.get(joint.parent).add(bone);
+    else bone.position.set(...joint.position);
+    if(joint.parent) {
+      const parent=definition.joints.find(j=>j.name===joint.parent);
+      bone.position.set(joint.position[0]-parent.position[0],joint.position[1]-parent.position[1],joint.position[2]-parent.position[2]);
+    }
+  }
+  const root=bones.get(definition.joints.find(j=>!j.parent).name);
+  const skinned=new THREE.SkinnedMesh(geometry,mesh.material);
+  skinned.name=mesh.name||"AutoRiggedMesh";
+  skinned.position.copy(mesh.position); skinned.quaternion.copy(mesh.quaternion); skinned.scale.copy(mesh.scale);
+  skinned.castShadow=mesh.castShadow; skinned.receiveShadow=mesh.receiveShadow;
+  skinned.add(root);
+  const skeleton=new THREE.Skeleton([...bones.values()]);
+  skinned.bind(skeleton);
+  skinned.userData={...mesh.userData,autoRig:{type,jointCount:bones.size,method:"procedural-template-distance-skinning",requiresReview:true}};
+  return {mesh:skinned,skeleton,definition,report:{
+    anatomy:type,jointCount:bones.size,vertexCount:position.count,
+    skinWeightCount:weighted.skinWeight.length/4,normalized:true,
+    method:"procedural-template-distance-skinning",requiresHumanReview:true
+  }};
+}
