@@ -160,3 +160,5 @@ The inline JavaScript syntax is checked by `npm run check`, and project unit tes
 - Each profile has its own part-role list and simple motion presets. Rig exports retain the selected species profile.
 - This supports manually separated transparent PNG parts; it does not segment a full character image, generate missing anatomy, or create deformation/IK automatically.
 - A final shot validator now rejects missing, unapproved, or category-mismatched canonical assets.
+
+- Humanoid Studio now also receives the same cel-shading and silhouette-outline treatment as the main scene and vehicle studio.
