@@ -39,6 +39,7 @@ canvas { display:block; width:100%; height:100%; touch-action:pan-y; }
 <script type="module">
 import * as THREE from "three";
 import { CharacterRegistry, CharacterFactory } from "./src/characters/character-system.js";
+import { UniversalAnimationSystem } from "./src/characters/animation-system.js";
 
 /* PENGATURAN DASAR */
 const scene = new THREE.Scene();
@@ -392,6 +393,7 @@ characterRegistry.register({
   model: null
 });
 const characterFactory = new CharacterFactory(characterRegistry, THREE);
+const animationSystem = new UniversalAnimationSystem(characterFactory);
 const arkaInstance = characterFactory.attachExisting("arka", arka, {
   instanceId: "arka-main",
   metadata: { source: "procedural-demo", finalModel: false }
@@ -439,8 +441,11 @@ function animate() {
   const t = elapsed;
   const progress = Math.min(t / duration, 1);
   const walking = t < duration;
-  arkaInstance.controller.state = walking ? "walk" : (t < duration + 6 ? "wave" : "idle");
-  characterFactory.update(delta);
+  const semanticAction = walking ? "walk" : (t < duration + 6 ? "wave" : "idle");
+  if (arkaInstance.controller.state !== semanticAction) {
+    animationSystem.play("arka-main", semanticAction, { fade: 0.18 });
+  }
+  animationSystem.update(delta);
 
   /* ARKA BERJALAN MENDEKATI GERBANG */
   arka.position.z = -4 + progress * 14.5;
