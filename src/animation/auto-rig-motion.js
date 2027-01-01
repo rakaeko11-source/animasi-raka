@@ -136,7 +136,7 @@ export class AutoRigMotionController {
     const blend=1-Math.exp(-this.blendSpeed*dt);
     let changed=0;
     for(const [name,bone] of this.bones){
-      const rest=this.rest.get(name),target=offsets.get(name)||{x:0,y:0,z:0};\n      const positionTarget=positionOffsets.get(name)||{x:0,y:0,z:0};\n      if(rest.position&&bone.position){for(const axis of ["x","y","z"])bone.position[axis]=rest.position[axis]+positionTarget[axis]*blend;}
+      const rest=this.rest.get(name),target=offsets.get(name)||{x:0,y:0,z:0};\n      const positionTarget=positionOffsets.get(name)||{x:0,y:0,z:0};\n      if(rest.position&&bone.position){for(const axis of ["x","y","z"]){const desired=rest.position[axis]+positionTarget[axis];bone.position[axis]+= (desired-bone.position[axis])*blend;}}
       for(const axis of ["x","y","z"]){
         const desired=rest.rotation[axis]+target[axis];
         bone.rotation[axis]+=angleDelta(bone.rotation[axis],desired)*blend;
