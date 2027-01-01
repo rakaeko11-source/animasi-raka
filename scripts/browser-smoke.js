@@ -35,7 +35,7 @@ try {
     headless: true,
     args: ["--enable-webgl", "--ignore-gpu-blocklist", "--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"]
   });
-  for (const route of ["/index.html", "/studio-humanoid.html", "/studio-vehicles.html", "/studio-2d.html", "/studio-puppet.html", "/studio-auto-rig.html"]) {
+  for (const route of ["/studio-auto-rig.html", "/index.html", "/studio-humanoid.html", "/studio-vehicles.html", "/studio-2d.html", "/studio-puppet.html"]) {
     const page = await browser.newPage({ viewport: { width: 412, height: 915 }, deviceScaleFactor: 1 });
     const errors = [];
     page.on("pageerror", error => errors.push(error.stack || error.message));
