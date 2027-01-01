@@ -4,6 +4,7 @@ import {
   getAutoRigProfileNames, buildAutoRigDefinition, computeAutoSkinWeights
 } from "../src/characters/procedural-auto-rig.js";
 import { getAutoRigActions, getAutoRigMotionBoneNames } from "../src/animation/auto-rig-motion.js";
+import { analyzeMeshTopology } from "../src/characters/procedural-auto-rig.js";
 
 const bounds={min:{x:-1,y:0,z:-0.5},max:{x:1,y:2,z:0.5}};
 
@@ -85,4 +86,21 @@ test("every procedural motion control resolves to a real bone in its anatomy pro
     assert.ok(getAutoRigActions(type).length>=5,type+" has too few actions");
   }
   assert.ok(getAutoRigActions("avian").includes("fly"));
+});
+
+
+test("analyzes disconnected mesh islands and rejects invalid triangle indices",()=>{
+  const geometry={attributes:{position:{count:6}},index:{array:new Uint16Array([0,1,2,3,4,5])}};
+  const result=analyzeMeshTopology(geometry);
+  assert.equal(result.available,true);
+  assert.equal(result.componentCount,2);
+  assert.equal(result.triangleCount,2);
+  assert.equal(result.largestComponentVertexCount,3);
+  assert.equal(result.isolatedVertexCount,0);
+  assert.throws(()=>analyzeMeshTopology({attributes:{position:{count:3}},index:{array:new Uint16Array([0,1,4])}}),/missing vertex/);
+});
+test("reports topology unavailable rather than inventing components for non-indexed geometry",()=>{
+  const result=analyzeMeshTopology({attributes:{position:{count:9}}});
+  assert.equal(result.available,false);
+  assert.equal(result.componentCount,null);
 });
