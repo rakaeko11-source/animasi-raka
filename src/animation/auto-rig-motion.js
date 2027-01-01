@@ -26,7 +26,7 @@ export class AutoRigMotionController {
     this.bones=new Map(skeleton.bones.map(b=>[b.name,b]));
     this.rest=new Map();
     for(const bone of skeleton.bones){
-      this.rest.set(bone,{
+      this.rest.set(bone.name,{
         rotation:{x:bone.rotation.x,y:bone.rotation.y,z:bone.rotation.z},
         position:bone.position?{x:bone.position.x,y:bone.position.y,z:bone.position.z}:null
       });
