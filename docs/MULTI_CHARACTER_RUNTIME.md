@@ -8,7 +8,7 @@ Status: IMPLEMENTED (fondasi runtime); model dan rig final tetap DRAFT.
 - `CharacterRegistry`: menyimpan definisi berdasarkan ID stabil dan menolak ID duplikat.
 - `CharacterFactory`: membuat karakter dari fungsi `build()` prosedural atau memuat GLB/GLTF melalui `GLTFLoader`; juga dapat mendaftarkan Object3D yang sudah dibuat.
 - `CharacterController`: menyimpan state dan AnimationMixer per instance, memetakan aksi semantik ke nama klip, dan melakukan cross-fade.
-- Rig adapter memeriksa tulang yang sudah ada di model, memetakan nama tulang ke nama semantik, dan menyediakan titik ekstensi update khusus anatomi. Hasil pemeriksaan tersedia di `instance.rigValidation`.
+- Rig adapter memeriksa tulang yang sudah ada di model, memetakan nama tulang ke nama semantik, dan menyediakan titik ekstensi update khusus anatomi. Hasil pemeriksaan tersedia di `instance.rigValidation`; field `missing` berisi tulang wajib yang tidak ditemukan, sedangkan `optionalMissing` berisi tulang opsional.
 
 ## Contoh definisi karakter
 ```js
