@@ -29,7 +29,7 @@ scene.add(rabbit.root);
 rabbit.controller.play("walk");
 ```
 
-Untuk robot, makhluk fantasi, atau anatomi khusus, gunakan `rigType: "custom"` dan profil/klip yang sesuai. Untuk karakter prosedural, definisi dapat menyediakan `build({ THREE, options })` yang mengembalikan Object3D.
+Untuk robot, makhluk fantasi, atau anatomi khusus, gunakan `rigType: "custom"` dan profil/klip yang sesuai. Untuk karakter prosedural, definisi dapat menyediakan `build({ THREE, options })` yang mengembalikan Object3D. Berikan `update({ deltaSeconds, state, instance })` pada opsi `create()`/`attachExisting()` untuk menggerakkan karakter prosedural per instance.
 
 ## Banyak instance
 Setiap pemanggilan `factory.create()` atau `attachExisting()` menghasilkan instance ID, transform, state, dan mixer sendiri. Geometri/material dapat dibagi bila memang aman. Hapus dengan `factory.remove(instanceId)`.
