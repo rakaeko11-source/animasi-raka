@@ -11,6 +11,9 @@ test("declares all five external technologies without claiming they are connecte
   assert.equal(Object.keys(CLOUD_3D_PROVIDERS).length, 5);
   assert.equal(getCloud3DReadiness().connected, false);
   assert.equal(getCloud3DReadiness().configured, false);
+  assert.equal(CLOUD_3D_PROVIDERS.hunyuan3d.execution, "free-self-hosted-compute-only");
+  assert.equal(CLOUD_3D_PROVIDERS.mapAnything.execution, "free-compute-only");
+  assert.equal(CLOUD_3D_PROVIDERS.blenderMcp.execution, "existing-free-blender-runtime-only");
 });
 
 test("only accepts secure cloud endpoints", () => {
