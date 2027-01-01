@@ -35,7 +35,7 @@ try {
     headless: true,
     args: ["--enable-webgl", "--ignore-gpu-blocklist", "--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"]
   });
-  for (const route of ["/index.html", "/studio-humanoid.html", "/studio-vehicles.html", "/studio-2d.html", "/studio-puppet.html"]) {
+  for (const route of ["/index.html", "/studio-humanoid.html", "/studio-vehicles.html", "/studio-2d.html", "/studio-puppet.html", "/studio-auto-rig.html"]) {
     const page = await browser.newPage({ viewport: { width: 412, height: 915 }, deviceScaleFactor: 1 });
     const errors = [];
     page.on("pageerror", error => errors.push(error.stack || error.message));
@@ -75,6 +75,45 @@ try {
         const count = await page.locator("#motion option").count();
         if (count < 2) throw new Error("Puppet motion profile missing: " + species);
       }
+    } else if (route === "/studio-auto-rig.html") {
+      const fixtureBytes = await page.evaluate(async () => {
+        const THREE = await import("three");
+        const { GLTFExporter } = await import("three/addons/exporters/GLTFExporter.js");
+        const fixture = new THREE.Scene();
+        const geometry = new THREE.BoxGeometry(0.6, 1.8, 0.4, 2, 6, 2);
+        const mesh = new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({ color: 0x6699cc }));
+        mesh.name = "fixture-character";
+        fixture.add(mesh);
+        const binary = await new Promise((resolve, reject) => {
+          new GLTFExporter().parse(fixture, resolve, reject, { binary: true });
+        });
+        return Array.from(new Uint8Array(binary));
+      });
+      const fixtureBuffer = Buffer.from(fixtureBytes);
+      for (const anatomy of ["humanoid", "quadruped", "avian", "serpentine", "insectoid"]) {
+        await page.locator("#anatomy").selectOption(anatomy);
+        await page.locator("#file").setInputFiles({
+          name: "fixture-character.glb",
+          mimeType: "model/gltf-binary",
+          buffer: fixtureBuffer
+        });
+        await page.waitForFunction(() => document.querySelector("#status")?.textContent.includes("Model dimuat"), null, { timeout: 30000 });
+        await page.locator("#rig").click();
+        await page.waitForFunction(() => document.querySelector("#status")?.textContent.includes("Rig dibuat"), null, { timeout: 30000 });
+        const rigState = await page.evaluate(() => ({
+          report: document.querySelector("#status").textContent,
+          selected: document.querySelector("#meshChoice").selectedOptions[0]?.textContent,
+          meshCount: document.querySelectorAll("#meshChoice option").length
+        }));
+        if (!rigState.report.includes("Anatomi: " + anatomy)) throw new Error("Wrong anatomy rig generated: " + anatomy);
+        if (!rigState.selected?.includes("fixture-character")) throw new Error("Rigged mesh was not retained as the selected mesh: " + anatomy);
+        if (rigState.meshCount !== 1) throw new Error("Unexpected mesh count after rigging: " + rigState.meshCount);
+      }
+      const [rigDownload] = await Promise.all([
+        page.waitForEvent("download", { timeout: 30000 }),
+        page.locator("#export").click()
+      ]);
+      if (rigDownload.suggestedFilename() !== "animasi-raka-auto-rig.glb") throw new Error("Auto-rig export filename mismatch");
     } else if (route === "/studio-humanoid.html") {
       await page.waitForFunction(() => document.querySelector("#status")?.textContent.includes("berhasil dimuat"), null, { timeout: 60000 });
       const style = await page.evaluate(() => window.__HUMANOID_ANIME_STYLE__);
