@@ -61,3 +61,27 @@ test("pause freezes playback, resume and stop behave, temporary files revoke URL
   assert.deepEqual(revoked, ["blob:voice.mp3"]);
   director.dispose();
 });
+
+
+test("pause and resume restore only tracks that were playing", async () => {
+  const director = new AudioDirector({ AudioClass: FakeAudio });
+  const playing = director.addTrack({ url: "music.mp3", channel: "music" });
+  const stopped = director.addTrack({ url: "later.mp3", channel: "sfx" });
+  await director.play(playing.id);
+  director.pause();
+  assert.equal(director.tracks.get(playing.id).audio.paused, true);
+  assert.equal(director.tracks.get(stopped.id).audio.playCount, 0);
+  director.resume();
+  await Promise.resolve();
+  assert.equal(director.tracks.get(playing.id).audio.paused, false);
+  assert.equal(director.tracks.get(playing.id).audio.playCount, 2);
+  assert.equal(director.tracks.get(stopped.id).audio.playCount, 0);
+});
+
+test("invalid audio channel does not leak a temporary object URL", () => {
+  const revoked = [];
+  const URLApi = { createObjectURL: file => "blob:" + file.name, revokeObjectURL: url => revoked.push(url) };
+  const director = new AudioDirector({ AudioClass: FakeAudio, URLApi });
+  assert.throws(() => director.addFile({ name: "bad.mp3", type: "audio/mpeg" }, { channel: "unknown" }), /Unknown audio channel/);
+  assert.deepEqual(revoked, []);
+});
