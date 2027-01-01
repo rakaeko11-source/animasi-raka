@@ -25,7 +25,7 @@
 <label>SUASANA<select id="motionMood" disabled><option value="calm">Tenang</option><option value="alert">Waspada</option><option value="tired">Lelah</option><option value="playful">Ceria</option></select></label>
 <button id="motionToggle" disabled>MULAI GERAK</button>
 </div>
-<p class="note">Batas: pilih satu mesh karakter yang sudah menyatu. Model dengan badan terpisah, anatomi tersembunyi, atau mesh rumit memerlukan penyatuan/perbaikan manual. Hasil otomatis wajib diperiksa.</p></header>
+<p class="note">Batas: satu objek mesh dapat berisi banyak pulau geometri terpisah. Studio menghitung komponen topologi jika mesh berindeks dan memberi peringatan; rambut, pakaian, tangan, serta aksesori tetap perlu diperiksa saat deformasi. Anatomi tidak disimpulkan otomatis dari bentuk mesh.</p></header>
 <div id="view"></div><div id="status">Belum ada model. Unggah file GLB/GLTF.</div>
 </main>
 <script type="module">
