@@ -32,18 +32,18 @@ function toToonMaterial(THREE, source, gradientMap) {
   material.userData = { ...source.userData, animeCelSource: source.name || "unnamed" };
   return material;
 }
-export function applyAnimeCelShading(root, THREE, { levels = 4, include = null } = {}) {
+export function applyAnimeCelShading(root, THREE, { levels = 4, include = null, outlines = true, outlineColor = 0x182033, outlineScale = 1.025 } = {}) {
   if (!root?.traverse || !THREE) throw new Error("A Three.js root and namespace are required.");
   const gradientMap = createAnimeGradientMap(THREE, levels);
-  const originals = new Set(), replacements = new Set();
+  const replacements = new Set(), outlineMeshes = [];
   let meshes = 0, materials = 0;
   root.traverse(node => {
     if (!node.isMesh || node.userData?.skipAnimeStyle || (include && !include(node))) return;
     meshes++;
+    if (outlines && !node.userData?.skipAnimeOutline && node.geometry?.type !== "PlaneGeometry") outlineMeshes.push(node);
     const list = Array.isArray(node.material) ? node.material : [node.material];
     const styled = list.map(source => {
       if (!source || source.isMeshBasicMaterial || source.isMeshToonMaterial) return source;
-      originals.add(source);
       const next = toToonMaterial(THREE, source, gradientMap);
       if (next !== source) { replacements.add(next); materials++; }
       return next;
@@ -51,9 +51,41 @@ export function applyAnimeCelShading(root, THREE, { levels = 4, include = null }
     node.material = Array.isArray(node.material) ? styled : styled[0];
     node.userData.animeCelStyled = true;
   });
+  const outlineMaterial = outlines ? new THREE.MeshBasicMaterial({
+    color: outlineColor, side: THREE.BackSide, depthWrite: true, depthTest: true
+  }) : null;
+  if (outlineMaterial) {
+    for (const mesh of outlineMeshes) {
+      if (!mesh.parent || mesh.isInstancedMesh) continue;
+      const shell = mesh.isSkinnedMesh
+        ? new THREE.SkinnedMesh(mesh.geometry, outlineMaterial)
+        : new THREE.Mesh(mesh.geometry, outlineMaterial);
+      shell.name = (mesh.name || "mesh") + "__anime_outline";
+      shell.userData.skipAnimeStyle = true;
+      shell.userData.skipAnimeOutline = true;
+      shell.position.copy(mesh.position);
+      shell.quaternion.copy(mesh.quaternion);
+      shell.scale.copy(mesh.scale).multiplyScalar(Math.max(1.001, outlineScale));
+      shell.visible = mesh.visible;
+      shell.renderOrder = mesh.renderOrder;
+      shell.frustumCulled = mesh.frustumCulled;
+      if (mesh.isSkinnedMesh && mesh.skeleton) {
+        shell.bind(mesh.skeleton, mesh.bindMatrix);
+      }
+      if (mesh.morphTargetInfluences) {
+        shell.morphTargetInfluences = [...mesh.morphTargetInfluences];
+        shell.morphTargetDictionary = mesh.morphTargetDictionary;
+      }
+      mesh.parent.add(shell);
+      outlineMeshes.push(shell);
+    }
+  }
+  const createdOutlines = outlineMeshes.filter(mesh => mesh.userData?.skipAnimeOutline);
   return {
-    meshes, materials, gradientMap,
+    meshes, materials, outlines: createdOutlines.length, gradientMap,
     dispose() {
+      for (const outline of createdOutlines) outline.parent?.remove(outline);
+      outlineMaterial?.dispose();
       for (const material of replacements) material.dispose();
       gradientMap.dispose();
     }
