@@ -55,6 +55,14 @@ export class CharacterRigController {
     this.morphs = [];
     this.morphRest.clear();
     const boneNames = BONE_ALIASES[this.instance.rigValidation?.rigType] || {};
+    // The adapter's resolved semantic map is authoritative. Alias scanning is
+    // retained only as a fallback for legacy instances without adapter reports.
+    for (const [semantic, bone] of Object.entries(this.instance.rigValidation?.resolved || {})) {
+      if (bone?.isBone) {
+        this.bones.set(semantic, bone);
+        this.boneRest.set(bone, bone.quaternion?.clone?.() || null);
+      }
+    }
     const nodes = [];
     this.instance.root.traverse?.(node => {
       nodes.push(node);
@@ -62,7 +70,7 @@ export class CharacterRigController {
         const name = normalize(node.name);
         this.boneRest.set(node, node.quaternion?.clone?.() || null);
         for (const [semantic, aliases] of Object.entries(boneNames)) {
-          if (!this.bones.has(semantic) && aliases.some(alias => name === normalize(alias) || name.endsWith(normalize(alias)))) {
+          if (!this.bones.has(semantic) && aliases.some(alias => name === normalize(alias) || (name.length > normalize(alias).length && name.endsWith(normalize(alias)))) {
             this.bones.set(semantic, node);
           }
         }
