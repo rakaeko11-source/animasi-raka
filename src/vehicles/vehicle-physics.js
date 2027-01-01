@@ -173,3 +173,70 @@ export class VehicleRigController {
     return result;
   }
 }
+
+
+/**
+ * Coordinates multiple vehicle simulations and broad-phase body collisions.
+ * Collision shapes are horizontal circles; use a dedicated rigid-body engine
+ * when accurate multi-point impacts, stacking, or rollover are required.
+ */
+export class VehicleFleetSystem {
+  constructor({ collisionRestitution = 0.18, collisionIterations = 2 } = {}) {
+    this.vehicles = new Map();
+    this.collisionRestitution = clamp(finite(collisionRestitution, 0.18), 0, 1);
+    this.collisionIterations = Math.max(1, Math.floor(finite(collisionIterations, 2)));
+  }
+
+  add(id, physics, { radius = 1.2, onCollision = null } = {}) {
+    if (!id || this.vehicles.has(id)) throw new Error("Vehicle id must be unique.");
+    if (!(physics instanceof VehiclePhysics)) throw new TypeError("Expected VehiclePhysics instance.");
+    this.vehicles.set(id, { id, physics, radius: Math.max(0.1, finite(radius, 1.2)), onCollision });
+    return physics;
+  }
+
+  remove(id) { return this.vehicles.delete(id); }
+  get(id) { return this.vehicles.get(id)?.physics || null; }
+
+  update(deltaSeconds, inputs = {}, environment = {}) {
+    const results = new Map();
+    for (const [id, entry] of this.vehicles) {
+      results.set(id, entry.physics.update(deltaSeconds, inputs[id] || {}, environment[id] || environment));
+    }
+    const entries = [...this.vehicles.values()];
+    const collisions = [];
+    for (let iteration = 0; iteration < this.collisionIterations; iteration++) {
+      for (let i = 0; i < entries.length; i++) for (let j = i + 1; j < entries.length; j++) {
+        const a = entries[i], b = entries[j], sa = a.physics.state, sb = b.physics.state;
+        const dx = sb.x - sa.x, dz = sb.z - sa.z;
+        const distanceSq = dx * dx + dz * dz, minDistance = a.radius + b.radius;
+        if (distanceSq >= minDistance * minDistance) continue;
+        const distance = Math.sqrt(Math.max(distanceSq, 1e-8));
+        const nx = distance > 1e-4 ? dx / distance : 1, nz = distance > 1e-4 ? dz / distance : 0;
+        const penetration = minDistance - distance;
+        const totalMass = a.physics.config.mass + b.physics.config.mass;
+        sa.x -= nx * penetration * b.physics.config.mass / totalMass;
+        sa.z -= nz * penetration * b.physics.config.mass / totalMass;
+        sb.x += nx * penetration * a.physics.config.mass / totalMass;
+        sb.z += nz * penetration * a.physics.config.mass / totalMass;
+        const relative = (sb.vx - sa.vx) * nx + (sb.vz - sa.vz) * nz;
+        if (relative < 0) {
+          const impulse = -(1 + this.collisionRestitution) * relative / (1 / a.physics.config.mass + 1 / b.physics.config.mass);
+          sa.vx -= impulse * nx / a.physics.config.mass;
+          sa.vz -= impulse * nz / a.physics.config.mass;
+          sb.vx += impulse * nx / b.physics.config.mass;
+          sb.vz += impulse * nz / b.physics.config.mass;
+          const severity = Math.abs(relative);
+          sa.damage = clamp(sa.damage + severity * 0.006, 0, 0.85);
+          sb.damage = clamp(sb.damage + severity * 0.006, 0, 0.85);
+        }
+        const collision = { a: a.id, b: b.id, penetration, relativeSpeed: Math.abs(relative) };
+        collisions.push(collision);
+        a.onCollision?.(collision);
+        b.onCollision?.(collision);
+      }
+    }
+    return { results, collisions };
+  }
+
+  dispose() { this.vehicles.clear(); }
+}
