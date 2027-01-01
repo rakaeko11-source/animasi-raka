@@ -58,10 +58,12 @@ export function mountSceneEditor({
     <label for="studioExpressionIntensity">Intensitas ekspresi</label>
     <input id="studioExpressionIntensity" type="range" min="0" max="1" step="0.05" value="1">
     <button id="studioApplyExpression" type="button">TERAPKAN EKSPRESI</button>
-    <label for="studioModelUrl">Impor karakter GLB/GLTF melalui URL langsung</label>
+    <label for="studioModelUrl">Impor aset anime 2.5D GLB/GLTF melalui URL langsung</label>
+    <label for="studioAssetCategory">Kategori aset</label>
+    <select id="studioAssetCategory"><option value="human">Manusia</option><option value="animal">Hewan</option><option value="creature">Makhluk fantasi</option><option value="plant">Tumbuhan</option><option value="world">Dunia / lingkungan</option><option value="prop">Properti</option><option value="vehicle">Kendaraan</option><option value="effect">Efek</option></select>
     <input id="studioModelUrl" type="url" placeholder="https://.../karakter.glb">
     <label for="studioRig">Tipe rig</label>
-    <select id="studioRig"><option value="humanoid">Humanoid / manusia</option><option value="quadruped">Quadruped / hewan berkaki empat</option><option value="custom">Custom / lainnya</option></select>
+    <select id="studioRig"><option value="humanoid">Humanoid / manusia</option><option value="quadruped">Quadruped / hewan berkaki empat</option><option value="avian">Avian / burung</option><option value="serpentine">Serpentine / ular-naga</option><option value="insectoid">Insectoid / serangga</option><option value="custom">Custom / lainnya</option></select>
     <div class="studioActions"><button id="studioImport" type="button">IMPOR MODEL</button><button id="studioFrame" type="button">FOKUS KAMERA</button><button id="studioFollow" type="button">IKUTI ARKA</button></div>
     <div class="studioActions"><button id="studioSave" type="button">SIMPAN PROYEK</button><button id="studioLoad" type="button">BUKA PROYEK</button></div>
     <input id="studioFile" type="file" accept="application/json,.json" hidden>
@@ -196,26 +198,39 @@ export function mountSceneEditor({
   el("studioImport").addEventListener("click", async () => {
     const url = el("studioModelUrl").value.trim();
     if (!url) { status("Masukkan URL langsung file .glb atau .gltf terlebih dahulu."); return; }
-    const rigType = el("studioRig").value;
-    const id = "imported-" + (objects.size + 1);
+    const category = el("studioAssetCategory").value;
+    const id = "imported-" + category + "-" + (objects.size + 1);
     const instanceId = id + "-instance";
     try {
-      status("Mengunduh dan memuat model…");
-      characterFactory.registry.register({
-        id, displayName: id, status: "DRAFT", rigType,
-        model: url, capabilities: [], actions: {}
-      });
-      const instance = await characterFactory.create(id, { instanceId, metadata: { importedFrom: url } });
-      instance.animeStyle = applyAnimeCelShading(instance.root, THREE, { levels: 4 });
-      scene.add(instance.root);
-      addObject(instanceId, instance.root, id);
+      status("Mengunduh dan memuat aset " + category + "…");
+      if (["human","animal","creature"].includes(category)) {
+        const rigType = el("studioRig").value;
+        characterFactory.registry.register({
+          id, displayName: id, status: "DRAFT", rigType, model: url,
+          capabilities: [], actions: {}, metadata: { category }
+        });
+        const instance = await characterFactory.create(id, { instanceId, metadata: { importedFrom: url, category } });
+        instance.animeStyle = applyAnimeCelShading(instance.root, THREE, { levels: 4 });
+        scene.add(instance.root);
+        addObject(instanceId, instance.root, id);
+        timelineTargets?.set(instanceId, instance.root);
+        const validation = instance.rigValidation;
+        status("Aset dimuat dengan rig " + rigType + ". Validasi rig: " + (validation.valid ? "valid" : "belum lengkap") +
+          ". Klip animasi: " + instance.animations.length + ".");
+      } else {
+        const loaded = await characterFactory.assets.instantiateGLTF(url);
+        const object = loaded.scene;
+        object.userData.visualCategory = category;
+        object.userData.importedAnimations = loaded.animations;
+        object.userData.animeStyle = applyAnimeCelShading(object, THREE, { levels: 4 });
+        scene.add(object);
+        addObject(instanceId, object, id);
+        timelineTargets?.set(instanceId, object);
+        status("Aset " + category + " berhasil dimuat dan diberi gaya anime cel. Animasi GLTF tersedia: " + loaded.animations.length + ".");
+      }
       el("studioObject").value = instanceId;
-      timelineTargets?.set(instanceId, instance.root);
       readTransform();
       refreshRigControls();
-      const validation = instance.rigValidation;
-      status("Model berhasil dimuat. Validasi rig: " + (validation.valid ? "valid" : "belum lengkap") +
-        ". Klip animasi ditemukan: " + instance.animations.length + ".");
     } catch (error) {
       status("Impor gagal: " + error.message);
     }
