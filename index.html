@@ -465,6 +465,14 @@ const arkaInstance = characterFactory.attachExisting("arka", arka, {
     arkaFootIK.update();
   }
 });
+window.__ANIMASI_DIAGNOSTICS__ = {
+  mainRig: {
+    valid: arkaInstance.rigValidation.valid,
+    boneCount: arkaInstance.rigValidation.boneCount,
+    missing: [...arkaInstance.rigValidation.missing],
+    optionalMissing: [...arkaInstance.rigValidation.optionalMissing]
+  }
+};
 
 // Perilaku tingkat tinggi tetap mengendalikan rig humanoid, bukan memutar kotak anggota badan.
 const behaviorRegistry = new BehaviorRegistry();
