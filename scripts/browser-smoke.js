@@ -49,6 +49,9 @@ try {
       await page.locator("#wave").click();
       await page.locator("#turn").click();
     } else {
+      await page.waitForFunction(() => window.__ANIMASI_DIAGNOSTICS__?.mainRig?.boneCount > 0, null, { timeout: 30000 });
+      const rig = await page.evaluate(() => window.__ANIMASI_DIAGNOSTICS__.mainRig);
+      if (!rig.valid) throw new Error("Main humanoid rig validation failed: " + rig.missing.join(", "));
       await page.locator("#pauseBtn").click();
       await page.locator("#pauseBtn").click();
     }
