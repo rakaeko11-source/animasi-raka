@@ -32,7 +32,7 @@ input[type=file]{display:none}input[type=number]{width:76px}input[type=range]{fl
  <div class="row"><label class="field" style="flex:1">SKALA <input id="scale" type="range" min=".1" max="5" step=".05" value="1"><output id="scaleValue">1.00</output></label></div>
  <div class="row">
   <label class="field" style="flex:1">DURASI (DETIK) <input id="duration" type="number" min="1" max="60" step="1" value="5"></label>
-  <button id="play" class="primary">PUTAR</button><button id="pause">JEDA</button><button id="reset">ULANG</button>
+  <button id="play" class="primary">PUTAR KOMPOSISI</button><button id="pause">JEDA</button><button id="reset">ULANG</button>
  </div>
  <div class="row"><label class="field" style="flex:1">PARALLAX KAMERA <input id="parallax" type="range" min="0" max="1.5" step=".05" value=".45"></label></div>
  <div class="row"><button id="saveShot">SIMPAN SETTING ADEGAN</button><label class="button">BUKA SETTING<input id="loadShot" type="file" accept="application/json"></label></div>
@@ -63,9 +63,9 @@ $("characterFiles").addEventListener("change",e=>{for(const f of [...(e.target.f
 $("layerSelect").addEventListener("change",e=>{activeId=e.target.value;readControls()});
 ["posX","posY","depth","scale"].forEach(id=>$(id).addEventListener("input",applyControls));
 $("removeLayer").addEventListener("click",()=>{const item=layers.get(activeId);if(!item)return;scene.remove(item.mesh);item.mesh.geometry.dispose();item.mesh.material.dispose();item.texture.dispose();URL.revokeObjectURL(item.url);layers.delete(activeId);activeId=null;updateSelect();status("Lapisan dihapus.")});
-$("play").addEventListener("click",()=>{duration=Math.max(1,Math.min(60,Number($("duration").value)||5));const item=layers.get(activeId);if(!item){status("Pilih atau unggah gambar karakter terlebih dahulu.");return}startX=item.mesh.position.x;elapsed=0;playing=true;status("Memutar gerakan kamera dan karakter 2.5D.")});
-$("pause").addEventListener("click",()=>{playing=false;status("Animasi dijeda.")});
-$("reset").addEventListener("click",()=>{playing=false;elapsed=0;const item=layers.get(activeId);if(item)item.mesh.position.x=startX;camera.position.set(0,0,20);camera.lookAt(0,0,0);status("Adegan dikembalikan ke posisi awal.")});
+$("play").addEventListener("click",()=>{duration=Math.max(1,Math.min(60,Number($("duration").value)||5));const item=layers.get(activeId);if(!item){status("Pilih atau unggah gambar karakter terlebih dahulu.");return}startX=item.mesh.position.x;elapsed=0;playing=true;status("Memutar pergeseran lapisan gambar dan kamera. Ini bukan animasi sendi karakter.")});
+$("pause").addEventListener("click",()=>{playing=false;status("Pergeseran lapisan gambar dijeda.")});
+$("reset").addEventListener("click",()=>{playing=false;elapsed=0;const item=layers.get(activeId);if(item)item.mesh.position.x=startX;camera.position.set(0,0,20);camera.lookAt(0,0,0);status("Komposisi gambar dikembalikan ke posisi awal.")});
 $("saveShot").addEventListener("click",()=>{const data={format:"animasi-raka-2.5d",version:1,duration:Number($("duration").value)||5,parallax:Number($("parallax").value),layers:[...layers.values()].map(v=>({id:v.id,name:v.name,kind:v.kind,x:v.mesh.position.x,y:v.mesh.position.y,z:v.mesh.position.z,scale:v.scale,baseWidth:v.baseWidth,baseHeight:v.baseHeight}))};const a=document.createElement("a");const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:"application/json"}));a.href=url;a.download="adegan-2.5d.json";a.click();URL.revokeObjectURL(url);status("Setting adegan diekspor. Gambar harus diunggah ulang saat membuka proyek.")});
 $("loadShot").addEventListener("change",async e=>{const f=e.target.files?.[0];if(!f)return;try{const data=JSON.parse(await f.text());if(data.format!=="animasi-raka-2.5d"||data.version!==1||!Array.isArray(data.layers))throw new Error("Format adegan tidak dikenal.");$("duration").value=data.duration||5;$("parallax").value=data.parallax??.45;status("Setting dibaca. Unggah kembali gambar latar dan karakter; file JSON tidak menyimpan gambar.")}catch(err){status("Gagal membuka setting: "+err.message)}e.target.value=""});
 renderer.domElement.addEventListener("pointermove",e=>{const r=renderer.domElement.getBoundingClientRect();pointer.targetX=((e.clientX-r.left)/r.width-.5)*2;pointer.targetY=((e.clientY-r.top)/r.height-.5)*2});
