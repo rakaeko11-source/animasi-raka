@@ -6,8 +6,10 @@ class Node {
   constructor() { this.position = { x: 0, y: 0, z: 0, set(x,y,z) { this.x=x; this.y=y; this.z=z; } }; this.rotation = { x: 0, y: 0, z: 0 }; this.children = []; }
   add(child) { this.children.push(child); }
 }
-class Geometry { constructor() {} }
-class Material { constructor(options) { Object.assign(this, options); } }
+class Geometry { constructor() { this.disposed = false; Geometry.all.push(this); } dispose() { this.disposed = true; } }
+Geometry.all = [];
+class Material { constructor(options) { Object.assign(this, options); this.disposed = false; Material.all.push(this); } dispose() { this.disposed = true; } }
+Material.all = [];
 class Mesh extends Node { constructor(geometry, material) { super(); this.geometry=geometry; this.material=material; this.scale={x:1,y:1,z:1,set(x,y,z){this.x=x;this.y=y;this.z=z;}}; } }
 class Group extends Node {}
 const THREE = {
@@ -34,6 +36,8 @@ test("environment life creates ambient elements and updates them", () => {
   life.dispose();
   assert.equal(life.birds.length, 0);
   assert.equal(life.flag, null);
+  assert.ok(Geometry.all.every(item => item.disposed), "all generated geometries should be disposed");
+  assert.ok(Material.all.every(item => item.disposed), "all generated materials should be disposed");
 });
 
 test("environment life validates required dependencies and clamps wind", () => {
