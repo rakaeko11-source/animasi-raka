@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Studio Animasi 2.5D</title>
+<style>
+:root{color-scheme:dark;font-family:system-ui,Arial,sans-serif}*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101827;color:#f4f6fa}#view{position:fixed;inset:0}canvas{display:block;width:100%;height:100%;touch-action:none}
+header{position:fixed;top:8px;left:8px;right:8px;display:flex;justify-content:space-between;gap:8px;align-items:center;pointer-events:none}header strong,header a{pointer-events:auto;background:#111d30d9;border-radius:9px;padding:9px 11px;color:white;text-decoration:none;font-size:12px}
+#panel{position:fixed;left:8px;right:8px;bottom:8px;max-height:48vh;overflow:auto;background:#111d30ed;border:1px solid #ffffff24;border-radius:14px;padding:10px;box-shadow:0 8px 28px #0006}
+.row{display:flex;gap:7px;flex-wrap:wrap;align-items:center;margin:6px 0}.row>*{min-width:0}button,.file,label.button,select,input{font:inherit;font-size:12px;border:1px solid #ffffff25;border-radius:8px;padding:8px;background:#223550;color:#fff}button,.file,label.button{cursor:pointer;font-weight:650}button.primary{background:#2765a5}button:disabled{opacity:.45}
+input[type=file]{display:none}input[type=number]{width:76px}input[type=range]{flex:1;min-width:90px}select{flex:1;min-width:110px}label{font-size:11px;color:#c5d0df}.hint{font-size:11px;line-height:1.45;color:#c5d0df}.field{display:flex;align-items:center;gap:5px}.field span{min-width:22px}
+#status{font-size:11px;color:#a9d8ff;min-height:16px}.top-actions{display:flex;gap:6px}
+@media(min-width:700px){#panel{left:12px;right:auto;width:390px;max-height:72vh;bottom:12px}header{left:12px;right:12px}}
+</style>
+</head>
+<body>
+<div id="view"></div>
+<header><strong>STUDIO ANIMASI 2.5D</strong><a href="./">Studio 3D lama</a></header>
+<section id="panel">
+ <div class="row">
+  <label class="button">+ GAMBAR LATAR<input id="backgroundFile" type="file" accept="image/*"></label>
+  <label class="button">+ KARAKTER / OBJEK<input id="characterFiles" type="file" accept="image/*" multiple></label>
+  <button id="removeLayer">HAPUS LAPISAN</button>
+ </div>
+ <div class="row"><label for="layerSelect">LAPISAN AKTIF</label><select id="layerSelect"><option value="">Belum ada gambar</option></select></div>
+ <div class="row">
+  <label class="field"><span>X</span><input id="posX" type="number" step=".1" value="0"></label>
+  <label class="field"><span>Y</span><input id="posY" type="number" step=".1" value="0"></label>
+  <label class="field"><span>Z</span><input id="depth" type="number" step=".1" value="0"></label>
+ </div>
+ <div class="row"><label class="field" style="flex:1">SKALA <input id="scale" type="range" min=".1" max="5" step=".05" value="1"><output id="scaleValue">1.00</output></label></div>
+ <div class="row">
+  <label class="field" style="flex:1">DURASI (DETIK) <input id="duration" type="number" min="1" max="60" step="1" value="5"></label>
+  <button id="play" class="primary">PUTAR</button><button id="pause">JEDA</button><button id="reset">ULANG</button>
+ </div>
+ <div class="row"><label class="field" style="flex:1">PARALLAX KAMERA <input id="parallax" type="range" min="0" max="1.5" step=".05" value=".45"></label></div>
+ <div class="row"><button id="saveShot">SIMPAN SETTING ADEGAN</button><label class="button">BUKA SETTING<input id="loadShot" type="file" accept="application/json"></label></div>
+ <div id="status">Unggah satu latar dan minimal satu gambar karakter transparan (PNG disarankan). Seret layar untuk menggeser kamera.</div>
+ <p class="hint">Mode 2.5D ini menggerakkan bidang gambar, kamera, dan elemen lingkungan. Ia belum menggerakkan sendi tubuh atau menghasilkan gerakan berjalan alami dari satu gambar diam. File gambar lokal tidak ikut tersimpan di JSON; unggah ulang saat membuka proyek.</p>
+</section>
+<script type="module">
+import * as THREE from "three";
+import { validateLayer, sampleMotion } from "./src/animation/two-point-five-d-scene.js";
+
+const host=document.querySelector("#view");
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x192b42);
+const camera=new THREE.OrthographicCamera(-8,8,4.5,-4.5,.1,100);
+camera.position.set(0,0,20);camera.lookAt(0,0,0);
+const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,powerPreference:"high-performance"});
+renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;host.appendChild(renderer.domElement);
+const loader=new THREE.TextureLoader();
+const layers=new Map();let activeId=null;let nextId=1;let playing=false;let elapsed=0;let duration=5;let startX=0;let pointer={x:0,y:0,targetX:0,targetY:0};let last=performance.now();
+const $=id=>document.getElementById(id);
+function status(message){$("status").textContent=message;}
+function updateSelect(){const select=$("layerSelect");select.innerHTML="";for(const [id,item] of layers){const o=document.createElement("option");o.value=id;o.textContent=item.name;select.appendChild(o)}if(activeId&&layers.has(activeId))select.value=activeId;else activeId=layers.keys().next().value||null;if(!activeId){const o=document.createElement("option");o.value="";o.textContent="Belum ada gambar";select.appendChild(o)}readControls()}
+function readControls(){const item=layers.get(activeId);if(!item)return;$("posX").value=item.mesh.position.x.toFixed(2);$("posY").value=item.mesh.position.y.toFixed(2);$("depth").value=item.mesh.position.z.toFixed(2);$("scale").value=item.scale;$("scaleValue").textContent=Number(item.scale).toFixed(2)}
+function applyControls(){const item=layers.get(activeId);if(!item)return;item.mesh.position.x=Number($("posX").value)||0;item.mesh.position.y=Number($("posY").value)||0;item.mesh.position.z=Number($("depth").value)||0;item.scale=Number($("scale").value)||1;item.mesh.scale.set(item.baseWidth*item.scale,item.baseHeight*item.scale,1);$("scaleValue").textContent=item.scale.toFixed(2)}
+function addImage(file,kind){const url=URL.createObjectURL(file);const id="layer-"+nextId++;loader.load(url,texture=>{texture.colorSpace=THREE.SRGBColorSpace;texture.minFilter=THREE.LinearFilter;const iw=texture.image.width,ih=texture.image.height;const aspect=iw/ih;let w,h;if(kind==="background"){h=9;w=h*aspect}else{h=Math.min(4.8,4.8);w=h*aspect;if(w>6){w=6;h=w/aspect}}const material=new THREE.MeshBasicMaterial({map:texture,transparent:true,depthWrite:false,side:THREE.DoubleSide});const mesh=new THREE.Mesh(new THREE.PlaneGeometry(w,h),material);mesh.position.set(kind==="background"?0:0,kind==="background"?0:-1,kind==="background"?-5:layers.size*.05);mesh.renderOrder=kind==="background"?0:layers.size+1;scene.add(mesh);layers.set(id,{id,name:file.name,kind,url,mesh,texture,baseWidth:w,baseHeight:h,scale:1,baseX:mesh.position.x,baseY:mesh.position.y});activeId=id;updateSelect();status("Gambar dimuat: "+file.name+". Atur posisi dan skala lapisan aktif.");},undefined,error=>{URL.revokeObjectURL(url);status("Gagal memuat gambar: "+error.message)})}
+$("backgroundFile").addEventListener("change",e=>{const f=e.target.files?.[0];if(f)addImage(f,"background");e.target.value=""});
+$("characterFiles").addEventListener("change",e=>{for(const f of [...(e.target.files||[])])addImage(f,"character");e.target.value=""});
+$("layerSelect").addEventListener("change",e=>{activeId=e.target.value;readControls()});
+["posX","posY","depth","scale"].forEach(id=>$(id).addEventListener("input",applyControls));
+$("removeLayer").addEventListener("click",()=>{const item=layers.get(activeId);if(!item)return;scene.remove(item.mesh);item.mesh.geometry.dispose();item.mesh.material.dispose();item.texture.dispose();URL.revokeObjectURL(item.url);layers.delete(activeId);activeId=null;updateSelect();status("Lapisan dihapus.")});
+$("play").addEventListener("click",()=>{duration=Math.max(1,Math.min(60,Number($("duration").value)||5));const item=layers.get(activeId);if(!item){status("Pilih atau unggah gambar karakter terlebih dahulu.");return}startX=item.mesh.position.x;elapsed=0;playing=true;status("Memutar gerakan kamera dan karakter 2.5D.")});
+$("pause").addEventListener("click",()=>{playing=false;status("Animasi dijeda.")});
+$("reset").addEventListener("click",()=>{playing=false;elapsed=0;const item=layers.get(activeId);if(item)item.mesh.position.x=startX;camera.position.set(0,0,20);camera.lookAt(0,0,0);status("Adegan dikembalikan ke posisi awal.")});
+$("saveShot").addEventListener("click",()=>{const data={format:"animasi-raka-2.5d",version:1,duration:Number($("duration").value)||5,parallax:Number($("parallax").value),layers:[...layers.values()].map(v=>({id:v.id,name:v.name,kind:v.kind,x:v.mesh.position.x,y:v.mesh.position.y,z:v.mesh.position.z,scale:v.scale,baseWidth:v.baseWidth,baseHeight:v.baseHeight}))};const a=document.createElement("a");const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:"application/json"}));a.href=url;a.download="adegan-2.5d.json";a.click();URL.revokeObjectURL(url);status("Setting adegan diekspor. Gambar harus diunggah ulang saat membuka proyek.")});
+$("loadShot").addEventListener("change",async e=>{const f=e.target.files?.[0];if(!f)return;try{const data=JSON.parse(await f.text());if(data.format!=="animasi-raka-2.5d"||data.version!==1||!Array.isArray(data.layers))throw new Error("Format adegan tidak dikenal.");$("duration").value=data.duration||5;$("parallax").value=data.parallax??.45;status("Setting dibaca. Unggah kembali gambar latar dan karakter; file JSON tidak menyimpan gambar.")}catch(err){status("Gagal membuka setting: "+err.message)}e.target.value=""});
+renderer.domElement.addEventListener("pointermove",e=>{const r=renderer.domElement.getBoundingClientRect();pointer.targetX=((e.clientX-r.left)/r.width-.5)*2;pointer.targetY=((e.clientY-r.top)/r.height-.5)*2});
+renderer.domElement.addEventListener("pointerleave",()=>{pointer.targetX=0;pointer.targetY=0});
+const dust=[];const dustGeometry=new THREE.BufferGeometry();const dustPositions=new Float32Array(45*3);for(let i=0;i<45;i++){dustPositions[i*3]=(Math.random()-.5)*16;dustPositions[i*3+1]=(Math.random()-.5)*9;dustPositions[i*3+2]=1+Math.random()*2;dust.push({speed:.12+Math.random()*.25,phase:Math.random()*6})}dustGeometry.setAttribute("position",new THREE.BufferAttribute(dustPositions,3));const dustPoints=new THREE.Points(dustGeometry,new THREE.PointsMaterial({color:0xf4dfb2,size:.035,transparent:true,opacity:.5}));scene.add(dustPoints);
+function resize(){const aspect=innerWidth/innerHeight;const h=4.5;camera.left=-h*aspect;camera.right=h*aspect;camera.top=h;camera.bottom=-h;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5))}
+addEventListener("resize",resize);
+function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-last)/1000);last=now;pointer.x+=(pointer.targetX-pointer.x)*Math.min(1,dt*3);pointer.y+=(pointer.targetY-pointer.y)*Math.min(1,dt*3);const parallax=Number($("parallax").value)||0;camera.position.x=pointer.x*parallax;camera.position.y=-pointer.y*parallax;camera.lookAt(camera.position.x,camera.position.y,0);
+if(playing){elapsed+=dt;const p=Math.min(1,elapsed/duration);const item=layers.get(activeId);if(item){item.mesh.position.x=startX+sampleMotion(0,2,p,"easeInOut");item.mesh.position.y+=Math.sin(now*.004)*dt*.025}if(p>=1)playing=false}
+const positions=dustGeometry.attributes.position.array;for(let i=0;i<dust.length;i++){const j=i*3;positions[j]+=dust[i].speed*dt;positions[j+1]+=Math.sin(now*.0005+dust[i].phase)*dt*.06;if(positions[j]>9)positions[j]=-9}dustGeometry.attributes.position.needsUpdate=true;renderer.render(scene,camera)}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
