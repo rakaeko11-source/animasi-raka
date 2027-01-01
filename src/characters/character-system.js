@@ -57,6 +57,9 @@ export class CharacterController {
     const next = this.actions.get(action);
     if (!next) {
       if (this.speciesMotion?.supports(action)) {
+        if (this.activeAction) this.activeAction.fadeOut(Math.max(0, options.fade ?? 0.2));
+        this.activeAction = null;
+        this.speciesMotion.reset();
         this.speciesMotion.setAction(action);
         this.state = action;
         return true;
@@ -94,7 +97,7 @@ export class CharacterController {
     const delta = Math.min(Math.max(Number(deltaSeconds) || 0, 0), 0.05);
     this.mixer?.update(delta);
     this.rigAdapter?.update?.({ deltaSeconds: delta, state: this.state, instance: this.instance });
-    if (!this.activeAction && this.speciesMotion?.supports(this.state)) {
+    if (!this.activeAction && !this.proceduralUpdate && this.speciesMotion?.supports(this.state)) {
       this.speciesMotion.update(delta, { action: this.state });
     }
     this.proceduralUpdate?.({ deltaSeconds: delta, state: this.state, instance: this.instance });
