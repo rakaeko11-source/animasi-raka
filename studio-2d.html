@@ -42,7 +42,9 @@ input[type=file]{display:none}input[type=number]{width:76px}input[type=range]{fl
  <div id="status">Unggah satu latar dan minimal satu gambar karakter transparan (PNG disarankan). Seret layar untuk menggeser kamera.</div>
  <p class="hint">Kompositor 2.5D: susun manusia, hewan, makhluk, tumbuhan, dunia, properti, kendaraan, dan efek sebagai lapisan kedalaman. Parallax dan gerak lingkungan berlaku per lapisan. Untuk gerak tubuh yang benar, gunakan aset potongan transparan di Puppet Studio atau pose-sequence; satu gambar utuh tidak otomatis menjadi animasi anatomi. File gambar lokal tidak ikut tersimpan di JSON; unggah ulang saat membuka proyek.</p>
 </section>
-<script type="importmap">\n{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}\n</script>\n<script type="module">
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}
+</script>\n<script type="module">
 import * as THREE from "three";
 import { sampleMotion } from "./src/animation/two-point-five-d-scene.js";
 import { normalizeAnimeShot } from "./src/animation/anime-2.5d-pipeline.js";
