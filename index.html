@@ -165,6 +165,24 @@ for (let i = 0; i < 3; i++) {
   );
 }
 
+/* PILAR DAN PAPAN NAMA SEKOLAH */
+for (const x of [-7.05, 7.05]) {
+  box(school, 0.42, 5.7, 0.42, x, 2.85, -16.72, material(0xe2d5bd));
+}
+const signCanvas = document.createElement("canvas");
+signCanvas.width = 512; signCanvas.height = 128;
+const signCtx = signCanvas.getContext("2d");
+signCtx.fillStyle = "#142d59"; signCtx.fillRect(0, 0, 512, 128);
+signCtx.strokeStyle = "#f3d27a"; signCtx.lineWidth = 8; signCtx.strokeRect(8, 8, 496, 112);
+signCtx.fillStyle = "#ffffff"; signCtx.font = "bold 48px Arial";
+signCtx.textAlign = "center"; signCtx.textBaseline = "middle";
+signCtx.fillText("SMA NEGERI 1", 256, 65);
+const signTexture = new THREE.CanvasTexture(signCanvas);
+signTexture.colorSpace = THREE.SRGBColorSpace;
+const signFace = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 0.65), new THREE.MeshBasicMaterial({map:signTexture}));
+signFace.position.set(0, 5.1, -16.51);
+school.add(signFace);
+
 /* JALUR PEJALAN KAKI MENUJU GERBANG */
 const entrancePath = new THREE.Mesh(new THREE.PlaneGeometry(3.8, 11), material(0xc9c3b5));
 entrancePath.rotation.x = -Math.PI / 2;
@@ -374,7 +392,8 @@ function animate() {
   arka.position.z = -4 + progress * 14.5;
   document.getElementById("progressFill").style.width = (progress * 100).toFixed(1) + "%";
   document.getElementById("info").firstChild.textContent =
-    walking ? "ARKA — MENUJU SEKOLAH" : "ARKA — TIBA DI SEKOLAH";
+    walking ? "ARKA — MENUJU SEKOLAH" :
+    (t < duration + 6 ? "ARKA — MENYAPA TEMAN-TEMAN" : "ADEGAN SELESAI — DEPAN SEKOLAH");
 
   if (walking) {
     const step = Math.sin(t * 7);
@@ -390,10 +409,12 @@ function animate() {
     legs.forEach(l => l.rotation.x = 0);
     arms.forEach(a => a.rotation.x = 0);
     arka.position.y = 0;
+    /* Arka mengangkat tangan untuk menyapa teman-temannya */
+    arms[1].rotation.z = -0.75 + Math.sin((t - duration) * 7) * 0.42;
   }
 
   /* GERAKAN KEPALA */
-  head.rotation.y = Math.sin(t * 1.3) * 0.06;
+  head.rotation.y = t < duration ? Math.sin(t * 1.3) * 0.06 : -0.18;
 
   /* KAMERA MENGIKUTI DARI BELAKANG, SEKOLAH TETAP TERLIHAT */
   camera.position.x += (arka.position.x - camera.position.x) * 0.045;
