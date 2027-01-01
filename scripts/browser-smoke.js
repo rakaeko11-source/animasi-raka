@@ -155,7 +155,9 @@ try {
         });
         await page.waitForFunction(() => document.querySelector("#status")?.textContent.includes("Model dimuat"), null, { timeout: 30000 });
         await page.locator("#rig").click();
-        await page.waitForFunction(() => document.querySelector("#status")?.textContent.includes("Rig seluruh karakter dibuat"), null, { timeout: 30000 });
+        await page.waitForTimeout(300);
+        const rigStatus = await page.locator("#status").textContent();
+        if (!rigStatus.includes("Rig seluruh karakter dibuat")) throw new Error("Whole-character rig failed for " + anatomy + ": " + rigStatus);
         const previewReady = await page.evaluate(() => ({
           helperVisible: window.__AUTO_RIG_DIAGNOSTICS__?.helperVisible,
           jointCount: window.__AUTO_RIG_DIAGNOSTICS__?.jointCount,
