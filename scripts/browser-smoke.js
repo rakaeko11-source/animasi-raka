@@ -69,6 +69,8 @@ try {
     } else {
       await page.waitForFunction(() => window.__ANIMASI_DIAGNOSTICS__?.mainRig?.boneCount > 0, null, { timeout: 30000 });
       const rig = await page.evaluate(() => window.__ANIMASI_DIAGNOSTICS__.mainRig);
+      const vehicleApi = await page.evaluate(() => typeof window.__ANIMASI_VEHICLES__?.add === "function" && typeof window.__ANIMASI_VEHICLES__?.update === "function");
+      if (!vehicleApi) throw new Error("Main scene vehicle runtime API is missing");
       if (!rig.valid) throw new Error("Main humanoid rig validation failed: " + rig.missing.join(", "));
       await page.locator("#pauseBtn").click();
       await page.locator("#pauseBtn").click();
