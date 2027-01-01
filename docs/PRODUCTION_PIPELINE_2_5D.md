@@ -211,3 +211,15 @@ The inline JavaScript syntax is checked by `npm run check`, and project unit tes
 
 ### Verification
 Run `npm test` and `npm run check`. These tests verify the browser/backend contract only. They do not verify external provider connectivity, model inference, Blender MCP, GPU availability, or generated mesh quality.
+
+
+### Indicative public prices checked 2027-01-01 (USD; not a quote)
+- Poly Haven live API: **$0** for API access, no API key; assets are CC0. The live API asks for a project-specific User-Agent and visible "Powered by Poly Haven" credit. Actual bandwidth/storage on our side may still cost money.
+- Tencent Hunyuan 3D 3.1 hosted API: **$0.32 per direct 3D file generation task**, **$0.224 white-model task**, or **$0.096 texture task** on the published pay-as-you-go schedule. Model, region, taxes and product changes can alter the final bill.
+- Runpod Serverless Flex published starting tier: **$0.58/hour** (16 GB class), billed per second while the worker is running; a 10-minute run at that rate is about **$0.097**, and 30 minutes about **$0.29**. A 24 GB RTX 4090 class is listed at **$1.34/hour** (10 minutes about **$0.223**). These are compute-only examples, not proof either model fits the smallest tier.
+- Modal lists L4 at **$0.000206/second** (about **$0.742/hour**), plus CPU, memory, volume and possible egress. This is an alternative price reference, not a selected provider.
+- MapAnything and UniRig self-hosting cost is therefore variable GPU time + model storage + uploads/egress + CPU/RAM. No defensible per-job total exists until a representative input is benchmarked.
+- Blender MCP has no separate cloud GPU price by itself; the temporary Blender worker and storage/network are billable infrastructure.
+- Current deployed spend from this implementation: **$0**. No cloud account, endpoint, GPU worker, Hunyuan request, or persistent storage was provisioned by these commits. Future spend is not activated.
+
+Price references: Tencent Cloud pay-as-you-go, Runpod Serverless pricing, Modal pricing and Poly Haven API pricing. Re-check provider dashboards before enabling paid jobs.
