@@ -1,61 +1,90 @@
-# Character Bible — Katalog Multi-Karakter
+# Character Bible — Dunia Arka
 
-Status katalog: DRAFT. Dokumen ini adalah sistem acuan untuk banyak karakter, bukan hanya Arka. Setiap karakter harus memiliki entri dan ID unik. Jangan menganggap karakter baru sebagai variasi Arka.
+Status dokumen: WORKING BASELINE  
+Prioritas produksi: Arka dan empat sahabatnya. Pengembangan universal ditunda sampai kelima karakter lulus validasi rig, deformasi, dan gerakan.
 
-## Aturan katalog
-- ID karakter unik dan stabil; gunakan huruf kecil tanpa spasi (contoh: `arka`, `nama-karakter`).
-- Pisahkan identitas inti, varian kostum, model 3D, rig, klip animasi, suara, dan status persetujuan.
-- Catat desain tiap karakter secara mandiri. Jangan menyalin wajah, proporsi, warna, pakaian, atau ciri khas karakter lain.
-- Model/rig/animasi boleh digunakan ulang hanya jika lisensi, bentuk, dan kompatibilitas teknis memang sesuai.
-- Setiap karakter memiliki status DRAFT, REVIEW, atau APPROVED serta nomor versi aset.
-- Nama, usia, sifat, hubungan, dan ciri visual tidak boleh dikarang jika belum diberikan atau disetujui dalam pengembangan cerita.
+## Sumber acuan dan aturan kontinuitas
 
-## Template entri karakter
-Salin bagian ini untuk setiap karakter baru:
+Gunakan aset referensi yang sudah tersedia di Library proyek:
+- `Lembar Karakter Siswa OSIS.png`: acuan utama desain Arka.
+- `Lembar Karakter Sahabat Arka di SMA.png`: acuan lineup dan desain awal Dimas, Salsa, Nayla, Rizky.
+- `Daftar_Referensi_Karakter_Proyek_Arka.pdf`: acuan status persetujuan dan identitas karakter.
+- `Misteri Gudang Tua di Sekolah.png` dan `Misteri Gudang Lama di Sekolah.png`: acuan kontinuitas penampilan dalam adegan.
 
-### [Nama karakter] — `[character_id]`
-- Status: DRAFT / REVIEW / APPROVED
-- Versi aset:
-- Peran dalam cerita:
-- Usia atau kelompok usia (jika relevan):
-- Jenis anatomi: humanoid / quadruped / hewan / robot / fantasi / custom
-- Tinggi atau skala relatif:
-- Bentuk tubuh dan siluet:
-- Wajah/kepala:
-- Mata dan ekspresi:
-- Rambut/bulu/kulit/permukaan:
-- Warna utama dan sekunder:
-- Pakaian dan aksesori:
-- Ciri khas yang tidak boleh berubah:
-- Kepribadian dan pola gerak:
-- Rig type dan node mapping:
-- Klip/kemampuan animasi yang benar-benar tersedia:
-- Suara/voice ID (jika tersedia):
-- Referensi tampak depan, 3/4, samping, belakang:
-- Referensi ekspresi:
-- Catatan kontinuitas:
+Jangan menyamakan deskripsi teks dengan model 3D. Referensi gambar mengunci desain visual; rig dan skinning harus dibuat pada mesh 3D yang dibangun dari referensi tersebut. Jangan mengklaim mesh/GLB final tersedia sebelum benar-benar dibuat dan diuji.
 
-## Entri karakter yang sudah ada
-### Arka — `arka`
-- Status: DRAFT; desain final belum disahkan.
-- Peran: pemeran utama pada demo Three.js saat ini.
+## Karakter inti
+
+### Arka — `arka` / `CHAR-MC-001`
+- Status identitas: APPROVED menurut daftar referensi; model 3D: BELUM TERSEDIA/ BELUM TERVERIFIKASI.
+- Peran: pemeran utama, siswa SMA.
 - Usia: 17 tahun.
-- Gender: laki-laki.
-- Rambut: hitam, lurus.
-- Pakaian sekolah: kemeja putih SMA, dasi biru tua, emblem sekolah.
-- Model Three.js saat ini: placeholder prosedural; belum menjadi model final atau standar untuk karakter lain.
+- Tinggi acuan: 175 cm.
+- Bentuk visual: remaja laki-laki, rambut hitam lurus berlapis dengan poni, mata gelap, kulit sawo matang terang.
+- Kostum utama: kemeja putih lengan pendek, dasi biru tua, celana abu/biru gelap, sepatu hitam, emblem OSIS pada saku; ransel hitam untuk adegan yang memerlukannya.
+- Ciri kontinuitas: rambut lurus hitam, emblem OSIS, dasi biru tua, wajah dan proporsi remaja.
+- Ekspresi acuan pada lembar karakter: normal, senyum, samping, terkejut, marah, sedih, tertawa, serius, berpikir.
+- Rig target: humanoid remaja; tulang pelvis, spine/chest/neck/head, clavicle, upper/lower arm, hand/fingers, upper/lower leg, foot/toes.
+- Prioritas: karakter pertama untuk pembuatan mesh, rig, skinning, facial shapes, dan validasi animasi.
 
-### Dua teman sekelas pada demo
-- Status: placeholder tanpa identitas final.
-- Nama, usia, kepribadian, ciri fisik, kostum, dan hubungan belum ditetapkan di katalog.
-- Jangan menetapkan detail tersebut tanpa acuan atau persetujuan.
+### Dimas — `dimas` / `CHAR-SUP-001`
+- Status identitas: DRAFT (konsep visual awal).
+- Peran: sahabat Arka.
+- Usia: 17 tahun; tinggi acuan 178 cm.
+- Bentuk visual: remaja laki-laki, rambut gelap bergelombang/bervolume.
+- Sifat naratif acuan: percaya diri, humoris, ramah, sedikit nakal.
+- Kostum: seragam sekolah putih dan dasi biru tua; detail emblem mengikuti desain grup.
+- Ciri kontinuitas: rambut bergelombang, siluet sedikit lebih tinggi daripada Arka.
+- Rig target: humanoid; proporsi dan bobot skinning tersendiri.
 
-## Aturan rig dan animasi lintas karakter
-- Jangan memaksakan satu skeleton untuk semua karakter.
-- Gunakan adapter rig: humanoid, quadruped, dan custom.
-- Animator memakai semantic actions, tetapi hanya menjalankan aksi yang didukung rig/klip karakter.
-- Karakter dengan ekor, sayap, telinga, tanduk, roda, tentakel, atau bagian khusus harus punya mapping dan aturan gerak sendiri.
-- Setiap instance memiliki state dan mixer independen, meskipun asset geometry/material dapat dibagi untuk efisiensi.
+### Salsa — `salsa` / `CHAR-SUP-002`
+- Status identitas: DRAFT (konsep visual awal).
+- Peran: sahabat Arka.
+- Usia: 17 tahun; tinggi acuan 165 cm.
+- Bentuk visual: remaja perempuan, rambut hitam panjang lurus.
+- Sifat naratif acuan: cerdas, penyayang, empatik.
+- Kostum: seragam sekolah putih dengan dasi/pita sesuai lembar referensi grup.
+- Ciri kontinuitas: rambut panjang lurus dan siluet feminin ramping.
+- Rig target: humanoid; proporsi dan bobot skinning tersendiri.
+
+### Nayla — `nayla` / `CHAR-SUP-003`
+- Status identitas: DRAFT (konsep visual awal).
+- Peran: sahabat Arka.
+- Usia: 17 tahun; tinggi acuan 163 cm.
+- Bentuk visual: remaja perempuan, rambut gelap sebahu, bando/headband.
+- Sifat naratif acuan: ceria, aktif, mudah bergaul.
+- Kostum: seragam sekolah putih dan dasi/pita sesuai lembar referensi grup.
+- Ciri kontinuitas: rambut sebahu dan bando.
+- Rig target: humanoid; proporsi dan bobot skinning tersendiri.
+
+### Rizky — `rizky` / `CHAR-SUP-004`
+- Status identitas: DRAFT (konsep visual awal).
+- Peran: sahabat Arka.
+- Usia: 17 tahun; tinggi acuan 176 cm.
+- Bentuk visual: remaja laki-laki, rambut hitam rapi, kacamata berbingkai gelap.
+- Sifat naratif acuan: tenang, pintar, analitis.
+- Kostum: seragam sekolah putih dan dasi biru tua.
+- Ciri kontinuitas: kacamata dan rambut rapi.
+- Rig target: humanoid; proporsi dan bobot skinning tersendiri.
+
+## Urutan produksi dan gerbang kelulusan
+
+1. Arka: bangun mesh 3D yang setia pada lembar referensi, termasuk pakaian dan aksesori.
+2. Arka: buat skeleton humanoid bernama konsisten, tempatkan sendi secara anatomis, lakukan skinning dan koreksi deformasi.
+3. Arka: buat facial blendshapes yang diperlukan; jangan mengklaim ekspresi tersedia jika morph targets belum ada.
+4. Arka: uji idle/breathing, walk, run, jump/land, wave, turn, stop, dan transisi. Periksa foot contact, keseimbangan, dan deformasi dari beberapa sudut.
+5. Setelah Arka lulus, ulangi pipeline yang sama secara terpisah untuk Dimas, Salsa, Nayla, dan Rizky.
+6. Hanya setelah kelima karakter tervalidasi, generalisasikan pipeline menjadi sistem universal.
+
+## Status aset yang wajib dicatat
+
+- Referensi gambar bukan mesh 3D.
+- Placeholder prosedural bukan model final.
+- Skeleton tanpa skinning bukan rig siap animasi.
+- Bobot yang ternormalisasi bukan bukti deformasi visual yang benar.
+- Tes unit bukan pengganti pengujian GLB dan inspeksi visual.
+- Jangan memberi status APPROVED pada model, rig, atau klip sebelum gerbang uji terkait lulus.
 
 ## Riwayat perubahan
-Catat tanggal, character_id, versi lama/baru, perubahan, alasan, dan persetujuan. Jangan menimpa referensi APPROVED; buat versi baru.
+
+- 2027-01-02: baseline diperbarui berdasarkan lembar karakter dan daftar referensi yang tersedia; prioritas produksi dikembalikan ke lima karakter utama, dimulai dari Arka.
