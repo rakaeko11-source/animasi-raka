@@ -35,7 +35,7 @@ try {
     headless: true,
     args: ["--enable-webgl", "--ignore-gpu-blocklist", "--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"]
   });
-  for (const route of ["/index.html", "/studio-humanoid.html", "/studio-vehicles.html"]) {
+  for (const route of ["/index.html", "/studio-humanoid.html", "/studio-vehicles.html", "/studio-2d.html"]) {
     const page = await browser.newPage({ viewport: { width: 412, height: 915 }, deviceScaleFactor: 1 });
     const errors = [];
     page.on("pageerror", error => errors.push(error.stack || error.message));
@@ -65,6 +65,8 @@ try {
       await page.waitForTimeout(100);
       const speed = await page.evaluate(() => window.__VEHICLE_DIAGNOSTICS__.state.speed);
       if (!(speed > 0)) throw new Error("Vehicle throttle did not accelerate: " + speed);
+    } else if (route === "/studio-2d.html") {
+      await page.waitForTimeout(500);
     } else if (route === "/studio-humanoid.html") {
       await page.waitForFunction(() => document.querySelector("#status")?.textContent.includes("berhasil dimuat"), null, { timeout: 60000 });
       for (const mode of ["idle", "walk", "run"]) {
@@ -75,6 +77,8 @@ try {
     } else {
       await page.waitForFunction(() => window.__ANIMASI_DIAGNOSTICS__?.mainRig?.boneCount > 0, null, { timeout: 30000 });
       const rig = await page.evaluate(() => window.__ANIMASI_DIAGNOSTICS__.mainRig);
+      const animeStyle = await page.evaluate(() => window.__ANIME_25D_DIAGNOSTICS__);
+      if (!animeStyle || animeStyle.styledMeshes < 1 || animeStyle.styledMaterials < 1) throw new Error("Main scene anime cel renderer did not style any meshes");
       const vehicleApi = await page.evaluate(() => typeof window.__ANIMASI_VEHICLES__?.add === "function" && typeof window.__ANIMASI_VEHICLES__?.update === "function" && typeof window.__ANIMASI_VEHICLES__?.setInputs === "function");
       if (!vehicleApi) throw new Error("Main scene vehicle runtime API is missing");
       if (!rig.valid) throw new Error("Main humanoid rig validation failed: " + rig.missing.join(", "));
