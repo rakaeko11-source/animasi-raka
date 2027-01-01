@@ -522,6 +522,9 @@ function animate() {
     environmentSystem.update(delta);
     environmentLife.setWind(environmentSystem.getState().wind);
     environmentLife.update(delta);
+    const activeTime = environmentSystem.getState().timeOfDay;
+    const timeSelect = document.getElementById("timeOfDay");
+    if (timeSelect.value !== activeTime) timeSelect.value = activeTime;
   }
   const t = elapsed;
   const progress = Math.min(t / duration, 1);
