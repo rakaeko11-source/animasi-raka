@@ -1,0 +1,149 @@
+/**
+ * Lightweight procedural motion layer for the browser auto-rig studio.
+ * In-place skeletal motion with continuous phase, rest-pose offsets and
+ * exponential pose blending. It is a preview controller, not a mocap/IK solver.
+ */
+const ACTIONS = Object.freeze({
+  humanoid: ["idle","walk","run","jump","wave"],
+  quadruped: ["idle","walk","trot","gallop","run","jump"],
+  avian: ["idle","walk","hop","flap","glide","takeoff","land"],
+  serpentine: ["idle","slither","swim","coil","strike"],
+  insectoid: ["idle","crawl","walk","run","climb","fly"]
+});
+const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
+const finite=(v,fallback)=>Number.isFinite(Number(v))?Number(v):fallback;
+const angleDelta=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a));
+
+export function getAutoRigActions(type){
+  return [...(ACTIONS[type]||[])];
+}
+
+export class AutoRigMotionController {
+  constructor(skeleton,type,{blendSpeed=7.5,frequency=1.8}={}){
+    if(!skeleton?.bones?.length) throw new Error("AutoRigMotionController requires a skeleton with bones.");
+    if(!ACTIONS[type]) throw new Error("Unsupported motion anatomy: "+type);
+    this.type=type;
+    this.bones=new Map(skeleton.bones.map(b=>[b.name,b]));
+    this.rest=new Map();
+    for(const bone of skeleton.bones){
+      this.rest.set(bone,{
+        rotation:{x:bone.rotation.x,y:bone.rotation.y,z:bone.rotation.z},
+        position:bone.position?{x:bone.position.x,y:bone.position.y,z:bone.position.z}:null
+      });
+    }
+    this.blendSpeed=clamp(finite(blendSpeed,7.5),1,20);
+    this.frequency=clamp(finite(frequency,1.8),0.2,5);
+    this.phase=0;
+    this.action="idle";
+    this.blend=1;
+    this.lastOffsets=new Map();
+  }
+  supports(action){return (ACTIONS[this.type]||[]).includes(action);}
+  setAction(action){
+    if(!this.supports(action)) return false;
+    this.action=action;
+    return true;
+  }
+  update(deltaSeconds,environment={}){
+    const dt=clamp(finite(deltaSeconds,0),0,0.05);
+    const action=environment.action??this.action;
+    if(!this.supports(action)) return {ok:false,reason:"unsupported-action",action};
+    this.action=action;
+    const speed=clamp(finite(environment.speed,1),0,2.5);
+    const energy=clamp(finite(environment.energy,1),0,1);
+    const intensity=clamp(finite(environment.intensity,1),0,1);
+    const slope=clamp(finite(environment.slope,0),-1,1);
+    const wind=clamp(finite(environment.wind,0),0,1);
+    const mood=environment.mood||"calm";
+    const moving=!["idle","glide"].includes(action);
+    const pace=speed*(0.45+energy*0.55);
+    this.phase+=dt*this.frequency*pace*Math.PI*2;
+    const p=this.phase, offsets=new Map();
+    const put=(name,axis,value)=>{
+      if(!this.bones.has(name)) return;
+      const current=offsets.get(name)||{x:0,y:0,z:0};
+      current[axis]=value*intensity;
+      offsets.set(name,current);
+    };
+    const sin=(phase,amp)=>Math.sin(phase)*amp;
+    const walk=["walk","run","trot","gallop","crawl","climb","slither","swim","hop"].includes(action);
+    const fast=["run","gallop"].includes(action);
+    const stride=(fast?0.82:0.52)*(0.5+energy*0.5);
+    const idleScale=mood==="alert"?1.7:mood==="tired"?0.45:mood==="playful"?1.3:1;
+
+    if(this.type==="humanoid"){
+      if(walk||action==="jump"){
+        put("leftUpperLeg","x",sin(p,stride));put("rightUpperLeg","x",sin(p+Math.PI,stride));
+        put("leftLowerLeg","x",Math.max(0,-sin(p,0.62)));put("rightLowerLeg","x",Math.max(0,-sin(p+Math.PI,0.62)));
+        put("leftUpperArm","x",sin(p+Math.PI,0.34));put("rightUpperArm","x",sin(p,0.34));
+        put("hips","y",sin(p*2,0.025));put("spine","z",fast?-0.075:-0.025);
+      }
+      if(action==="jump"){put("leftUpperLeg","x",-0.5);put("rightUpperLeg","x",-0.5);put("leftUpperArm","x",0.5);put("rightUpperArm","x",0.5);put("hips","x",-0.08);}
+      if(action==="wave"){put("rightUpperArm","z",0.72+sin(p*2,0.13));put("rightLowerArm","z",0.35+sin(p*2,0.22));put("head","y",sin(p*0.5,0.05));}
+      put("head","y",sin(p*0.45,action==="idle"?0.025*idleScale:0.012));
+      put("chest","x",sin(p*2,action==="idle"?0.018:0.012));
+    }else if(this.type==="quadruped"){
+      if(walk){
+        const phases=action==="trot"?[p,p+Math.PI,p+Math.PI,p]:[p,p+Math.PI,p+Math.PI*0.72,p+Math.PI*1.72];
+        ["frontLeftUpper","frontRightUpper","rearLeftUpper","rearRightUpper"].forEach((n,i)=>put(n,"x",sin(phases[i],stride)));
+        ["frontLeftLower","frontRightLower","rearLeftLower","rearRightLower"].forEach((n,i)=>put(n,"x",Math.max(0,-sin(phases[i],0.42))));
+        put("spine","z",sin(p*2,fast?0.075:0.025));put("head","x",sin(p*2,0.035));
+      }
+      if(action==="jump") for(const n of ["frontLeftUpper","frontRightUpper","rearLeftUpper","rearRightUpper"])put(n,"x",-0.42);
+      put("tail","y",sin(p*0.55,0.18)+wind*0.12);put("tail","z",sin(p*0.8,0.06));
+    }else if(this.type==="avian"){
+      const flap=["flap","takeoff","fly"].includes(action);
+      if(flap){put("leftWing","z",sin(p,0.85));put("rightWing","z",-sin(p,0.85));put("leftWingTip","z",sin(p+0.4,0.5));put("rightWingTip","z",-sin(p+0.4,0.5));}
+      if(action==="glide"){put("leftWing","z",0.08);put("rightWing","z",-0.08);put("leftWingTip","z",0.04);put("rightWingTip","z",-0.04);}
+      if(action==="walk"||action==="hop"){put("leftLeg","x",sin(p,0.4));put("rightLeg","x",sin(p+Math.PI,0.4));}
+      if(action==="hop"){put("leftLeg","x",-0.5);put("rightLeg","x",-0.5);}
+      if(action==="land"){put("leftWing","z",-0.3);put("rightWing","z",0.3);put("leftLeg","x",0.55);put("rightLeg","x",0.55);}
+      put("tail","x",sin(p*2,0.06)+wind*0.08);put("head","y",sin(p*0.4,0.025));
+    }else if(this.type==="serpentine"){
+      const active=["slither","swim","strike","coil"].includes(action);
+      const amp=action==="strike"?0.08:action==="coil"?0.14:action==="swim"?0.32:0.25;
+      if(active){put("bodyFront","y",sin(p,amp));put("bodyMid","y",sin(p-0.8,amp*1.2));put("bodyRear","y",sin(p-1.6,amp*1.45));put("tail","y",sin(p-2.4,amp*1.7));}
+      if(action==="coil"){put("bodyFront","z",0.22);put("bodyMid","z",-0.32);put("bodyRear","z",0.38);}
+      if(action==="strike"){put("neck","x",-0.38);put("head","x",-0.24);}
+      put("head","y",sin(p*0.35,0.035));
+    }else if(this.type==="insectoid"){
+      if(walk){
+        const tripods=[["frontLeftLeg","middleRightLeg","rearLeftLeg"],["frontRightLeg","middleLeftLeg","rearRightLeg"]];
+        tripods[0].forEach(n=>put(n,"x",sin(p,stride*0.8)));
+        tripods[1].forEach(n=>put(n,"x",sin(p+Math.PI,stride*0.8)));
+      }
+      if(action==="fly"){put("leftWing","z",sin(p,0.9));put("rightWing","z",-sin(p,0.9));}
+      put("abdomen","y",sin(p*2,0.035));put("head","y",sin(p*0.4,0.02));
+      put("leftAntenna","z",sin(p*1.4,0.13));put("rightAntenna","z",-sin(p*1.4,0.13));
+    }
+    // Small natural idle motion is retained while transitioning between actions.
+    if(action==="idle"){
+      put(this.type==="humanoid"?"chest":this.type==="serpentine"?"bodyMid":"spine","x",sin(p*0.7,0.012*idleScale));
+    }
+    // Environment response: slope lean, wind response and fatigue-scaled motion.
+    const rootName=this.type==="humanoid"?"hips":"root";
+    if(this.bones.has(rootName)){put(rootName,"x",slope*0.12);put(rootName,"z",-slope*0.045);}
+    if(this.type==="avian"&&wind>0) {put("leftWing","x",wind*0.12);put("rightWing","x",wind*0.12);}
+    const blend=1-Math.exp(-this.blendSpeed*dt);
+    let changed=0;
+    for(const [name,bone] of this.bones){
+      const rest=this.rest.get(name),target=offsets.get(name)||{x:0,y:0,z:0};
+      for(const axis of ["x","y","z"]){
+        const desired=rest.rotation[axis]+target[axis];
+        bone.rotation[axis]+=angleDelta(bone.rotation[axis],desired)*blend;
+      }
+      if(Math.abs(target.x)+Math.abs(target.y)+Math.abs(target.z)>1e-5)changed++;
+    }
+    this.lastOffsets=offsets;
+    return {ok:true,action,rigType:this.type,phase:p,blend,animatedBones:changed,environment:{speed,energy,slope,wind,mood}};
+  }
+  reset(){
+    for(const [name,bone] of this.bones){
+      const rest=this.rest.get(name);
+      for(const axis of ["x","y","z"])bone.rotation[axis]=rest.rotation[axis];
+      if(rest.position&&bone.position)bone.position.set(rest.position.x,rest.position.y,rest.position.z);
+    }
+    this.action="idle";this.phase=0;this.lastOffsets.clear();
+    return true;
+  }
+}
