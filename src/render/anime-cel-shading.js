@@ -18,7 +18,7 @@ export function createAnimeGradientMap(THREE, levels = 4) {
   return texture;
 }
 function toToonMaterial(THREE, source, gradientMap) {
-  if (!source?.isMaterial || source.isMeshToonMaterial) return source;
+  if (!source?.isMaterial || source.isMeshToonMaterial || (source.isMeshPhysicalMaterial && source.transmission > 0)) return source;
   const material = new THREE.MeshToonMaterial({
     color: source.color?.clone?.() || new THREE.Color(0xffffff),
     map: source.map || null, alphaMap: source.alphaMap || null,
