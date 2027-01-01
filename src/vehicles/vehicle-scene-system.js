@@ -11,6 +11,8 @@ export class VehicleSceneSystem {
     this.scene = scene;
     this.fleet = new VehicleFleetSystem({ collisionRestitution, collisionIterations });
     this.rigs = new Map();
+    this.inputs = {};
+    this.environment = {};
   }
 
   add(id, { type = "car", root, wheels = [], steeringWheels = [], propeller = null, rotor = null, radius = 1.2, position = {}, physicsOptions = {}, onCollision = null } = {}) {
@@ -37,7 +39,13 @@ export class VehicleSceneSystem {
 
   get(id) { return this.fleet.get(id); }
 
-  update(deltaSeconds, inputs = {}, environment = {}) {
+  setInputs(inputs = {}, environment = {}) {
+    this.inputs = inputs || {};
+    this.environment = environment || {};
+    return this;
+  }
+
+  update(deltaSeconds, inputs = this.inputs, environment = this.environment) {
     const result = this.fleet.update(deltaSeconds, inputs, environment);
     for (const rig of this.rigs.values()) rig.sync(deltaSeconds);
     return result;
