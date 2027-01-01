@@ -481,6 +481,7 @@ behaviorRegistry.register("walk", {
 behaviorRegistry.register("greet", {
   animation: "wave",
   transitions: ["idle", "walk"],
+  enter: () => playArkaWave(),
   update: () => {}
 });
 const behaviorSystem = new CharacterBehaviorSystem(characterFactory, animationSystem, behaviorRegistry);
