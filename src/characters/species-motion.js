@@ -121,6 +121,11 @@ export class SpeciesMotionController {
       }
     }
 
+    for (const [bone, base] of this.rest) {
+      bone.rotation.x = base.x;
+      bone.rotation.y = base.y;
+      bone.rotation.z = base.z;
+    }
     for (const [bone, delta] of offsets) {
       const base = this.rest.get(bone);
       for (const axis of ["x","y","z"]) {
