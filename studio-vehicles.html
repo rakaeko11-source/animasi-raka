@@ -67,7 +67,7 @@ function buildVehicle(type){
 }
 buildVehicle("car");
 const input={throttle:0,brake:0,steer:0,handbrake:0,lift:0};
-const bind=(id,key,value)=>{const el=document.getElementById(id);const on=()=>input[key]=value;const off=()=>input[key]=0;el.addEventListener("pointerdown",e=>{e.preventDefault();el.setPointerCapture(e.pointerId);on();});for(const event of ["pointerup","pointercancel","lostpointercapture"])el.addEventListener(event,off);};
+const bind=(id,key,value)=>{const el=document.getElementById(id);const on=()=>input[key]=value;const off=()=>input[key]=0;el.addEventListener("pointerdown",e=>{e.preventDefault();on();try{el.setPointerCapture(e.pointerId);}catch{}});for(const event of ["pointerup","pointercancel","lostpointercapture"])el.addEventListener(event,off);};
 bind("throttle","throttle",1);bind("brake","brake",1);bind("left","steer",-1);bind("right","steer",1);
 document.getElementById("lift").addEventListener("pointerdown",e=>{e.preventDefault();input.lift=1;input.handbrake=1;});for(const event of ["pointerup","pointercancel"])document.getElementById("lift").addEventListener(event,()=>{input.lift=0;input.handbrake=0;});
 document.getElementById("type").addEventListener("change",e=>buildVehicle(e.target.value));
