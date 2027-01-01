@@ -94,7 +94,7 @@ try {
         for (let i = 0; i < skinIndex.count; i++) {
           let hasHeadWeight = false;
           for (let k = 0; k < 4; k++) {
-            if (skinIndex.getComponent(i, k) === headIndex && skinWeight.getComponent(i, k) > 0.01) hasHeadWeight = true;
+            if (skinIndex.array[i * 4 + k] === headIndex && skinWeight.array[i * 4 + k] > 0.01) hasHeadWeight = true;
           }
           if (hasHeadWeight) before.set(i, deformationMesh.getVertexPosition(i, new THREE.Vector3()).clone());
         }
