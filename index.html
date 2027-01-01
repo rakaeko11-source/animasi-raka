@@ -44,6 +44,7 @@ import { BehaviorRegistry, CharacterBehaviorSystem } from "./src/characters/beha
 import { AnimationSequence, TimelinePlayer } from "./src/animation/timeline.js";
 import { mountSceneEditor } from "./src/editor/scene-editor.js";
 import { EnvironmentSystem } from "./src/environment/environment-system.js";
+import { EnvironmentLifeSystem } from "./src/environment/environment-life-system.js";
 
 /* PENGATURAN DASAR */
 const scene = new THREE.Scene();
@@ -500,6 +501,7 @@ const timelinePlayer = new TimelinePlayer(id => timelineTargets.get(id) || null)
 timelinePlayer.play(arkaSequence);
 const sceneEditor = mountSceneEditor({ THREE, scene, camera, characterFactory, timelinePlayer, timelineTargets });
 const environmentSystem = new EnvironmentSystem({ THREE, scene, sunlight, clouds, trees, ground });
+const environmentLife = new EnvironmentLifeSystem({ THREE, scene });
 document.getElementById("environmentMode").addEventListener("change", event => {
   environmentSystem.applyMode(event.target.value);
 });
@@ -516,6 +518,11 @@ function animate() {
   const delta = Math.min(clock.getDelta(), 0.05);
   if (!paused && timelinePlayer.playing) elapsed += delta;
   if (!paused) timelinePlayer.update(delta);
+  if (!paused) {
+    environmentSystem.update(delta);
+    environmentLife.setWind(environmentSystem.getState().wind);
+    environmentLife.update(delta);
+  }
   const t = elapsed;
   const progress = Math.min(t / duration, 1);
   const walking = t < duration;
@@ -571,17 +578,6 @@ function animate() {
   classmates.forEach((person, i) => {
     person.rotation.y = Math.sin(t * 1.2 + i * 2) * 0.08;
     person.position.y = Math.abs(Math.sin(t * 1.8 + i)) * 0.025;
-  });
-
-  /* AWAN BERGERAK */
-  clouds.forEach((cloud, i) => {
-    cloud.position.x += 0.006 + i * 0.001;
-    if (cloud.position.x > 12) cloud.position.x = -12;
-  });
-
-  /* POHON TERTIUP ANGIN */
-  trees.forEach((tree, i) => {
-    tree.rotation.z = Math.sin(t * 1.5 + i) * 0.025;
   });
 
   renderer.render(scene, camera);
