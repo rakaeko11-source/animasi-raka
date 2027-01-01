@@ -46,15 +46,14 @@ export class CharacterController {
   }
 
   supports(action) {
-    return this.actions.has(action) || this.definition.capabilities.includes(action) ||
-      typeof this.proceduralUpdate === "function";
+    return this.actions.has(action) || typeof this.proceduralUpdate === "function";
   }
 
   play(action, options = {}) {
     if (this.disposed || !this.supports(action)) return false;
     const next = this.actions.get(action);
     if (!next) {
-      if (!this.proceduralUpdate && !this.definition.capabilities.includes(action)) return false;
+      if (!this.proceduralUpdate) return false;
       this.state = action;
       return true;
     }
