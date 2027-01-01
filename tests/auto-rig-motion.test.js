@@ -32,8 +32,9 @@ test("blends action changes continuously rather than snapping poses",()=>{
  assert.ok(arm>0&&arm<0.72,"first frame should ease toward target");
  for(let i=0;i<120;i++)controller.update(1/60,{action:"wave"});
  assert.ok(controller.bones.get("rightUpperArm").rotation.z>0.65);
+ const beforeReturn=controller.bones.get("rightUpperArm").rotation.z;
  controller.update(1/60,{action:"idle"});
- assert.ok(controller.bones.get("rightUpperArm").rotation.z<0.72);
+ assert.ok(controller.bones.get("rightUpperArm").rotation.z<beforeReturn,"switching to idle should blend the arm back toward rest pose");
 });
 
 test("walk cycle changes opposing limbs and reacts to slope, energy and wind",()=>{
