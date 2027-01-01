@@ -73,3 +73,17 @@ The first proof-of-pipeline is one short Arka scene. It passes only if:
 4. Add character cutout/puppet support.
 5. Add shot timeline and audio cue integration.
 6. Build and evaluate the Arka proof scene before migrating the whole project.
+
+## First playable prototype
+
+A mobile-first proof-of-pipeline page is available at `/studio-2d.html`.
+
+1. Open the GitHub Pages site and append `studio-2d.html` to the address.
+2. Upload a wide location/background image.
+3. Upload transparent character PNG images; each image becomes a separate depth layer.
+4. Select a layer and adjust X/Y/Z and scale.
+5. Move the pointer/finger over the preview to test camera parallax.
+6. Select a character layer and press Play to test a simple horizontal motion.
+7. Export the shot settings as JSON. The JSON stores layout metadata only; image files must be uploaded again after reloading the page.
+
+This prototype validates image-layer composition, basic camera parallax, mobile controls, and simple shot motion. It is not yet a full cutout puppet rig, pose-sequence editor, lip-sync editor, or final video exporter. Character movement currently translates a flat image plane; do not describe it as walking or full-body animation.
