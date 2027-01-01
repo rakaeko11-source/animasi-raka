@@ -40,8 +40,9 @@ export function applyAnimeCelShading(root, THREE, { levels = 4, include = null, 
   root.traverse(node => {
     if (!node.isMesh || node.userData?.skipAnimeStyle || (include && !include(node))) return;
     meshes++;
-    if (outlines && !node.userData?.skipAnimeOutline && node.geometry?.type !== "PlaneGeometry") outlineMeshes.push(node);
     const list = Array.isArray(node.material) ? node.material : [node.material];
+    const cutoutOrTransparent = list.some(material => material?.transparent || material?.alphaTest > 0 || material?.alphaMap);
+    if (outlines && !cutoutOrTransparent && !node.userData?.skipAnimeOutline && node.geometry?.type !== "PlaneGeometry") outlineMeshes.push(node);
     const styled = list.map(source => {
       if (!source || source.isMeshBasicMaterial || source.isMeshToonMaterial) return source;
       const next = toToonMaterial(THREE, source, gradientMap);
