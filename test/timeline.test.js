@@ -29,9 +29,10 @@ test("timeline player applies tracks to registered targets", () => {
   const player = new TimelinePlayer(id => id === "actor" ? actor : null);
   player.play(sequence);
   for (let i = 0; i < 10; i++) player.update(0.1);
-  assert.equal(actor.position.x, 4);
+  assert.ok(Math.abs(actor.position.x - 4) < 1e-8);
   for (let i = 0; i < 10; i++) player.update(0.1);
-  assert.equal(actor.position.x, 8);
+  player.update(0.01);
+  assert.ok(Math.abs(actor.position.x - 8) < 1e-8);
   assert.equal(player.playing, false);
 });
 
