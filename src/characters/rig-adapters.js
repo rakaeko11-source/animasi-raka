@@ -33,9 +33,10 @@ function normalizeBoneName(name) {
 }
 
 export class RigAdapter {
-  constructor(type, aliases = {}) {
+  constructor(type, aliases = {}, required = Object.keys(aliases)) {
     this.type = type;
     this.aliases = aliases;
+    this.required = required;
   }
 
   inspect(root) {
@@ -44,18 +45,23 @@ export class RigAdapter {
       if (node.isBone) bones.push(node);
     });
     const byName = new Map(bones.map(bone => [normalizeBoneName(bone.name), bone]));
+    const normalizedBones = bones.map(bone => ({ bone, name: normalizeBoneName(bone.name) }));
     const resolved = {};
     for (const [semantic, candidates] of Object.entries(this.aliases)) {
       resolved[semantic] = candidates.map(normalizeBoneName)
-        .map(name => byName.get(name)).find(Boolean) || null;
+        .map(name => byName.get(name) || normalizedBones.find(item =>
+          item.name.endsWith(name) || name.endsWith(item.name)
+        )?.bone).find(Boolean) || null;
     }
-    const missing = Object.entries(resolved)
-      .filter(([, bone]) => !bone).map(([name]) => name);
+    const missing = this.required.filter(name => !resolved[name]);
+    const optionalMissing = Object.keys(resolved).filter(name =>
+      !this.required.includes(name) && !resolved[name]
+    );
     return {
       rigType: this.type,
       boneCount: bones.length,
       resolved,
-      missing,
+      missing, optionalMissing,
       valid: bones.length > 0 && missing.length === 0
     };
   }
@@ -74,7 +80,12 @@ export class HumanoidRigAdapter extends RigAdapter {
 }
 
 export class QuadrupedRigAdapter extends RigAdapter {
-  constructor() { super("quadruped", QUADRUPED_ALIASES); }
+  constructor() {
+    super("quadruped", QUADRUPED_ALIASES, [
+      "root", "spine", "head", "frontLeftUpper", "frontRightUpper",
+      "rearLeftUpper", "rearRightUpper"
+    ]);
+  }
 }
 
 export class CustomRigAdapter extends RigAdapter {
