@@ -13,7 +13,9 @@ for (const line of target.split(/\r?\n/)) {
   if (!/^\d+\s/.test(line)) continue;
   const [indexText, dxText, dzText, dyText] = line.trim().split(/\s+/);
   const index = Number(indexText);
-  const delta = [Number(dxText), -Number(dyText), Number(dzText)];
+  // MakeHuman Target._load_text stores the three values directly as (x, y, z).
+  // The text columns are index, dx, dz, dy, so map them to the OBJ axes as [dx, dz, dy].
+  const delta = [Number(dxText), Number(dzText), Number(dyText)];
   if (!Number.isInteger(index) || index < 0 || delta.some(value => !Number.isFinite(value))) {
     throw new Error("Invalid morph target row: " + line);
   }
