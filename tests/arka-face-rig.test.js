@@ -82,13 +82,13 @@ test("Arka first-stage facial and breathing morphs are present and localized", a
   let maxRotationResidual = 0, checkedJawVertices = 0;
   for (let i = 0; i < base.length; i += 3) {
     const x = base[i], y = base[i + 1], z = base[i + 2];
-    const belowMouth = smooth01((mouth.y - 0.035 - y) / 0.075);
-    const chinFade = smooth01((y - 5.98) / 0.18);
-    const lateral = 1 - smooth01((Math.abs(x) - 0.43) / 0.12);
-    const anterior = smooth01((z - 0.82) / 0.18);
-    const weight = belowMouth * chinFade * lateral * anterior;
+    const belowUpperLip = smooth01((6.68 - y) / 0.12);
+    const lowerBoundary = smooth01((y - 5.78) / 0.22);
+    const lateral = 1 - smooth01((Math.abs(x) - 0.52) / 0.18);
+    const anterior = smooth01((z - 0.55) / 0.18);
+    const weight = belowUpperLip * lowerBoundary * lateral * anterior;
     if (weight < 0.01) continue;
-    const angle = 0.36 * weight;
+    const angle = 0.52 * weight;
     const dy = y - jawPivot.y, dz = z - jawPivot.z;
     const expectedY = jawPivot.y + dy * Math.cos(angle) - dz * Math.sin(angle);
     const expectedZ = jawPivot.z + dy * Math.sin(angle) + dz * Math.cos(angle);
@@ -102,6 +102,16 @@ test("Arka first-stage facial and breathing morphs are present and localized", a
   }
   assert.ok(checkedJawVertices >= 200, "jaw rotation region was not exercised");
   assert.ok(maxRotationResidual < 1e-6, "lower lip/mandible has an extra non-rotational pull");
+
+  let lowerLipDrop = 0, chinDrop = 0;
+  for (let i = 0; i < base.length; i += 3) {
+    const x = base[i], y = base[i + 1], z = base[i + 2];
+    const dy = targets[2].positions[i + 1] - y;
+    if (Math.abs(x) < 0.30 && y > 6.48 && y < 6.62 && z > 0.90) lowerLipDrop = Math.max(lowerLipDrop, -dy);
+    if (Math.abs(x) < 0.30 && y > 6.05 && y < 6.35 && z > 0.85) chinDrop = Math.max(chinDrop, -dy);
+  }
+  assert.ok(lowerLipDrop > 0.04, "lower lip is not following the jaw rotation");
+  assert.ok(chinDrop > 0.08, "chin/mandible does not rotate visibly");
 });
 
 test("Arka face landmarks are explicit and symmetric for eye controls", () => {
