@@ -96,6 +96,14 @@ export function attachArkaFaceMorphTargets(THREE, mesh, landmarks = DEFAULT_LAND
   const position = geometry.getAttribute("position");
   const targets = buildArkaFaceMorphTargets(position.array, landmarks);
   geometry.morphAttributes.position = targets.map(target => new THREE.Float32BufferAttribute(target.positions, 3));
+  // Recompute target normals so jaw/eyelid motion does not keep stale base shading.
+  geometry.morphAttributes.normal = targets.map(target => {
+    const targetGeometry = geometry.clone();
+    targetGeometry.setAttribute("position", new THREE.Float32BufferAttribute(target.positions, 3));
+    targetGeometry.morphAttributes = {};
+    targetGeometry.computeVertexNormals();
+    return targetGeometry.getAttribute("normal");
+  });
   geometry.morphTargetsRelative = false;
   mesh.updateMorphTargets();
   mesh.userData = {
