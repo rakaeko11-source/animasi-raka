@@ -4,8 +4,6 @@
  * This is deliberately a 2D acting layer, not a claim of anatomical IK.
  */
 const TAU = Math.PI * 2;
-const clamp01 = value => Math.max(0, Math.min(1, Number(value) || 0));
-
 export function sampleHumanoidPose(role, mode, elapsedSeconds) {
   const t = Math.max(0, Number(elapsedSeconds) || 0);
   const side = /L$/.test(role) ? -1 : 1;
@@ -58,6 +56,3 @@ export function humanoidMotionOptions() {
   ];
 }
 
-export function normalizeMotionTime(value) {
-  return Math.max(0, Number.isFinite(Number(value)) ? Number(value) : 0);
-}
