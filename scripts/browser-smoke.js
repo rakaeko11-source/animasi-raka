@@ -36,7 +36,7 @@ try {
     headless: true,
     args: ["--enable-webgl", "--ignore-gpu-blocklist", "--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"]
   });
-  for (const route of ["/arka-procedural-model-studio.html", "/studio-auto-rig.html", "/index.html", "/studio-humanoid.html", "/studio-vehicles.html", "/studio-2d.html", "/studio-puppet.html"]) {
+  for (const route of ["/arka-procedural-model-studio.html", "/studio-auto-rig.html", "/arka-anatomy-continuous.html", "/index.html", "/studio-humanoid.html", "/studio-vehicles.html", "/studio-2d.html", "/studio-puppet.html"]) {
     const page = await browser.newPage({ viewport: { width: 412, height: 915 }, deviceScaleFactor: 1 });
     const errors = [];
     page.on("pageerror", error => errors.push(error.stack || error.message));
@@ -57,6 +57,21 @@ try {
       await page.waitForTimeout(200);
       await page.screenshot({ path: "artifacts/hm08-wireframe.png", fullPage: false });
       console.log("HM08 BODY VIEWER PASS " + JSON.stringify(mesh));
+    } else if (route === "/arka-anatomy-continuous.html") {
+      await page.waitForFunction(() => window.__ARKA_CONTINUOUS_ANATOMY__?.ready === true, null, { timeout: 60000 });
+      const anatomy = await page.evaluate(() => window.__ARKA_CONTINUOUS_ANATOMY__);
+      if (anatomy.vertices !== 13380 || anatomy.sourceQuadFaces !== 13378 || anatomy.meshObjects !== 1 || anatomy.height !== 1.75 || !anatomy.continuousBody) {
+        throw new Error("Continuous anatomy base did not load expected body geometry: " + JSON.stringify(anatomy));
+      }
+      for (const view of ["front", "side", "back"]) {
+        await page.locator("#" + view).click();
+        await page.waitForTimeout(250);
+        await page.screenshot({ path: "artifacts/arka-continuous-" + view + ".png", fullPage: false });
+      }
+      await page.locator("#wire").click();
+      await page.waitForTimeout(250);
+      await page.screenshot({ path: "artifacts/arka-continuous-wireframe.png", fullPage: false });
+      console.log("ARKA CONTINUOUS ANATOMY BASE PASS " + JSON.stringify(anatomy));
     } else if (route === "/studio-vehicles.html") {
       try {
         await page.waitForFunction(() => window.__VEHICLE_DIAGNOSTICS__?.ready === true, null, { timeout: 30000 });
