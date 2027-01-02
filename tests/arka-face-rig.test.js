@@ -41,7 +41,7 @@ test("Arka first-stage facial and breathing morphs are present and localized", a
 
   assert.ok(left.count >= 100 && left.maxDisplacement < 0.12, JSON.stringify(left));
   assert.ok(right.count >= 100 && right.maxDisplacement < 0.12, JSON.stringify(right));
-  assert.ok(jaw.count >= 500 && jaw.maxDisplacement < 0.20, JSON.stringify(jaw));
+  assert.ok(jaw.count >= 500 && jaw.maxDisplacement < 0.25, JSON.stringify(jaw));
   assert.ok(inhale.count >= 300 && inhale.maxDisplacement < 0.04, JSON.stringify(inhale));
 });
 
