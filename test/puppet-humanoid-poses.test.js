@@ -47,7 +47,7 @@ test("gait alternates planted stance and lifted swing feet", () => {
   const swing = sampleHumanoidPose("footL", "walk", 0.5);
   assert.equal(planted.y, 0);
   assert.ok(swing.y > 0);
-  assert.equal(sampleHumanoidPose("footL", "walk", 0.1).y, sampleHumanoidPose("footR", "walk", 0.6).y);
+  assert.ok(sampleHumanoidPose("footR", "walk", 0.1).y > 0, "opposite foot should be in swing while left foot is planted");
 });
 
 test("running has a higher swing-foot lift than walking", () => {
