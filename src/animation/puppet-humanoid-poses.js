@@ -5,7 +5,6 @@
  */
 const TAU = Math.PI * 2;
 const clamp01 = value => Math.max(0, Math.min(1, value));
-const smoothstep = value => { const x = clamp01(value); return x * x * (3 - 2 * x); };
 
 function sampleGait(role, mode, t) {
   const frequency = mode === "run" ? 3.1 : 1.65;
