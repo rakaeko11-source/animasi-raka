@@ -1,4 +1,5 @@
 import { readFile, writeFile } from "node:fs/promises";
+import { correctArkaTorsoProportions } from "../src/characters/arka-proportion-correction.js";
 
 const [basePath, targetPath, outputPath] = process.argv.slice(2);
 if (!basePath || !targetPath || !outputPath) {
@@ -64,6 +65,8 @@ for (const line of base.split(/\r?\n/)) {
   if (values[2] > 0) values[2] *= 1 - 0.14 * abdomenBand;
   // Bring upper torso/head slightly back to reduce the forward-slumped silhouette.
   if (Math.abs(values[0]) < 1.35) values[2] -= 0.38 * upperPosture;
+  const normalizedHeight = ((values[1] - BODY_MIN_Y) / BODY_HEIGHT) * 1.75;
+  correctArkaTorsoProportions(values, normalizedHeight, 1.75 / BODY_HEIGHT);
   output.push("v " + values.map(value => value.toFixed(6)).join(" "));
   vertexIndex++;
 }
