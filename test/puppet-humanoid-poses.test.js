@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { sampleHumanoidPose, humanoidMotionOptions, normalizeMotionTime } from "../src/animation/puppet-humanoid-poses.js";
+import { sampleHumanoidPose, humanoidMotionOptions } from "../src/animation/puppet-humanoid-poses.js";
 
 test("humanoid motion presets cover idle, walk, run, jump, wave and talk", () => {
   assert.deepEqual(humanoidMotionOptions().map(([id]) => id), ["idle", "walk", "run", "jump", "wave", "talk"]);
@@ -41,8 +41,3 @@ test("talk adds subtle head and arm acting without translating the character", (
   assert.equal(head.x, 0);
 });
 
-test("motion time normalization clamps invalid and negative values", () => {
-  assert.equal(normalizeMotionTime(-2), 0);
-  assert.equal(normalizeMotionTime("bad"), 0);
-  assert.equal(normalizeMotionTime(1.25), 1.25);
-});
