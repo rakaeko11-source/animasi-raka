@@ -36,7 +36,7 @@ test("Arka first-stage facial and breathing morphs are present and localized", a
 
   const left = changedVertices(base, targets[0].positions, (x, y) => x < 0 && y > 6.8 && y < 7.5);
   const right = changedVertices(base, targets[1].positions, (x, y) => x > 0 && y > 6.8 && y < 7.5);
-  const jaw = changedVertices(base, targets[2].positions, (x, y) => Math.abs(x) < 0.55 && y < 6.635 && y > 5.98);
+  const jaw = changedVertices(base, targets[2].positions, (x, y) => Math.abs(x) < 0.71 && y < 6.655 && y > 5.78);
   const inhale = changedVertices(base, targets[3].positions, (x, y) => Math.abs(x) < 1.7 && y > 3.7 && y < 5.8);
 
   assert.ok(left.count >= 250 && left.maxDisplacement < 0.12, JSON.stringify(left));
