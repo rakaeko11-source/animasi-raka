@@ -9,11 +9,11 @@ test("HM08 extracted body asset contains only connected quad body topology", asy
   const indices = [];
   let group = "";
   let faceCount = 0;
-  for (const line of source.split(/\\r?\\n/)) {
-    if (line.startsWith("v ")) positions.push(...line.slice(2).trim().split(/\\s+/).map(Number));
+  for (const line of source.split(/\r?\n/)) {
+    if (line.startsWith("v ")) positions.push(...line.slice(2).trim().split(/\s+/).map(Number));
     else if (line.startsWith("g ")) group = line.slice(2).trim();
     else if (line.startsWith("f ") && group === "body") {
-      const face = line.slice(2).trim().split(/\\s+/).map(token => Number(token.split("/")[0]) - 1);
+      const face = line.slice(2).trim().split(/\s+/).map(token => Number(token.split("/")[0]) - 1);
       assert.equal(face.length, 4, "body faces must remain quads");
       indices.push(face[0], face[1], face[2], face[0], face[2], face[3]);
       faceCount++;
