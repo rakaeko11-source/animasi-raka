@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Arka — Continuous Anatomy Base</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101827;color:#edf3ff;font:14px system-ui}header{padding:14px;background:#17243a;position:sticky;top:0;z-index:2}h1{font-size:18px;margin:0 0 6px}p{margin:5px 0;color:#c5d2e4;line-height:1.45}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}button{border:1px solid #47617f;border-radius:8px;padding:10px 13px;background:#28558b;color:white;font-weight:700}#review{padding:14px;background:#17243a;color:#edf3ff}#review table{border-collapse:collapse;width:100%;max-width:640px}#review th,#review td{border-bottom:1px solid #40516a;padding:8px;text-align:left}#review small{color:#b9c8dc;line-height:1.5}button[aria-pressed=true]{background:#397b55}#view{height:68vh;min-height:420px}#status{padding:12px;background:#1a2a41;white-space:pre-wrap;line-height:1.5}.note{font-size:12px;color:#ffd58a}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+</head>
+<body>
+<header><h1>ARKA — CONTINUOUS HUMAN ANATOMY BASE</h1>
+<p>Fondasi tubuh: satu mesh HM08 berkesinambungan dengan morph resmi MakeHuman universal male-young, minimum muscle, average weight.</p>
+<div class="actions"><button id="front">DEPAN</button><button id="side">SAMPING</button><button id="back">BELAKANG</button><button id="threeQuarter">3/4</button><button id="wire" aria-pressed="false">WIREFRAME QUAD</button><button id="solid" aria-pressed="true">SOLID</button><button id="export">EKSPOR GLB</button></div>
+<p class="note">Tahap anatomi dasar. Proporsi remaja Arka, edge-loop persendian, fitting pakaian, skinning, dan deformasi masih harus divalidasi sebelum model final.</p></header>
+<div id="view"></div><div id="status">Memuat mesh anatomi…</div><section id="review"><h2>DATA PEMBANDING PROPORSI</h2><table><thead><tr><th>Ukuran</th><th>Target referensi</th></tr></thead><tbody><tr><td>Tinggi badan</td><td>175 cm</td></tr><tr><td>Lingkar dada</td><td>91,95 cm</td></tr><tr><td>Lingkar pinggang</td><td>77,80 cm</td></tr><tr><td>Lingkar panggul</td><td>95,99 cm</td></tr><tr><td>Tinggi bahu</td><td>141,9 cm</td></tr><tr><td>Tinggi pinggang</td><td>106,1 cm</td></tr><tr><td>Tinggi selangkangan</td><td>80,7 cm</td></tr></tbody></table><p><small>Target adalah data populasi laki-laki usia 17 tahun dari studi Korea yang dinormalisasi ke tinggi 175 cm. Ini pembanding awal, bukan ukuran baku semua remaja Indonesia atau ukuran tubuh Arka yang sudah disetujui.</small></p></section>
+<script type="module">
+import * as THREE from "three";
+import {OrbitControls} from "three/addons/controls/OrbitControls.js";
+import {GLTFExporter} from "three/addons/exporters/GLTFExporter.js";
+import { ARKA_ANTHROPOMETRY_REFERENCE } from "./src/characters/arka-proportion-correction.js";
+const host=document.querySelector("#view"),status=document.querySelector("#status");
+window.__THREE__=THREE;
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x27364b);
+const camera=new THREE.PerspectiveCamera(35,1,.01,100);
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1;host.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xffffff,0x69758a,2));
+const key=new THREE.DirectionalLight(0xfff2e4,3);key.position.set(3,5,4);scene.add(key);
+const rim=new THREE.DirectionalLight(0x9dbbff,2);rim.position.set(-3,3,-4);scene.add(rim);
+scene.add(new THREE.GridHelper(4,20,0x8291a8,0x40516a));
+const controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;
+let body=null,center=new THREE.Vector3(),wireLines=null,mesh=null,wire=false;
+fetch("./assets/characters/arka-base-male-young.obj").then(r=>{if(!r.ok)throw new Error("HTTP "+r.status);return r.text();}).then(source=>{
+ const vertices=[],faces=[],edges=new Set();let inBody=true;
+ for(const line of source.split(/\r?\n/)){
+  if(line.startsWith("v ")){const p=line.trim().split(/\s+/).slice(1,4).map(Number);if(p.length===3&&p.every(Number.isFinite))vertices.push(...p);}
+  else if(line.startsWith("f ")){
+   const face=line.trim().split(/\s+/).slice(1).map(t=>Number(t.split("/")[0])-1);
+   if(face.length!==4||face.some(i=>!Number.isInteger(i)||i<0))throw new Error("Body face is not a valid quad");
+   faces.push(face);
+   for(let j=0;j<4;j++){const a=face[j],b=face[(j+1)%4],key=a<b?a+":"+b:b+":"+a;if(!edges.has(key))edges.add(key);}
+  }
+ }
+ if(vertices.length/3!==13380||faces.length!==13378)throw new Error("Unexpected body topology: "+vertices.length/3+" vertices, "+faces.length+" quads");
+ const indices=[];for(const q of faces)indices.push(q[0],q[1],q[2],q[0],q[2],q[3]);
+ const geom=new THREE.BufferGeometry();geom.setAttribute("position",new THREE.Float32BufferAttribute(vertices,3));geom.setIndex(indices);geom.computeVertexNormals();geom.computeBoundingBox();
+ mesh=new THREE.Mesh(geom,new THREE.MeshStandardMaterial({color:0xb9c1cc,roughness:.88,metalness:0,side:THREE.DoubleSide}));
+ const edgePositions=[];for(const key of edges){const [a,b]=key.split(":").map(Number);for(const i of [a,b])edgePositions.push(vertices[i*3],vertices[i*3+1],vertices[i*3+2]);}
+ const edgeGeom=new THREE.BufferGeometry();edgeGeom.setAttribute("position",new THREE.Float32BufferAttribute(edgePositions,3));
+ wireLines=new THREE.LineSegments(edgeGeom,new THREE.LineBasicMaterial({color:0x17243a,transparent:true,opacity:.9}));wireLines.visible=false;
+ body=new THREE.Group();body.name="Arka_CHAR-MC-001_ContinuousAnatomyBase";body.userData={characterId:"CHAR-MC-001",age:17,source:"MakeHuman HM08 CC0 + universal male young morph",heightMeters:1.75,continuousBody:true,rigStatus:"not-rigged"};mesh.name="Arka_ContinuousBodyMesh";body.add(mesh,wireLines);
+ const box=geom.boundingBox,size=box.getSize(new THREE.Vector3()),sourceCenter=box.getCenter(new THREE.Vector3()),scale=1.75/size.y;
+ body.scale.setScalar(scale);body.position.set(-sourceCenter.x*scale,-box.min.y*scale,-sourceCenter.z*scale);body.updateMatrixWorld(true);
+ scene.add(body);center.set(0,.875,0);controls.target.copy(center);camera.position.set(0,.92,3.5);camera.near=.001;camera.far=30;camera.updateProjectionMatrix();controls.update();
+ status.textContent="MESH ANATOMI DIMUAT\nVertex: "+vertices.length/3+"\nQuad faces sumber: "+faces.length+"\nTriangles render: "+indices.length/3+"\nTinggi normalisasi: 1,75 m.\nMorph resmi: universal male-young / minimum muscle / average weight.\nWireframe menampilkan edge quad asli, bukan diagonal triangulasi.";
+ window.__ARKA_CONTINUOUS_ANATOMY__={ready:true,meshObjects:1,vertices:vertices.length/3,triangles:indices.length/3,height:1.75,sourceQuadFaces:faces.length,morph:"universal-male-young-minmuscle-averageweight",morphedVertices:3585,continuousBody:true,rigged:false,referenceGirthsCm:{chest:ARKA_ANTHROPOMETRY_REFERENCE.chestCm,waist:ARKA_ANTHROPOMETRY_REFERENCE.waistCm,hip:ARKA_ANTHROPOMETRY_REFERENCE.hipCm},referenceHeightsCm:{shoulder:ARKA_ANTHROPOMETRY_REFERENCE.shoulderHeightCm,waist:ARKA_ANTHROPOMETRY_REFERENCE.waistHeightCm,crotch:ARKA_ANTHROPOMETRY_REFERENCE.crotchHeightCm}};
+}).catch(error=>{status.textContent="GAGAL MEMUAT MESH: "+error.message;console.error(error)});
+function resize(){const w=host.clientWidth,h=host.clientHeight;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h)}new ResizeObserver(resize).observe(host);resize();
+function frame(){requestAnimationFrame(frame);controls.update();renderer.render(scene,camera)}frame();
+function view(axis){if(axis==="front")camera.position.set(0,.92,3.5);if(axis==="side")camera.position.set(3.5,.92,0);if(axis==="back")camera.position.set(0,.92,-3.5);if(axis==="threeQuarter")camera.position.set(2.65,1.05,2.65);controls.target.copy(center);controls.update();}
+document.querySelector("#front").onclick=()=>view("front");document.querySelector("#side").onclick=()=>view("side");document.querySelector("#back").onclick=()=>view("back");document.querySelector("#threeQuarter").onclick=()=>view("threeQuarter");
+document.querySelector("#wire").onclick=()=>{wire=true;if(wireLines)wireLines.visible=true;document.querySelector("#wire").setAttribute("aria-pressed","true");document.querySelector("#solid").setAttribute("aria-pressed","false");};
+document.querySelector("#solid").onclick=()=>{wire=false;if(wireLines)wireLines.visible=false;document.querySelector("#wire").setAttribute("aria-pressed","false");document.querySelector("#solid").setAttribute("aria-pressed","true");};
+document.querySelector("#export").onclick=async()=>{try{const data=await new GLTFExporter().parseAsync(body,{binary:true,onlyVisible:true});const blob=new Blob([data],{type:"model/gltf-binary"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="Arka_CHAR-MC-001_AnatomyBase.glb";a.click();setTimeout(()=>URL.revokeObjectURL(url),4000);status.textContent="GLB anatomi dasar berhasil diekspor. Tinggi 1,75 m; satu mesh tubuh kontinu; 13.380 vertex sumber; 13.378 quad sumber; rig belum dipasang.";}catch(error){status.textContent="Ekspor GLB gagal: "+error.message;console.error(error)}};
+
+
+</script></body></html>

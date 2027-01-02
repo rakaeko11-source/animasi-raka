@@ -1,5 +1,5 @@
 import { createServer } from "node:http";
-import { readFile } from "node:fs/promises";
+import { mkdir, readFile, copyFile } from "node:fs/promises";
 import { extname, resolve, sep } from "node:path";
 import { chromium } from "playwright";
 
@@ -27,6 +27,7 @@ const server = createServer(async (req, res) => {
     res.end("Not found");
   }
 });
+await mkdir("artifacts", { recursive: true });
 await new Promise(resolveListen => server.listen(4173, "127.0.0.1", resolveListen));
 
 let browser;
@@ -35,7 +36,7 @@ try {
     headless: true,
     args: ["--enable-webgl", "--ignore-gpu-blocklist", "--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"]
   });
-  for (const route of ["/arka-procedural-model-studio.html", "/studio-auto-rig.html", "/index.html", "/studio-humanoid.html", "/studio-vehicles.html", "/studio-2d.html", "/studio-puppet.html"]) {
+  for (const route of ["/arka-procedural-model-studio.html", "/studio-auto-rig.html", "/humanoid-base-mesh.html", "/arka-anatomy-model.html", "/arka-anatomy-continuous.html", "/index.html", "/studio-humanoid.html", "/studio-vehicles.html", "/studio-2d.html", "/studio-puppet.html"]) {
     const page = await browser.newPage({ viewport: { width: 412, height: 915 }, deviceScaleFactor: 1 });
     const errors = [];
     page.on("pageerror", error => errors.push(error.stack || error.message));
@@ -43,7 +44,50 @@ try {
     await page.goto("http://127.0.0.1:4173" + route, { waitUntil: "domcontentloaded", timeout: 60000 });
     try { await page.waitForSelector("canvas", { timeout: 60000 }); }
     catch (error) { throw new Error(route + " failed to create canvas: " + errors.join(" | ") + " " + error.message); }
-    if (route === "/studio-vehicles.html") {
+    if (route === "/humanoid-base-mesh.html") {
+      await page.waitForFunction(() => window.__HM08_DIAGNOSTICS__?.ready === true, null, { timeout: 60000 });
+      const mesh = await page.evaluate(() => window.__HM08_DIAGNOSTICS__);
+      if (mesh.reports?.[0]?.weldedVertexCount !== 13380 || mesh.triangles !== 26756 || mesh.meshCount !== 1 || !mesh.reports[0].isClosedManifold) throw new Error("HM08 viewer loaded unexpected geometry: " + JSON.stringify(mesh));
+      for (const view of ["front", "side", "back"]) {
+        await page.locator("#" + view).click();
+        await page.waitForTimeout(200);
+        await page.screenshot({ path: "artifacts/hm08-" + view + ".png", fullPage: false });
+      }
+      await page.locator("#wire").click();
+      await page.waitForTimeout(200);
+      await page.screenshot({ path: "artifacts/hm08-wireframe.png", fullPage: false });
+      console.log("HM08 BODY VIEWER PASS " + JSON.stringify(mesh));
+    } else if (route === "/arka-anatomy-continuous.html") {
+      await page.waitForFunction(() => window.__ARKA_CONTINUOUS_ANATOMY__?.ready === true, null, { timeout: 60000 });
+      const anatomy = await page.evaluate(() => window.__ARKA_CONTINUOUS_ANATOMY__);
+      if (anatomy.vertices !== 13380 || anatomy.triangles !== 26756 || anatomy.sourceQuadFaces !== 13378 || anatomy.meshObjects !== 1 || anatomy.morph !== "universal-male-young-minmuscle-averageweight" || anatomy.morphedVertices !== 3585 || anatomy.height !== 1.75 || !anatomy.continuousBody) {
+        throw new Error("Continuous anatomy base did not load expected body geometry: " + JSON.stringify(anatomy));
+      }
+      const expectedGirths = { chest: 91.9457, waist: 77.8002, hip: 95.9873 };
+      for (const [name, target] of Object.entries(expectedGirths)) {
+        if (Math.abs(anatomy.referenceGirthsCm[name] - target) > 0.02) throw new Error("Anthropometric reference metadata mismatch: " + name);
+      }
+      await page.setViewportSize({ width: 1000, height: 1000 });
+      await page.addStyleTag({ content: "header,#status,#review{display:none!important}#view{height:100vh!important;min-height:100vh!important}body{margin:0;background:#27364b!important}" });
+      await page.evaluate(() => window.dispatchEvent(new Event("resize")));
+      for (const view of ["front", "side", "back", "threeQuarter"]) {
+        await page.evaluate(view => document.querySelector("#" + view).click(), view);
+        await page.waitForTimeout(300);
+        await page.screenshot({ path: "artifacts/arka-review-" + view + ".png", fullPage: false });
+      }
+      await page.evaluate(() => document.querySelector("#wire").click());
+      await page.waitForTimeout(300);
+      await page.screenshot({ path: "artifacts/arka-review-wireframe.png", fullPage: false });
+      await page.evaluate(() => document.querySelector("#solid").click());
+      const [anatomyDownload] = await Promise.all([page.waitForEvent("download", { timeout: 30000 }), page.evaluate(() => document.querySelector("#export").click())]);
+      if (anatomyDownload.suggestedFilename() !== "Arka_CHAR-MC-001_AnatomyBase.glb") throw new Error("Continuous anatomy GLB filename mismatch");
+      const anatomyPath = await anatomyDownload.path();
+      const anatomyBytes = await readFile(anatomyPath);
+      if (anatomyBytes.length < 100000 || anatomyBytes.toString("ascii", 0, 4) !== "glTF") throw new Error("Continuous anatomy export is not a valid GLB container");
+      await copyFile(anatomyPath, "artifacts/Arka_CHAR-MC-001_AnatomyBase.glb");
+      console.log("ARKA CONTINUOUS ANATOMY GLB EXPORT PASS " + anatomyBytes.length + " bytes");
+      console.log("ARKA CONTINUOUS ANATOMY BASE PASS " + JSON.stringify(anatomy));
+    } else if (route === "/studio-vehicles.html") {
       try {
         await page.waitForFunction(() => window.__VEHICLE_DIAGNOSTICS__?.ready === true, null, { timeout: 30000 });
       } catch (error) {
