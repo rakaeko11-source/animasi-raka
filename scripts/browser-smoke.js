@@ -79,7 +79,6 @@ try {
       await page.waitForTimeout(300);
       await page.screenshot({ path: "artifacts/arka-review-wireframe.png", fullPage: false });
       await page.evaluate(() => document.querySelector("#solid").click());
-      await page.locator("#solid").click();
       const [anatomyDownload] = await Promise.all([page.waitForEvent("download", { timeout: 30000 }), page.evaluate(() => document.querySelector("#export").click())]);
       if (anatomyDownload.suggestedFilename() !== "Arka_CHAR-MC-001_AnatomyBase.glb") throw new Error("Continuous anatomy GLB filename mismatch");
       const anatomyPath = await anatomyDownload.path();
