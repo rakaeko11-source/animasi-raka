@@ -75,6 +75,22 @@ test("detects duplicate triangles independently", () => {
   assert.equal(result.isClosedManifold, false);
 });
 
+
+test("welds vertices across neighboring spatial hash cells when within tolerance", () => {
+  const result = diagnoseMeshTopology(geometry([
+    0.99,0,0, 3,0,0, 0,3,0,
+    1.01,0,0, 3,3,0, 0,3,0
+  ]), { weldTolerance: 1 });
+  assert.equal(result.weldedVertexCount, 4);
+  assert.equal(result.connectedSurfaceCount, 1);
+});
+
+test("detects inconsistent shared-edge orientation", () => {
+  const result = diagnoseMeshTopology(geometry(tetraPositions, [0,2,1, 0,1,3, 1,2,3, 2,3,0]));
+  assert.ok(result.orientationConflictCount > 0);
+  assert.equal(result.isClosedManifold, false);
+});
+
 test("rejects invalid indices, malformed triangle lists and non-finite vertices", () => {
   assert.throws(() => diagnoseMeshTopology(geometry([0,0,0, 1,0,0, 0,1,0], [0,1,9])), /missing vertex/);
   assert.throws(() => diagnoseMeshTopology(geometry([0,0,0, 1,0,0, 0,1,0], [0,1])), /divisible by three/);
