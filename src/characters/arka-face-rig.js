@@ -62,7 +62,8 @@ export function buildArkaFaceMorphTargets(positions, landmarks = DEFAULT_LANDMAR
     const upperFade = 1 - smooth((y - (jaw.y + 0.22)) / 0.16);
     const lateral = 1 - smooth((Math.abs(x) - 0.34) / 0.20);
     const anterior = smooth((z - 0.42) / 0.30);
-    const weight = lower * upperFade * lateral * anterior;
+    const lowerExtent = smooth((y - (jaw.y - 1.45)) / 0.22);
+    const weight = lower * upperFade * lateral * anterior * lowerExtent;
     if (weight < 0.01) return;
     // Rotate the mandible-like lower-face region around an estimated hinge.
     const angle = 0.22 * weight;
