@@ -16,8 +16,10 @@
 <div id="view"></div><div id="status">Memuat mesh anatomi…</div>
 <script type="module">
 import * as THREE from "three";
-import {OrbitControls} from "three/addons/controls/OrbitControls.js";\nimport {GLTFExporter} from "three/addons/exporters/GLTFExporter.js";
-const host=document.querySelector("#view"),status=document.querySelector("#status");\nwindow.__THREE__=THREE;
+import {OrbitControls} from "three/addons/controls/OrbitControls.js";
+import {GLTFExporter} from "three/addons/exporters/GLTFExporter.js";
+const host=document.querySelector("#view"),status=document.querySelector("#status");
+window.__THREE__=THREE;
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x27364b);
 const camera=new THREE.PerspectiveCamera(35,1,.01,100);
 const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1;host.appendChild(renderer.domElement);
@@ -29,10 +31,10 @@ const controls=new OrbitControls(camera,renderer.domElement);controls.enableDamp
 let body=null,center=new THREE.Vector3(),wireLines=null,mesh=null,rigResult=null,skeletonHelper=null;
 fetch("./assets/characters/arka-base-male-young.obj").then(r=>{if(!r.ok)throw new Error("HTTP "+r.status);return r.text();}).then(source=>{
  const vertices=[],faces=[],edges=new Set();let inBody=true;
- for(const line of source.split(/\\r?\\n/)){
-  if(line.startsWith("v ")){const p=line.trim().split(/\\s+/).slice(1,4).map(Number);if(p.length===3&&p.every(Number.isFinite))vertices.push(...p);}
+ for(const line of source.split(/\r?\n/)){
+  if(line.startsWith("v ")){const p=line.trim().split(/\s+/).slice(1,4).map(Number);if(p.length===3&&p.every(Number.isFinite))vertices.push(...p);}
   else if(line.startsWith("f ")){
-   const face=line.trim().split(/\\s+/).slice(1).map(t=>Number(t.split("/")[0])-1);
+   const face=line.trim().split(/\s+/).slice(1).map(t=>Number(t.split("/")[0])-1);
    if(face.length!==4||face.some(i=>!Number.isInteger(i)||i<0))throw new Error("Body face is not a valid quad");
    faces.push(face);
    for(let j=0;j<4;j++){const a=face[j],b=face[(j+1)%4],key=a<b?a+":"+b:b+":"+a;if(!edges.has(key))edges.add(key);}
@@ -49,7 +51,7 @@ fetch("./assets/characters/arka-base-male-young.obj").then(r=>{if(!r.ok)throw ne
  const box=geom.boundingBox,size=box.getSize(new THREE.Vector3()),sourceCenter=box.getCenter(new THREE.Vector3()),scale=1.75/size.y;
  body.scale.setScalar(scale);body.position.set(-sourceCenter.x*scale,-box.min.y*scale,-sourceCenter.z*scale);body.updateMatrixWorld(true);
  scene.add(body);center.set(0,.875,0);controls.target.copy(center);camera.position.set(0,.92,3.5);camera.near=.001;camera.far=30;camera.updateProjectionMatrix();controls.update();
- status.textContent="MESH ANATOMI DIMUAT\\nVertex: "+vertices.length/3+"\\nQuad faces sumber: "+faces.length+"\\nTriangles render: "+indices.length/3+"\\nTinggi normalisasi: 1,75 m.\\nMorph resmi: universal male-young / minimum muscle / average weight.\\nWireframe menampilkan edge quad asli, bukan diagonal triangulasi.";
+ status.textContent="MESH ANATOMI DIMUAT\nVertex: "+vertices.length/3+"\nQuad faces sumber: "+faces.length+"\nTriangles render: "+indices.length/3+"\nTinggi normalisasi: 1,75 m.\nMorph resmi: universal male-young / minimum muscle / average weight.\nWireframe menampilkan edge quad asli, bukan diagonal triangulasi.";
  window.__ARKA_CONTINUOUS_ANATOMY__={ready:true,meshObjects:1,vertices:vertices.length/3,triangles:indices.length/3,height:1.75,sourceQuadFaces:faces.length,morph:"universal-male-young-minmuscle-averageweight",morphedVertices:3585,continuousBody:true,rigged:false};
 }).catch(error=>{status.textContent="GAGAL MEMUAT MESH: "+error.message;console.error(error)});
 function resize(){const w=host.clientWidth,h=host.clientHeight;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h)}new ResizeObserver(resize).observe(host);resize();
@@ -66,7 +68,7 @@ document.querySelector("#rig").onclick=async()=>{
   skeletonHelper=rigResult.helper;scene.add(skeletonHelper);skeletonHelper.visible=false;
   document.querySelector("#rig").disabled=true;document.querySelector("#pose").disabled=false;document.querySelector("#reset").disabled=false;document.querySelector("#export").disabled=false;
   window.__ARKA_CONTINUOUS_ANATOMY__.mesh=mesh;window.__ARKA_CONTINUOUS_ANATOMY__.rigged=true;window.__ARKA_CONTINUOUS_ANATOMY__.jointCount=rigResult.report.jointCount;window.__ARKA_CONTINUOUS_ANATOMY__.maxBindPoseError=rigResult.report.maxBindPoseError;
-  status.textContent="RIG TERPASANG\\nJoint: "+rigResult.report.jointCount+"\\nVertex terskinning: "+rigResult.report.skinnedVertexCount+"\\nBind-pose error maksimum: "+rigResult.report.maxBindPoseError.toExponential(3)+"\\nBobot: empat influence per vertex, dinormalisasi. Uji pose tetap diperlukan.";
+  status.textContent="RIG TERPASANG\nJoint: "+rigResult.report.jointCount+"\nVertex terskinning: "+rigResult.report.skinnedVertexCount+"\nBind-pose error maksimum: "+rigResult.report.maxBindPoseError.toExponential(3)+"\nBobot: empat influence per vertex, dinormalisasi. Uji pose tetap diperlukan.";
  }catch(error){status.textContent="GAGAL MEMASANG RIG: "+error.message;console.error(error);}
 };
 document.querySelector("#pose").onclick=()=>{
