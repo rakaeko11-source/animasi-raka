@@ -21,9 +21,10 @@ function parseObj(source) {
   return { vertices, faces, indices };
 }
 
-test("Arka young-male morph preserves HM08 topology and remains a closed manifold", async () => {
+test("Arka young-male morph reproduces official MakeHuman target and remains a closed manifold", async () => {
   const baseText = await readFile(new URL("../assets/characters/humanoid-base-hm08.obj", import.meta.url), "utf8");
   const morphedText = await readFile(new URL("../assets/characters/arka-base-male-young.obj", import.meta.url), "utf8");
+  const targetText = await readFile(new URL("../assets/characters/morph-targets/universal-male-young-minmuscle-averageweight.target", import.meta.url), "utf8");
   const base = parseObj(baseText);
   const morphed = parseObj(morphedText);
   assert.equal(base.vertices.length, 13380);
@@ -31,20 +32,28 @@ test("Arka young-male morph preserves HM08 topology and remains a closed manifol
   assert.equal(base.faces.length, 13378);
   assert.deepEqual(morphed.faces, base.faces);
 
+  const target = new Map();
+  for (const line of targetText.split(/\r?\n/)) {
+    if (!/^\d+\s/.test(line)) continue;
+    const [index, dx, dz, dy] = line.trim().split(/\s+/).map(Number);
+    target.set(index, [dx, -dy, dz]);
+  }
+  assert.equal(target.size, 7321);
+
   let changedVertices = 0;
-  let maxDelta = 0;
   for (let i = 0; i < base.vertices.length; i++) {
+    const delta = target.get(i) || [0, 0, 0];
     let vertexChanged = false;
     for (let axis = 0; axis < 3; axis++) {
-      const delta = morphed.vertices[i][axis] - base.vertices[i][axis];
-      assert.ok(Number.isFinite(delta));
-      maxDelta = Math.max(maxDelta, Math.abs(delta));
-      if (Math.abs(delta) > 1e-6) vertexChanged = true;
+      const actual = morphed.vertices[i][axis] - base.vertices[i][axis];
+      assert.ok(Number.isFinite(actual));
+      assert.ok(Math.abs(actual - delta[axis]) < 0.000002,
+        "vertex " + i + " axis " + axis + " must match official target");
+      if (Math.abs(actual) > 1e-6) vertexChanged = true;
     }
     if (vertexChanged) changedVertices++;
   }
-  assert.equal(changedVertices, 3585);
-  assert.ok(maxDelta < 1, "morph deltas must remain within plausible source target bounds");
+  assert.equal(changedVertices, target.size);
 
   const topology = diagnoseMeshTopology({
     attributes: {
