@@ -17,11 +17,11 @@ export function createArkaAnatomicalAutoRig(THREE, model) {
     ["leftClavicle","chest",[-.19,1.405,0]],
     ["leftUpperArm","leftClavicle",[-.34,1.27,0]],
     ["leftLowerArm","leftUpperArm",[-.455,1.145,.018]],
-    ["leftHand","leftLowerArm",[-.515,1.005,.045]],
+    ["leftHand","leftLowerArm",[-.545,.89,.055]],
     ["rightClavicle","chest",[.19,1.405,0]],
     ["rightUpperArm","rightClavicle",[.34,1.27,0]],
     ["rightLowerArm","rightUpperArm",[.455,1.145,.018]],
-    ["rightHand","rightLowerArm",[.515,1.005,.045]],
+    ["rightHand","rightLowerArm",[.545,.89,.055]],
     ["leftUpperLeg","hips",[-.105,.51,0]],
     ["leftLowerLeg","leftUpperLeg",[-.105,.20,0]],
     ["leftFoot","leftLowerLeg",[-.105,.055,.065]],
@@ -85,7 +85,7 @@ export function createArkaAnatomicalAutoRig(THREE, model) {
           low=.2; high=.52;
         } else if(source.name.includes("sleeve")) { low=1.25; high=1.405; }
         else if(source.name.includes("upper_arm")) { low=1.145; high=1.27; }
-        else if(source.name.includes("forearm")) { low=1.005; high=1.145; }
+        else if(source.name.includes("forearm")) { low=.89; high=1.145; }
         const descendingLimb = source.name.includes("trouser") || source.name.includes("knee") || source.name.includes("crease") || source.name.includes("sleeve") || source.name.includes("upper_arm") || source.name.includes("forearm");
         t=Math.max(0,Math.min(1,(y-low)/Math.max(.001,high-low)));
         if(descendingLimb) t=1-t;
