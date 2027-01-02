@@ -11,12 +11,13 @@
 <body>
 <header><h1>ARKA — CONTINUOUS HUMAN ANATOMY BASE</h1>
 <p>Fondasi tubuh: satu mesh HM08 berkesinambungan dengan morph resmi MakeHuman universal male-young, minimum muscle, average weight.</p>
-<div class="actions"><button id="front">DEPAN</button><button id="side">SAMPING</button><button id="back">BELAKANG</button><button id="wire" aria-pressed="false">WIREFRAME QUAD</button><button id="solid" aria-pressed="true">SOLID</button></div>
+<div class="actions"><button id="front">DEPAN</button><button id="side">SAMPING</button><button id="back">BELAKANG</button><button id="wire" aria-pressed="false">WIREFRAME QUAD</button><button id="solid" aria-pressed="true">SOLID</button><button id="export">EKSPOR GLB</button></div>
 <p class="note">Tahap anatomi dasar. Proporsi remaja Arka, edge-loop persendian, fitting pakaian, skinning, dan deformasi masih harus divalidasi sebelum model final.</p></header>
 <div id="view"></div><div id="status">Memuat mesh anatomi…</div>
 <script type="module">
 import * as THREE from "three";
 import {OrbitControls} from "three/addons/controls/OrbitControls.js";
+import {GLTFExporter} from "three/addons/exporters/GLTFExporter.js";
 const host=document.querySelector("#view"),status=document.querySelector("#status");
 window.__THREE__=THREE;
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x27364b);
@@ -46,7 +47,7 @@ fetch("./assets/characters/arka-base-male-young.obj").then(r=>{if(!r.ok)throw ne
  const edgePositions=[];for(const key of edges){const [a,b]=key.split(":").map(Number);for(const i of [a,b])edgePositions.push(vertices[i*3],vertices[i*3+1],vertices[i*3+2]);}
  const edgeGeom=new THREE.BufferGeometry();edgeGeom.setAttribute("position",new THREE.Float32BufferAttribute(edgePositions,3));
  wireLines=new THREE.LineSegments(edgeGeom,new THREE.LineBasicMaterial({color:0x17243a,transparent:true,opacity:.9}));wireLines.visible=false;
- body=new THREE.Group();body.add(mesh,wireLines);
+ body=new THREE.Group();body.name="Arka_CHAR-MC-001_ContinuousAnatomyBase";body.userData={characterId:"CHAR-MC-001",age:17,source:"MakeHuman HM08 CC0 + universal male young morph",heightMeters:1.75,continuousBody:true,rigStatus:"not-rigged"};mesh.name="Arka_ContinuousBodyMesh";body.add(mesh,wireLines);
  const box=geom.boundingBox,size=box.getSize(new THREE.Vector3()),sourceCenter=box.getCenter(new THREE.Vector3()),scale=1.75/size.y;
  body.scale.setScalar(scale);body.position.set(-sourceCenter.x*scale,-box.min.y*scale,-sourceCenter.z*scale);body.updateMatrixWorld(true);
  scene.add(body);center.set(0,.875,0);controls.target.copy(center);camera.position.set(0,.92,3.5);camera.near=.001;camera.far=30;camera.updateProjectionMatrix();controls.update();
@@ -59,6 +60,7 @@ function view(axis){if(axis==="front")camera.position.set(0,.92,3.5);if(axis==="
 document.querySelector("#front").onclick=()=>view("front");document.querySelector("#side").onclick=()=>view("side");document.querySelector("#back").onclick=()=>view("back");
 document.querySelector("#wire").onclick=()=>{wire=true;if(wireLines)wireLines.visible=true;document.querySelector("#wire").setAttribute("aria-pressed","true");document.querySelector("#solid").setAttribute("aria-pressed","false");};
 document.querySelector("#solid").onclick=()=>{wire=false;if(wireLines)wireLines.visible=false;document.querySelector("#wire").setAttribute("aria-pressed","false");document.querySelector("#solid").setAttribute("aria-pressed","true");};
+document.querySelector("#export").onclick=async()=>{try{const data=await new GLTFExporter().parseAsync(body,{binary:true,onlyVisible:true});const blob=new Blob([data],{type:"model/gltf-binary"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="Arka_CHAR-MC-001_AnatomyBase.glb";a.click();setTimeout(()=>URL.revokeObjectURL(url),4000);status.textContent="GLB anatomi dasar berhasil diekspor. Tinggi 1,75 m; satu mesh tubuh kontinu; 13.380 vertex sumber; 13.378 quad sumber; rig belum dipasang.";}catch(error){status.textContent="Ekspor GLB gagal: "+error.message;console.error(error)}};
 
 
 </script></body></html>
