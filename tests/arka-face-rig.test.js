@@ -104,7 +104,7 @@ test("Arka jaw weights stay on the lower anterior mandible", () => {
     0, 6.45, 1.15,  // anterior chin: jaw driven
     0, 6.76, 1.18,  // upper lip: fixed
     0, 6.45, 0.50,  // posterior neck: fixed
-    0.82, 6.45, 1.15 // lateral cheek: fixed
+    1.05, 6.45, 1.15 // lateral cheek: fixed
   ];
   const rig = buildArkaJawSkinAttributes(positions);
   const weights = Array.from({length: 4}, (_, i) => rig.skinWeight[i * 4 + 1]);
