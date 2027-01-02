@@ -41,7 +41,7 @@ const rim=new THREE.DirectionalLight(0x9dbbff,2);rim.position.set(-3,3,-4);scene
 const controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.enablePan=false;controls.minDistance=.35;controls.maxDistance=3;
 let body=null,mesh=null,mouthCavity=null,jawBone=null,rigReport=null,demo=false,demoStart=0;
 const ids=["blinkLeft","blinkRight","jawOpen","inhale"];
-function setValue(name,value){if(!mesh)return;const i=mesh.morphTargetDictionary[name];if(i===undefined)return;mesh.morphTargetInfluences[i]=value;if(name==="jawOpen"){setArkaJawOpen(jawBone,value);if(mouthCavity)mouthCavity.scale.y=.001+.055*value;}const input=document.getElementById(name);input.value=String(value);document.getElementById(name+"Value").value=Number(value).toFixed(2);}
+function setValue(name,value){if(!mesh)return;const i=mesh.morphTargetDictionary[name];if(i===undefined)return;mesh.morphTargetInfluences[i]=value;if(name==="jawOpen"){setArkaJawOpen(jawBone,value);if(mouthCavity){mouthCavity.position.y=6.645-.018*value;mouthCavity.scale.y=.008+.105*value;}}const input=document.getElementById(name);input.value=String(value);document.getElementById(name+"Value").value=Number(value).toFixed(2);}
 function reset(){demo=false;for(const id of ids)setValue(id,0);}
 for(const id of ids)document.getElementById(id).addEventListener("input",e=>{demo=false;setValue(id,Number(e.target.value));});
 fetch("./assets/characters/arka-base-male-young.obj").then(r=>{if(!r.ok)throw new Error("HTTP "+r.status);return r.text();}).then(source=>{
@@ -61,9 +61,9 @@ fetch("./assets/characters/arka-base-male-young.obj").then(r=>{if(!r.ok)throw ne
  body=new THREE.Group();body.name="Arka_CHAR-MC-001_FaceBreathingReview";
  const box=geometry.boundingBox,size=box.getSize(new THREE.Vector3()),sourceCenter=box.getCenter(new THREE.Vector3()),scale=1.75/size.y;
  body.scale.setScalar(scale);body.position.set(-sourceCenter.x*scale,-box.min.y*scale,-sourceCenter.z*scale);body.add(mesh);
- // The source base mesh has no modeled oral cavity. This dark inset is kept
- // behind the lip seam and scales only with jaw opening to prevent a skin-filled gap.
- const cavityGeometry=new THREE.SphereGeometry(1,32,16);
+ // The source mesh has no oral-cavity topology. Use a shallow, oval inset
+ // aligned to the measured anterior mouth vertices; it expands with the jaw.
+ const cavityGeometry=new THREE.SphereGeometry(1,48,24);
  const cavityBase=cavityGeometry.getAttribute("position");
  const cavityOpen=Float32Array.from(cavityBase.array);
  for(let i=1;i<cavityOpen.length;i+=3)cavityOpen[i]*=1;
@@ -77,8 +77,8 @@ fetch("./assets/characters/arka-base-male-young.obj").then(r=>{if(!r.ok)throw ne
  );
  mouthCavity.name="Arka_MouthInterior_ReviewOnly";
  mouthCavity.updateMorphTargets();
- mouthCavity.position.set(0,6.635,1.155);
- mouthCavity.scale.set(0.125,0.001,0.018);
+ mouthCavity.position.set(0,6.645,1.185);
+ mouthCavity.scale.set(0.145,0.008,0.026);
  body.add(mouthCavity);scene.add(body);
  const faceY=(7.285+8.1676)*scale,faceZ=(1.02-sourceCenter.z)*scale;
  controls.target.set(0,faceY,faceZ);camera.position.set(0,faceY+.02,faceZ+1.25);controls.update();
