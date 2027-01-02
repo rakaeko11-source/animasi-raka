@@ -36,13 +36,42 @@ test("Arka first-stage facial and breathing morphs are present and localized", a
 
   const left = changedVertices(base, targets[0].positions, (x, y) => x < 0 && y > 6.8 && y < 7.5);
   const right = changedVertices(base, targets[1].positions, (x, y) => x > 0 && y > 6.8 && y < 7.5);
-  const jaw = changedVertices(base, targets[2].positions, (x, y) => Math.abs(x) < 0.55 && y < 6.75 && y > 4.8);
+  const jaw = changedVertices(base, targets[2].positions, (x, y) => Math.abs(x) < 0.55 && y < 6.635 && y > 5.98);
   const inhale = changedVertices(base, targets[3].positions, (x, y) => Math.abs(x) < 1.6 && y > 3.7 && y < 5.8);
 
-  assert.ok(left.count >= 100 && left.maxDisplacement < 0.12, JSON.stringify(left));
-  assert.ok(right.count >= 100 && right.maxDisplacement < 0.12, JSON.stringify(right));
-  assert.ok(jaw.count >= 500 && jaw.maxDisplacement < 0.25, JSON.stringify(jaw));
-  assert.ok(inhale.count >= 300 && inhale.maxDisplacement < 0.04, JSON.stringify(inhale));
+  assert.ok(left.count >= 250 && left.maxDisplacement < 0.12, JSON.stringify(left));
+  assert.ok(right.count >= 250 && right.maxDisplacement < 0.12, JSON.stringify(right));
+  assert.ok(jaw.count >= 200 && jaw.maxDisplacement < 0.25, JSON.stringify(jaw));
+  assert.ok(inhale.count >= 300 && inhale.maxDisplacement > 0.05 && inhale.maxDisplacement < 0.10, JSON.stringify(inhale));
+
+  const eyeDirection = (base, target, centerY, side) => {
+    let upper = 0, lower = 0, upperCount = 0, lowerCount = 0;
+    for (let i = 0; i < base.length; i += 3) {
+      const x = base[i], y = base[i + 1], dz = target[i + 1] - y;
+      if (side === "left" ? x >= 0 : x <= 0) continue;
+      if (Math.abs(x) > 0.50 || y < 7.15 || y > 7.42) continue;
+      if (y >= centerY) { upper += dz; upperCount++; }
+      else { lower += dz; lowerCount++; }
+    }
+    return { upper: upper / upperCount, lower: lower / lowerCount };
+  };
+  const leftClosure = eyeDirection(base, targets[0].positions, ARKA_FACE_LANDMARKS.leftEye.y, "left");
+  const rightClosure = eyeDirection(base, targets[1].positions, ARKA_FACE_LANDMARKS.rightEye.y, "right");
+  assert.ok(leftClosure.upper < 0 && leftClosure.lower > 0, JSON.stringify(leftClosure));
+  assert.ok(rightClosure.upper < 0 && rightClosure.lower > 0, JSON.stringify(rightClosure));
+
+  let upperLipMovement = 0, lowerJawDown = 0, lowerJawCount = 0;
+  for (let i = 0; i < base.length; i += 3) {
+    const y = base[i + 1], dy = targets[2].positions[i + 1] - y;
+    if (y > ARKA_FACE_LANDMARKS.mouth.y + 0.03 && y < 6.9 && Math.abs(base[i]) < 0.45) {
+      upperLipMovement = Math.max(upperLipMovement, Math.abs(dy));
+    }
+    if (y > 6.0 && y < ARKA_FACE_LANDMARKS.mouth.y - 0.03 && Math.abs(base[i]) < 0.45 && dy < 0) {
+      lowerJawDown += dy; lowerJawCount++;
+    }
+  }
+  assert.ok(upperLipMovement < 1e-6, "upper lip moved during jaw opening");
+  assert.ok(lowerJawCount >= 100 && lowerJawDown / lowerJawCount < -0.015, "lower jaw did not move down");
 });
 
 test("Arka face landmarks are explicit and symmetric for eye controls", () => {
