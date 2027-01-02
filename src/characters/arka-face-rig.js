@@ -64,8 +64,9 @@ export function buildArkaFaceMorphTargets(positions, landmarks = DEFAULT_LANDMAR
     // upper face/neck; broader lateral and depth masks include jaw volume.
     const belowUpperLip = smooth((6.655 - y) / 0.045);
     const lowerBoundary = smooth((y - 5.78) / 0.22);
-    const lateral = 1 - smooth((Math.abs(x) - 0.52) / 0.18);
-    const anterior = smooth((z - 0.55) / 0.18);
+    const lateral = 1 - smooth((Math.abs(x) - 0.66) / 0.22);
+    // Include the lateral mandibular body, not only the front chin surface.
+    const anterior = smooth((z - 0.08) / 0.28);
     const weight = belowUpperLip * lowerBoundary * lateral * anterior;
     if (weight < 0.01) return;
     // Hinge-like rotation: mandible drops and moves slightly backward.
