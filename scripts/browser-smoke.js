@@ -47,7 +47,7 @@ try {
     if (route === "/humanoid-base-mesh.html") {
       await page.waitForFunction(() => window.__HM08_DIAGNOSTICS__?.ready === true, null, { timeout: 60000 });
       const mesh = await page.evaluate(() => window.__HM08_DIAGNOSTICS__);
-      if (mesh.vertices !== 13380 || mesh.triangles !== 26756 || mesh.meshCount !== 1) throw new Error("HM08 viewer loaded unexpected geometry: " + JSON.stringify(mesh));
+      if (mesh.reports?.[0]?.weldedVertexCount !== 13380 || mesh.triangles !== 26756 || mesh.meshCount !== 1 || !mesh.reports[0].isClosedManifold) throw new Error("HM08 viewer loaded unexpected geometry: " + JSON.stringify(mesh));
       for (const view of ["front", "side", "back"]) {
         await page.locator("#" + view).click();
         await page.waitForTimeout(200);
