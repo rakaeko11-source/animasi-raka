@@ -7,11 +7,11 @@ function parseObj(source) {
   const vertices = [];
   const faces = [];
   const indices = [];
-  for (const line of source.split(/\\r?\\n/)) {
+  for (const line of source.split(/\r?\n/)) {
     if (line.startsWith("v ")) {
-      vertices.push(line.trim().split(/\\s+/).slice(1, 4).map(Number));
+      vertices.push(line.trim().split(/\s+/).slice(1, 4).map(Number));
     } else if (line.startsWith("f ")) {
-      const face = line.trim().split(/\\s+/).slice(1);
+      const face = line.trim().split(/\s+/).slice(1);
       faces.push(face);
       const q = face.map(token => Number(token.split("/")[0]) - 1);
       assert.equal(q.length, 4);
