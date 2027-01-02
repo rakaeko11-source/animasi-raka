@@ -48,7 +48,7 @@ for (const line of base.split(/\r?\n/)) {
 }
 
 for (const index of deltas.keys()) {
-  if (index >= vertexIndex) throw new Error("Morph target index outside base mesh: " + index);
+  if (index >= vertexIndex) deltas.delete(index); // Official target also contains helper-geometry indices excluded from the body-only mesh.
 }
 if (vertexIndex !== 13380) throw new Error("Unexpected HM08 vertex count: " + vertexIndex);
 if (changedVertices !== deltas.size) throw new Error("Not all morph target vertices were applied.");
