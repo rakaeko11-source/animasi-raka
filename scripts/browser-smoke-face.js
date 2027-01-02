@@ -46,8 +46,11 @@ try {
   if(bytes.toString("ascii",0,4)!=="glTF"||bytes.length<100000)throw new Error("Invalid or unexpectedly small face rig GLB");
   const jsonLength=bytes.readUInt32LE(12);
   const json=JSON.parse(bytes.toString("utf8",20,20+jsonLength).trim());
-  const targetCount=json.meshes?.[0]?.primitives?.[0]?.targets?.length??0;\n  const skinnedMesh=json.meshes?.find(mesh=>mesh.primitives?.[0]?.attributes?.JOINTS_0!==undefined);\n  const jawNode=json.nodes?.find(node=>node.name==="Arka_Mandible");
-  if(targetCount!==4)throw new Error("GLB did not preserve all four face morph targets: "+targetCount);\n  if(!skinnedMesh||!jawNode)throw new Error("GLB did not preserve mandibular skinning and jaw bone");
+  const targetCount=json.meshes?.[0]?.primitives?.[0]?.targets?.length??0;
+  const skinnedMesh=json.meshes?.find(mesh=>mesh.primitives?.[0]?.attributes?.JOINTS_0!==undefined);
+  const jawNode=json.nodes?.find(node=>node.name==="Arka_Mandible");
+  if(targetCount!==4)throw new Error("GLB did not preserve all four face morph targets: "+targetCount);
+  if(!skinnedMesh||!jawNode)throw new Error("GLB did not preserve mandibular skinning and jaw bone");
   const cavityNode=json.nodes?.find(node=>node.name==="Arka_MouthInterior_ReviewOnly");
   const cavityMesh=cavityNode?.mesh===undefined?null:json.meshes?.[cavityNode.mesh];
   await copyFile(file,"artifacts/Arka_CHAR-MC-001_FaceBreathingRig.glb");
