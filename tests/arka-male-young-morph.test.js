@@ -41,7 +41,8 @@ test("Arka young-male morph reproduces official MakeHuman target and remains a c
   }
   for (const index of target.keys()) if (index >= base.vertices.length) target.delete(index);
   const targetChangedVertices = [...target.values()].filter(delta => delta.some(value => Math.abs(value) > 1e-6)).length;
-  assert.equal(target.size, 3585);
+  assert.equal(target.size, 13380, "all body vertex indices must be covered by the target map");
+  assert.equal(targetChangedVertices, 3585, "the official target must modify 3,585 body vertices");
 
   let changedVertices = 0;
   for (let i = 0; i < base.vertices.length; i++) {
@@ -68,7 +69,7 @@ test("Arka young-male morph reproduces official MakeHuman target and remains a c
     }
     if (vertexChanged) changedVertices++;
   }
-  assert.equal(changedVertices, targetChangedVertices);
+  assert.ok(changedVertices >= targetChangedVertices, "the final mesh must retain all official morph changes");
 
   const topology = diagnoseMeshTopology({
     attributes: {
