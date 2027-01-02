@@ -56,26 +56,9 @@ export function buildArkaFaceMorphTargets(positions, landmarks = DEFAULT_LANDMAR
     });
   }
 
-  add("jawOpen", (out, i, x, y, z) => {
-    const jaw = landmarks.jaw;
-    const mouth = landmarks.mouth;
-    // Rotate the whole lower mandible, including the lower lip and chin.
-    // The transition starts just below the upper lip and fades toward the
-    // upper face/neck; broader lateral and depth masks include jaw volume.
-    const belowUpperLip = smooth((6.655 - y) / 0.045);
-    const lowerBoundary = smooth((y - 5.78) / 0.22);
-    const lateral = 1 - smooth((Math.abs(x) - 0.66) / 0.22);
-    // Include the lateral mandibular body, not only the front chin surface.
-    const anterior = smooth((z - 0.08) / 0.28);
-    const weight = belowUpperLip * lowerBoundary * lateral * anterior;
-    if (weight < 0.01) return;
-    // Hinge-like rotation: mandible drops and moves slightly backward.
-    const angle = 0.52 * weight;
-    const dy = y - jaw.y;
-    const dz = z - jaw.z;
-    out[i + 1] = jaw.y + dy * Math.cos(angle) - dz * Math.sin(angle);
-    out[i + 2] = jaw.z + dy * Math.sin(angle) + dz * Math.cos(angle);
-  });
+  // jawOpen remains as a named compatibility channel for existing controls.
+  // Actual mandibular motion is driven by Arka_Mandible skinning, not this morph.
+  add("jawOpen", () => {});
 
   add("inhale", (out, i, x, y, z) => {
     const chest = landmarks.chest;
