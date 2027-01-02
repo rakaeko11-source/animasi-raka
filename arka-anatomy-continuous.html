@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Arka — Continuous Anatomy Base</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101827;color:#edf3ff;font:14px system-ui}header{padding:14px;background:#17243a;position:sticky;top:0;z-index:2}h1{font-size:18px;margin:0 0 6px}p{margin:5px 0;color:#c5d2e4;line-height:1.45}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}button{border:1px solid #47617f;border-radius:8px;padding:10px 13px;background:#28558b;color:white;font-weight:700}button[aria-pressed=true]{background:#397b55}#view{height:68vh;min-height:420px}#status{padding:12px;background:#1a2a41;white-space:pre-wrap;line-height:1.5}.note{font-size:12px;color:#ffd58a}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+</head>
+<body>
+<header>
+<h1>ARKA — CONTINUOUS HUMAN ANATOMY BASE</h1>
+<p>Fondasi tubuh diganti dengan satu mesh humanoid berkesinambungan. Ini bukan lagi susunan kapsul/silinder 137 bagian.</p>
+<div class="actions">
+<button id="front">DEPAN</button><button id="side">SAMPING</button><button id="back">BELAKANG</button><button id="wire" aria-pressed="false">WIREFRAME</button><button id="solid" aria-pressed="true">SOLID</button>
+</div>
+<p class="note">Tahap anatomi dasar. Proporsi remaja Arka, edge-loop persendian, fitting pakaian, dan deformasi rig masih harus divalidasi sebelum model dinyatakan final.</p>
+</header>
+<div id="view"></div><div id="status">Memuat mesh anatomi berkesinambungan…</div>
+<script type="module">
+import * as THREE from "three";
+import {OrbitControls} from "three/addons/controls/OrbitControls.js";
+import {OBJLoader} from "three/addons/loaders/OBJLoader.js";
+const host=document.querySelector("#view"),status=document.querySelector("#status");
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x27364b);
+const camera=new THREE.PerspectiveCamera(35,1,.01,100);
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1;host.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xffffff,0x69758a,2));
+const key=new THREE.DirectionalLight(0xfff2e4,3);key.position.set(3,5,4);scene.add(key);
+const rim=new THREE.DirectionalLight(0x9dbbff,2);rim.position.set(-3,3,-4);scene.add(rim);
+const grid=new THREE.GridHelper(4,20,0x8291a8,0x40516a);scene.add(grid);
+const controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;
+let body=null,center=new THREE.Vector3(),radius=2,wire=false;
+new OBJLoader().load("./assets/characters/humanoid-base-hm08.obj",object=>{
+ body=object;const meshes=[];let vertices=0,triangles=0;
+ object.traverse(o=>{if(!o.isMesh)return;const g=o.geometry;g.computeVertexNormals();o.material=new THREE.MeshStandardMaterial({color:0xb9c1cc,roughness:.88,metalness:0,side:THREE.DoubleSide});vertices+=g.attributes.position.count;triangles+=g.index?g.index.count/3:g.attributes.position.count/3;meshes.push(o);});
+ const box=new THREE.Box3().setFromObject(object);const size=box.getSize(new THREE.Vector3());box.getCenter(center);
+ // MakeHuman source is Y-up. Normalize the complete connected body to Arka's 1.75 m target height.
+ const scale=1.75/size.y;object.scale.setScalar(scale);object.position.set(-center.x*scale,-box.min.y*scale,-center.z*scale);object.updateMatrixWorld(true);
+ scene.add(object);center.set(0,.875,0);radius=1.05;controls.target.copy(center);camera.position.set(0,.92,3.5);camera.near=.001;camera.far=30;camera.updateProjectionMatrix();controls.update();
+ status.textContent="MESH ANATOMI DIMUAT\nMesh objects: "+meshes.length+"\nVertex loader: "+vertices+"\nTriangles saat runtime: "+triangles+"\nSumber OBJ: 13.380 vertex / 13.378 quad faces (data sumber).\nTinggi normalisasi: 1,75 m.\nCatatan: geometri tubuh menyatu; penyesuaian proporsi remaja Arka dan validasi edge loop/deformasi masih terbuka.";
+ window.__ARKA_CONTINUOUS_ANATOMY__={ready:true,meshObjects:meshes.length,vertices,triangles,height:1.75,sourceQuadFaces:13378,continuousBody:true,rigged:false};
+},undefined,error=>{status.textContent="GAGAL MEMUAT MESH: "+error.message;console.error(error)});
+function resize(){const w=host.clientWidth,h=host.clientHeight;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h)}new ResizeObserver(resize).observe(host);resize();
+function frame(){requestAnimationFrame(frame);controls.update();renderer.render(scene,camera)}frame();
+function view(axis){if(axis==="front")camera.position.set(0,.92,3.5);if(axis==="side")camera.position.set(3.5,.92,0);if(axis==="back")camera.position.set(0,.92,-3.5);controls.target.copy(center);controls.update();}
+document.querySelector("#front").onclick=()=>view("front");document.querySelector("#side").onclick=()=>view("side");document.querySelector("#back").onclick=()=>view("back");
+document.querySelector("#wire").onclick=()=>{wire=true;body?.traverse(o=>{if(o.isMesh)o.material.wireframe=true});document.querySelector("#wire").setAttribute("aria-pressed","true");document.querySelector("#solid").setAttribute("aria-pressed","false");};
+document.querySelector("#solid").onclick=()=>{wire=false;body?.traverse(o=>{if(o.isMesh)o.material.wireframe=false});document.querySelector("#wire").setAttribute("aria-pressed","false");document.querySelector("#solid").setAttribute("aria-pressed","true");};
+</script>
+</body></html>
