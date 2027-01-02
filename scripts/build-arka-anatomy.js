@@ -23,7 +23,9 @@ for (const line of target.split(/\r?\n/)) {
   deltas.set(index, delta);
 }
 
-let vertexIndex = 0;\nconst BODY_MIN_Y = -8.1676;\nconst BODY_HEIGHT = 16.6590;
+let vertexIndex = 0;
+const BODY_MIN_Y = -8.1676;
+const BODY_HEIGHT = 16.6590;
 let changedVertices = 0;
 const output = [
   "# Arka continuous anatomy base: HM08 + official MakeHuman CC0 universal-male-young-minmuscle-averageweight target",
