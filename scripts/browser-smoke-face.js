@@ -25,8 +25,8 @@ try {
   page.on("console",message=>{if(message.type()==="error")errors.push(message.text());});
   await page.goto("http://127.0.0.1:4174/arka-face-rig-review.html",{waitUntil:"domcontentloaded",timeout:60000});
   await page.waitForFunction(()=>window.__ARKA_FACE_RIG__?.ready===true,null,{timeout:60000});
-  const meta=await page.evaluate(()=>({vertices:window.__ARKA_FACE_RIG__.vertexCount,quads:window.__ARKA_FACE_RIG__.quadCount,morphs:window.__ARKA_FACE_RIG__.morphs,dict:window.__ARKA_FACE_RIG__.mesh.morphTargetDictionary,jawBone:window.__ARKA_FACE_RIG__.jawBone?.name,jawWeightedVertices:window.__ARKA_FACE_RIG__.jawWeightedVertices,count:window.__ARKA_FACE_RIG__.mesh.geometry.morphAttributes.position.length,normals:window.__ARKA_FACE_RIG__.mesh.geometry.morphAttributes.normal.length,cavity:window.__ARKA_FACE_RIG__.mouthCavity?.name,cavityTargets:window.__ARKA_FACE_RIG__.mouthCavity?.geometry.morphAttributes.position?.length}));
-  if(meta.vertices!==13380||meta.quads!==13378||meta.count!==4||meta.normals!==4||meta.cavity!=="Arka_MouthInterior_ReviewOnly"||meta.cavityTargets!==1||meta.jawBone!=="Arka_Mandible"||meta.jawWeightedVertices<200)throw new Error("Face morph geometry mismatch: "+JSON.stringify(meta));
+  const meta=await page.evaluate(()=>({vertices:window.__ARKA_FACE_RIG__.vertexCount,quads:window.__ARKA_FACE_RIG__.quadCount,morphs:window.__ARKA_FACE_RIG__.morphs,dict:window.__ARKA_FACE_RIG__.mesh.morphTargetDictionary,jawBone:window.__ARKA_FACE_RIG__.jawBone?.name,jawWeightedVertices:window.__ARKA_FACE_RIG__.jawWeightedVertices,count:window.__ARKA_FACE_RIG__.mesh.geometry.morphAttributes.position.length,normals:window.__ARKA_FACE_RIG__.mesh.geometry.morphAttributes.normal.length,cavity:window.__ARKA_FACE_RIG__.mouthCavity?.name,cavityTargets:window.__ARKA_FACE_RIG__.mouthCavity?.children?.find(x=>x.name==="Arka_RecessedOralVolume")?.geometry.morphAttributes.position?.length}));
+  if(meta.vertices!==13380||meta.quads!==13378||meta.count!==4||meta.normals!==4||meta.cavity!=="Arka_MouthInterior_FittedGeometry"||meta.cavityTargets!==1||meta.jawBone!=="Arka_Mandible"||meta.jawWeightedVertices<200)throw new Error("Face morph geometry mismatch: "+JSON.stringify(meta));
   for(const name of ["blinkLeft","blinkRight","jawOpen","inhale"])if(meta.dict[name]===undefined)throw new Error("Missing named morph: "+name);
   await page.addStyleTag({content:"header,#panel,#status{display:none!important}#view{height:100vh!important;min-height:100vh!important}body{margin:0;background:#27364b!important}"});
   await page.evaluate(()=>window.dispatchEvent(new Event("resize")));
@@ -69,10 +69,13 @@ try {
   const jawNode=json.nodes?.find(node=>node.name==="Arka_Mandible");
   if(targetCount!==4)throw new Error("GLB did not preserve all four face morph targets: "+targetCount);
   if(!skinnedMesh||!jawNode)throw new Error("GLB did not preserve mandibular skinning and jaw bone");
-  const cavityNode=json.nodes?.find(node=>node.name==="Arka_MouthInterior_ReviewOnly");
+  const cavityNode=json.nodes?.find(node=>node.name==="Arka_RecessedOralVolume");
   const cavityMesh=cavityNode?.mesh===undefined?null:json.meshes?.[cavityNode.mesh];
   await copyFile(file,"artifacts/Arka_CHAR-MC-001_FaceBreathingRig.glb");
   if(!cavityMesh||cavityMesh.primitives?.[0]?.targets?.length!==1)throw new Error("GLB did not preserve the animated mouth cavity morph target; node="+JSON.stringify(cavityNode)+" mesh="+JSON.stringify(cavityMesh));
+  const lowerLipNode=json.nodes?.find(node=>node.name==="Arka_LowerLipContour");
+  const lowerLipMesh=lowerLipNode?.mesh===undefined?null:json.meshes?.[lowerLipNode.mesh];
+  if(!lowerLipMesh||lowerLipMesh.primitives?.[0]?.targets?.length!==1)throw new Error("GLB did not preserve the lower-lip open morph target");
   if(errors.length)throw new Error("Browser errors: "+errors.join(" | "));
   console.log("ARKA FACE/BREATHING BROWSER PASS "+JSON.stringify({meta,glbBytes:bytes.length,targetCount}));
 } finally {
