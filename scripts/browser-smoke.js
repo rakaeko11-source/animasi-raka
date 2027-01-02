@@ -248,6 +248,26 @@ try {
       await page.waitForFunction(() => window.__AUTO_RIG_DIAGNOSTICS__?.loadedSkinnedMeshCount === 2, null, { timeout: 30000 });
       const roundTrip = await page.evaluate(() => ({meshCount:document.querySelectorAll("#meshChoice option").length,skinned:window.__AUTO_RIG_DIAGNOSTICS__.loadedSkinnedMeshCount}));
       if (roundTrip.meshCount !== 2 || roundTrip.skinned !== 2) throw new Error("Exported rigged GLB did not preserve both skinned character meshes: " + JSON.stringify(roundTrip));
+    } else if (route === "/arka-procedural-model-studio.html") {
+      await page.waitForFunction(() => document.querySelector("#status")?.textContent.includes("Mesh berhasil dibangun"), null, { timeout: 30000 });
+      const initial = await page.locator("#status").textContent();
+      if (!initial.includes("Tinggi bounding box")) throw new Error("Arka blockout did not report its measured dimensions");
+      await page.locator("#rig").click();
+      await page.waitForFunction(() => document.querySelector("#status")?.textContent.includes("Rig humanoid prosedural terpasang"), null, { timeout: 30000 });
+      for (const action of ["idle", "walk", "wave", "run", "jump", "turn"]) {
+        await page.locator("#" + action).click();
+        const state = await page.locator("#status").textContent();
+        if (!state.includes("Memutar klip Arka_")) throw new Error("Arka action did not start: " + action + " — " + state);
+      }
+      const [download] = await Promise.all([
+        page.waitForEvent("download", { timeout: 30000 }),
+        page.locator("#export").click()
+      ]);
+      if (download.suggestedFilename() !== "arka_rig_animation_test.glb") throw new Error("Arka GLB export filename mismatch");
+      const output = await download.path();
+      const data = await readFile(output);
+      if (data.length < 100 || data.toString("ascii", 0, 4) !== "glTF") throw new Error("Arka export is not a valid GLB container");
+      console.log("ARKA PROTOTYPE ACTIONS + GLB EXPORT PASS (not a deformation-quality certification)");
     } else if (route === "/studio-humanoid.html") {
       await page.waitForFunction(() => document.querySelector("#status")?.textContent.includes("berhasil dimuat"), null, { timeout: 60000 });
       const style = await page.evaluate(() => window.__HUMANOID_ANIME_STYLE__);
