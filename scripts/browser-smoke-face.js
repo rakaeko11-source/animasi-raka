@@ -39,6 +39,24 @@ try {
     },{name,value});
     await page.waitForTimeout(250);
     await page.screenshot({path:"artifacts/arka-face-"+name+".png",fullPage:false});
+    if(name==="jawOpen"){
+      for(const [view,offset] of [["side",[1.25,0,0]],["threeQuarter",[0.9,0,0.9]]]){
+        await page.evaluate(({offset})=>{
+          const {camera,controls}=window.__ARKA_FACE_RIG__;
+          const target=controls.target.clone();
+          camera.position.set(target.x+offset[0],target.y+offset[1],target.z+offset[2]);
+          camera.lookAt(target);controls.update();
+        },{offset});
+        await page.waitForTimeout(200);
+        await page.screenshot({path:"artifacts/arka-face-jawOpen-"+view+".png",fullPage:false});
+      }
+      await page.evaluate(()=>{
+        const {camera,controls}=window.__ARKA_FACE_RIG__;
+        const target=controls.target.clone();
+        camera.position.set(target.x,target.y+.02,target.z+1.25);
+        camera.lookAt(target);controls.update();
+      });
+    }
   }
   const [download]=await Promise.all([page.waitForEvent("download",{timeout:30000}),page.evaluate(()=>document.querySelector("#export").click())]);
   if(download.suggestedFilename()!=="Arka_CHAR-MC-001_FaceBreathingRig.glb")throw new Error("Unexpected face rig GLB filename");
