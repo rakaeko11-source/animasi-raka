@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Arka — Anatomy Model</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101827;color:#edf3ff;font:14px system-ui}header{padding:14px;background:#17243a;position:sticky;top:0;z-index:2}h1{font-size:18px;margin:0 0 5px}p{margin:4px 0;color:#c5d2e4;line-height:1.45}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}button{border:1px solid #47617f;border-radius:9px;padding:11px 14px;background:#28558b;color:white;font-weight:700}#view{height:65vh;min-height:380px}#status{padding:12px;background:#1a2a41;white-space:pre-wrap}.note{font-size:12px;color:#ffd58a}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script></head>
+<body><header><h1>ARKA — ANATOMY MODEL</h1>
+<p>Model anatomi dan kostum dibangun dari lembar karakter yang disetujui: tampak depan, samping, belakang, wajah, rambut, dan emblem OSIS.</p>
+<div class="actions"><button id="front">DEPAN</button><button id="side">SAMPING</button><button id="back">BELAKANG</button><button id="export">EKSPOR GLB</button></div>
+<p class="note">Tahap ini menyelesaikan geometri karakter. Rig dan deformasi animasi belum dipasang; jangan gunakan sebagai model animasi final sebelum rig diuji.</p></header>
+<div id="view"></div><div id="status">Membangun model anatomi…</div>
+<script type="module">
+import * as THREE from "three";
+import {OrbitControls} from "three/addons/controls/OrbitControls.js";
+import {GLTFExporter} from "three/addons/exporters/GLTFExporter.js";
+import {buildArkaAnatomyModel} from "./src/characters/arka-anatomy-model.js";
+const host=document.querySelector("#view"),status=document.querySelector("#status");
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x27364b);
+const camera=new THREE.PerspectiveCamera(34,1,.01,30);camera.position.set(2.4,1.55,3.8);
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1;host.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xffffff,0x69758a,2));
+const key=new THREE.DirectionalLight(0xfff2e4,3);key.position.set(3,5,4);scene.add(key);
+const rim=new THREE.DirectionalLight(0x9dbbff,2);rim.position.set(-3,3,-4);scene.add(rim);
+const floor=new THREE.GridHelper(4,20,0x8291a8,0x40516a);scene.add(floor);
+const controls=new OrbitControls(camera,renderer.domElement);controls.target.set(0,.88,0);controls.enableDamping=true;
+const character=buildArkaAnatomyModel(THREE);scene.add(character);
+function resize(){const w=host.clientWidth,h=host.clientHeight;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h)}new ResizeObserver(resize).observe(host);resize();
+function frame(){requestAnimationFrame(frame);controls.update();renderer.render(scene,camera)}frame();
+function view(yaw){camera.position.set(Math.sin(yaw)*3.8,1.5,Math.cos(yaw)*3.8);controls.target.set(0,.88,0);controls.update()}
+document.querySelector("#front").onclick=()=>view(0);
+document.querySelector("#side").onclick=()=>view(Math.PI/2);
+document.querySelector("#back").onclick=()=>view(Math.PI);
+document.querySelector("#export").onclick=async()=>{
+ try{const data=await new GLTFExporter().parseAsync(character,{binary:true,onlyVisible:true});const blob=new Blob([data],{type:"model/gltf-binary"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="Arka_CHAR-MC-001_Anatomy.glb";a.click();setTimeout(()=>URL.revokeObjectURL(url),4000);status.textContent="GLB berhasil dibuat di browser. Geometri multipart: "+character.userData.meshPartCount+" bagian. Tinggi target: 1.75 m. Rig: belum dipasang.";
+ }catch(e){status.textContent="Ekspor gagal: "+e.message;console.error(e)}
+};
+status.textContent="Model dibangun. Bagian geometri: "+character.userData.meshPartCount+"; tinggi target: 1.75 m. Putar kamera untuk memeriksa depan, samping, belakang. Rig belum dipasang.";
+window.__ARKA_ANATOMY_DIAGNOSTICS__={ready:true,meshCount:character.userData.meshPartCount,height:character.userData.measuredHeightMeters,rigged:false};
+</script></body></html>
