@@ -34,7 +34,7 @@ export function buildArkaAnatomyModel(T) {
     limb(side+"_upper_arm",skin,elbow,mid,.066,.06);limb(side+"_forearm",skin,mid,wrist,.06,.043);
     ball(side+"_hand",skin,[s*.545,.89,.055],[.048,.075,.032]);
     for(let f=0;f<4;f++){const spread=(f-1.5)*.018;limb(side+"_finger_"+f,skin,[s*(.545+spread),.875,.065],[s*(.55+spread*1.35),.805,.07],.012,.008);}
-    limb(side+"_thumb",skin,[s*.515,.895,.065],[s*.49,.845,.09],.016,.01);
+    limb(side+"_thumb",skin,[s*.545,.895,.065],[s*.585,.845,.09],.016,.01);
     tube(side+"_sleeve_cuff",shirtShade,[[s*.37,1.31,.04],[s*.40,1.29,.04],[s*.43,1.30,.04]],.004);
   }
   loft("pelvis",pants,[[.78,0,0,.17,.115],[.84,0,0,.205,.13],[.92,0,0,.22,.135],[1.0,0,0,.2,.125]],40);
