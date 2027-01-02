@@ -35,7 +35,7 @@ try {
     headless: true,
     args: ["--enable-webgl", "--ignore-gpu-blocklist", "--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"]
   });
-  for (const route of ["/arka-procedural-model-studio.html", "/studio-auto-rig.html", "/index.html", "/studio-humanoid.html", "/studio-vehicles.html", "/studio-2d.html", "/studio-puppet.html"]) {
+  for (const route of ["/arka-anatomy-model.html", "/arka-procedural-model-studio.html", "/studio-auto-rig.html", "/index.html", "/studio-humanoid.html", "/studio-vehicles.html", "/studio-2d.html", "/studio-puppet.html"]) {
     const page = await browser.newPage({ viewport: { width: 412, height: 915 }, deviceScaleFactor: 1 });
     const errors = [];
     page.on("pageerror", error => errors.push(error.stack || error.message));
@@ -79,6 +79,38 @@ try {
       await page.waitForFunction(() => window.__ARKA_ANATOMY_DIAGNOSTICS__?.ready === true, null, { timeout: 30000 });
       const model = await page.evaluate(() => window.__ARKA_ANATOMY_DIAGNOSTICS__);
       if (model.meshCount < 45 || Math.abs(model.height - 1.75) > 0.001 || model.rigged) throw new Error("Arka anatomy model metadata invalid: " + JSON.stringify(model));
+      const rigResult = await page.evaluate(async () => {
+        const THREE = await import("three");
+        const { buildArkaAnatomyModel } = await import("/src/characters/arka-anatomy-model.js");
+        const { createArkaSemanticRig } = await import("/src/characters/arka-semantic-rig.js");
+        const character = buildArkaAnatomyModel(THREE);
+        const meshes = [];
+        character.traverse(object => { if (object.isMesh) meshes.push(object); });
+        const before = new Map();
+        for (const mesh of meshes) { mesh.updateWorldMatrix(true, false); before.set(mesh.name, mesh.matrixWorld.clone()); }
+        const rig = createArkaSemanticRig(THREE, character);
+        character.updateMatrixWorld(true);
+        let maxWorldError = 0;
+        for (const mesh of meshes) for (let i = 0; i < 16; i++) maxWorldError = Math.max(maxWorldError, Math.abs(before.get(mesh.name).elements[i] - mesh.matrixWorld.elements[i]));
+        if (rig.report.jointCount !== 19) throw new Error("Expected 19 semantic joints, got " + rig.report.jointCount);
+        if (rig.report.attachedPartCount !== meshes.length) throw new Error("Not all mesh parts were attached to bones");
+        if (maxWorldError > 1e-5) throw new Error("Bind pose changed during attachment: " + maxWorldError);
+        const hair = meshes.find(mesh => mesh.name === "hair_cap");
+        const hairBefore = hair.matrixWorld.clone();
+        rig.bones.get("head").rotation.z = 0.25;
+        character.updateMatrixWorld(true);
+        const hairMoved = hairBefore.elements.some((v, i) => Math.abs(v - hair.matrixWorld.elements[i]) > 1e-4);
+        rig.bones.get("head").rotation.z = 0;
+        character.updateMatrixWorld(true);
+        const forearm = meshes.find(mesh => mesh.name === "left_forearm");
+        const forearmBefore = forearm.matrixWorld.clone();
+        rig.bones.get("leftLowerArm").rotation.z = 0.3;
+        character.updateMatrixWorld(true);
+        const armMoved = forearmBefore.elements.some((v, i) => Math.abs(v - forearm.matrixWorld.elements[i]) > 1e-4);
+        return {jointCount:rig.report.jointCount,attachedPartCount:rig.report.attachedPartCount,maxWorldError,hairMoved,armMoved,vertexSkinning:rig.report.vertexSkinning};
+      });
+      if (rigResult.maxWorldError > 1e-5 || !rigResult.hairMoved || !rigResult.armMoved || rigResult.vertexSkinning) throw new Error("Arka semantic rig validation failed: " + JSON.stringify(rigResult));
+      console.log("ARKA SEMANTIC RIG PASS " + JSON.stringify(rigResult));
       await page.locator("#side").click();
       await page.locator("#back").click();
       await page.locator("#front").click();
