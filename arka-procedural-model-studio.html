@@ -48,10 +48,8 @@ function build(){
  capsule(character,"right_thigh",pants,[.115,.49,0],[.115,.91,0],.105);
  ell(character,"pelvis",pants,[0,.91,0],[.235,.16,.135]);
  // shirt torso, shaped tapered chest
- const torsoPts=[new THREE.Vector2(.16,0),new THREE.Vector2(.205,.12),new THREE.Vector2(.225,.34),new THREE.Vector2(.19,.48),new THREE.Vector2(.12,.52),new THREE.Vector2(0,.52)];
- const torsoGeo=new THREE.LatheGeometry(torsoPts,40);torsoGeo.rotateX(Math.PI/2);
- const torso=mesh(torsoGeo,shirt,"shirt_torso",character);torso.position.set(0,1.12,0);torso.scale.set(1,1,1.0);
- ell(character,"shirt_chest",shirt,[0,1.36,0],[.235,.23,.145]);
+ ell(character,"shirt_torso",shirt,[0,1.25,0],[.215,.30,.145],40);
+ ell(character,"shirt_chest",shirt,[0,1.39,0],[.225,.17,.145],40);
  // collar and tie
  const collarL=mesh(new THREE.ConeGeometry(.095,.13,4),shirt,"collar_left",character);collarL.position.set(-.09,1.54,.105);collarL.rotation.z=-.55;collarL.rotation.x=Math.PI;
  const collarR=mesh(new THREE.ConeGeometry(.095,.13,4),shirt,"collar_right",character);collarR.position.set(.09,1.54,.105);collarR.rotation.z=.55;collarR.rotation.x=Math.PI;
@@ -92,7 +90,7 @@ function build(){
  // Backpack: separate named assembly attached behind shoulders
  const pack=mesh(new THREE.BoxGeometry(.31,.40,.13),bag,"backpack_body",character);pack.position.set(0,1.25,-.205);
  for(const s of [-1,1]){const strap=capsule(character,s<0?"backpack_strap_left":"backpack_strap_right",bag,[s*.17,1.43,.04],[s*.19,1.10,.045],.025);strap.material=bag}
- scene.add(character);character.position.y=0;
+ character.scale.setScalar(.902);\n scene.add(character);character.position.y=0;
  const box=new THREE.Box3().setFromObject(character),size=box.getSize(new THREE.Vector3());status.textContent="Mesh berhasil dibangun secara prosedural.\nTinggi bounding box: "+size.y.toFixed(3)+" unit (target 1.75).\nBagian terpisah: "+character.children.length+" objek.\nPemeriksaan: geometri dan penamaan tersedia; anatomi, siluet samping/belakang, sambungan sendi, dan kualitas wajah masih perlu koreksi sebelum rigging.";
  controls.target.set(0,.9,0);controls.update();
 }
