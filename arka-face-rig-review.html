@@ -77,9 +77,9 @@ fetch("./assets/characters/arka-base-male-young.obj").then(r=>{if(!r.ok)throw ne
  );
  mouthCavity.name="Arka_MouthInterior_ReviewOnly";
  mouthCavity.updateMorphTargets();
- mouthCavity.position.set(0,6.645-6.80,1.185-0.82);
- mouthCavity.scale.set(0.145,0.008,0.026);
- jawBone.add(mouthCavity);scene.add(body);
+ mouthCavity.position.set(0,6.645,1.185);
+ mouthCavity.scale.set(0.13,0.035,0.018);
+ body.add(mouthCavity);scene.add(body);
  const faceY=(7.285+8.1676)*scale,faceZ=(1.02-sourceCenter.z)*scale;
  controls.target.set(0,faceY,faceZ);camera.position.set(0,faceY+.02,faceZ+1.25);controls.update();
  status.textContent="MORPH TARGET TERPASANG\nMesh: "+(vertices.length/3)+" vertex, "+faces.length+" quad sumber\nMorph: "+rigReport.names.join(", ")+"\nMetode wajah: "+rigReport.method+"\nMandibula: BONES + SKINNING ("+jawRig.weightedVertices+" vertex berbobot)\nRig kepala/leher: BELUM DIPASANG\nCatatan: uji visual diperlukan; lolosnya tes kode belum membuktikan gerakan anatomi sudah benar.";
