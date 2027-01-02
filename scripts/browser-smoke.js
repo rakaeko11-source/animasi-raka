@@ -160,8 +160,10 @@ try {
       await page.locator("#side").click();
       await page.locator("#back").click();
       await page.locator("#front").click();
+      await page.locator("#rig").click();
+      await page.waitForFunction(() => window.__ARKA_ANATOMY_DIAGNOSTICS__?.rigged === true, null, {timeout:30000});
       const [download] = await Promise.all([page.waitForEvent("download", {timeout:30000}),page.locator("#export").click()]);
-      if (download.suggestedFilename() !== "Arka_CHAR-MC-001_Anatomy.glb") throw new Error("Arka anatomy GLB filename mismatch");
+      if (download.suggestedFilename() !== "Arka_CHAR-MC-001_Skinned.glb") throw new Error("Arka skinned GLB filename mismatch");
       const file = await download.path();
       const data = await readFile(file);
       if (data.length < 1000 || data.toString("ascii",0,4) !== "glTF") throw new Error("Arka anatomy export is not a valid GLB container");
