@@ -7,7 +7,7 @@
 const clamp = (v, lo = 0, hi = 1) => Math.max(lo, Math.min(hi, v));
 const smooth = value => { const t = clamp(value); return t * t * (3 - 2 * t); };
 
-export function buildArkaJawSkinAttributes(positions, pivot = { x: 0, y: 6.58, z: 0.68 }) {
+export function buildArkaJawSkinAttributes(positions, pivot = { x: 0, y: 6.80, z: 0.82 }) {
   if (!positions || positions.length < 9 || positions.length % 3) {
     throw new Error("Arka jaw skinning requires a flat xyz position array.");
   }
@@ -19,10 +19,10 @@ export function buildArkaJawSkinAttributes(positions, pivot = { x: 0, y: 6.58, z
     const vertex = i / 3, offset = vertex * 4;
     const x = positions[i], y = positions[i + 1], z = positions[i + 2];
     if (![x, y, z].every(Number.isFinite)) throw new Error("Non-finite jaw skin coordinate at vertex " + vertex);
-    const belowMouth = smooth((6.665 - y) / 0.075);
-    const chinToNeck = smooth((y - 5.72) / 0.28);
+    const belowMouth = smooth((6.685 - y) / 0.095);
+    const chinToNeck = smooth((y - 5.92) / 0.34);
     const lateral = 1 - smooth((Math.abs(x) - 0.69) / 0.24);
-    const anterior = smooth((z - 0.04) / 0.30);
+    const anterior = smooth((z - 0.72) / 0.34);
     const jaw = clamp(belowMouth * chinToNeck * lateral * anterior);
     skinIndex[offset] = 0; skinIndex[offset + 1] = 1; skinIndex[offset + 2] = 0; skinIndex[offset + 3] = 0;
     skinWeight[offset] = 1 - jaw; skinWeight[offset + 1] = jaw;
