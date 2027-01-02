@@ -20,17 +20,26 @@ function weldPositions(attribute, tolerance) {
   const ids = new Int32Array(attribute.count);
   const buckets = new Map();
   const positions = [];
+  const cellKey = (x, y, z) => x + "," + y + "," + z;
   for (let i = 0; i < attribute.count; i++) {
     const p = readPosition(attribute, i);
     if (!p.every(Number.isFinite)) throw new Error("Position attribute contains non-finite coordinates.");
-    const key = p.map(v => Math.round(v / tolerance)).join(",");
-    let id = buckets.get(key);
-    if (id === undefined) {
-      id = positions.length;
-      buckets.set(key, id);
-      positions.push(p);
+    const cell = p.map(v => Math.floor(v / tolerance));
+    let bestId = -1;
+    let bestDistanceSq = tolerance * tolerance;
+    for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) for (let dz = -1; dz <= 1; dz++) {
+      const candidates = buckets.get(cellKey(cell[0] + dx, cell[1] + dy, cell[2] + dz)) || [];
+      for (const candidateId of candidates) {
+        const q = positions[candidateId];
+        const d2 = (p[0]-q[0])**2 + (p[1]-q[1])**2 + (p[2]-q[2])**2;
+        if (d2 <= bestDistanceSq && (bestId === -1 || d2 < bestDistanceSq)) { bestId = candidateId; bestDistanceSq = d2; }
+      }
     }
-    ids[i] = id;
+    if (bestId === -1) {
+      bestId = positions.length; positions.push(p);
+      const key = cellKey(...cell); if (!buckets.has(key)) buckets.set(key, []); buckets.get(key).push(bestId);
+    }
+    ids[i] = bestId;
   }
   return { ids, positions };
 }
@@ -98,7 +107,10 @@ export function diagnoseMeshTopology(geometry, options = {}) {
   const addEdge = (a, b) => {
     const lo = Math.min(a, b), hi = Math.max(a, b);
     const key = lo + ":" + hi;
-    edgeUse.set(key, (edgeUse.get(key) || 0) + 1);
+    const entry = edgeUse.get(key) || { count: 0, directionBalance: 0 };
+    entry.count++;
+    entry.directionBalance += a < b ? 1 : -1;
+    edgeUse.set(key, entry);
   };
 
   for (let i = 0; i < sourceIndices.length; i += 3) {
@@ -125,9 +137,11 @@ export function diagnoseMeshTopology(geometry, options = {}) {
   }
   let boundaryEdgeCount = 0;
   let nonManifoldEdgeCount = 0;
-  for (const count of edgeUse.values()) {
-    if (count === 1) boundaryEdgeCount++;
-    else if (count > 2) nonManifoldEdgeCount++;
+  let orientationConflictCount = 0;
+  for (const entry of edgeUse.values()) {
+    if (entry.count === 1) boundaryEdgeCount++;
+    else if (entry.count > 2) nonManifoldEdgeCount++;
+    else if (entry.count === 2 && entry.directionBalance !== 0) orientationConflictCount++;
   }
   const isolatedWeldedVertexCount = used.reduce((count, value) => count + (value ? 0 : 1), 0);
 
@@ -139,6 +153,7 @@ export function diagnoseMeshTopology(geometry, options = {}) {
     connectedSurfaceCount: componentRoots.size,
     boundaryEdgeCount,
     nonManifoldEdgeCount,
+    orientationConflictCount,
     degenerateTriangleCount,
     duplicateTriangleCount,
     isolatedWeldedVertexCount,
@@ -146,6 +161,7 @@ export function diagnoseMeshTopology(geometry, options = {}) {
       componentRoots.size === 1 &&
       boundaryEdgeCount === 0 &&
       nonManifoldEdgeCount === 0 &&
+      orientationConflictCount === 0 &&
       degenerateTriangleCount === 0 &&
       duplicateTriangleCount === 0 &&
       isolatedWeldedVertexCount === 0
