@@ -7,11 +7,12 @@
  * The resulting morphs are provisional until the browser review passes.
  */
 const DEFAULT_LANDMARKS = Object.freeze({
-  leftEye:  { x: -0.34, y: 7.13, z: 1.02, radiusX: 0.205, radiusY: 0.105 },
-  rightEye: { x:  0.34, y: 7.13, z: 1.02, radiusX: 0.205, radiusY: 0.105 },
-  jaw: { x: 0, y: 6.27, z: 0.72 },
-  mouth: { x: 0, y: 6.48, z: 1.12, radiusX: 0.30, radiusY: 0.13 },
-  chest: { yMin: 3.75, yMax: 5.45, centerY: 4.65, centerZ: 0.02 }
+  // Landmarks calibrated from the actual front-view HM08 vertex distribution.
+  leftEye:  { x: -0.30, y: 7.285, z: 1.08, radiusX: 0.19, radiusY: 0.085 },
+  rightEye: { x:  0.30, y: 7.285, z: 1.08, radiusX: 0.19, radiusY: 0.085 },
+  jaw: { x: 0, y: 6.58, z: 0.68 },
+  mouth: { x: 0, y: 6.635, z: 1.12, radiusX: 0.28, radiusY: 0.085 },
+  chest: { yMin: 3.75, yMax: 5.55, centerY: 4.65, centerZ: 0.02 }
 });
 
 const clamp = (v, lo = 0, hi = 1) => Math.max(lo, Math.min(hi, v));
@@ -44,46 +45,46 @@ export function buildArkaFaceMorphTargets(positions, landmarks = DEFAULT_LANDMAR
     const eye = landmarks[side + "Eye"];
     add("blink" + (side === "left" ? "Left" : "Right"), (out, i, x, y, z) => {
       // Restrict the deformation to the anterior eye aperture, not the whole skull.
-      const front = smooth((z - (eye.z - 0.32)) / 0.16);
+      const front = smooth((z - (eye.z - 0.24)) / 0.12);
       const mask = gaussian(x - eye.x, y - eye.y, eye.radiusX, eye.radiusY) * front;
       if (mask < 0.015) return;
       const vertical = y >= eye.y ? -1 : 1;
-      out[i + 1] += vertical * eye.radiusY * 0.82 * mask;
+      out[i + 1] += vertical * eye.radiusY * 1.05 * mask;
       // A small inward compression closes the outer and inner corners naturally.
       out[i] += (eye.x - x) * 0.045 * mask;
-      out[i + 2] += 0.018 * mask;
+      out[i + 2] += 0.012 * mask;
     });
   }
 
   add("jawOpen", (out, i, x, y, z) => {
     const jaw = landmarks.jaw;
     const mouth = landmarks.mouth;
-    const lower = smooth((jaw.y + 0.45 - y) / 0.18);
-    const upperFade = 1 - smooth((y - (jaw.y + 0.22)) / 0.16);
-    const lateral = 1 - smooth((Math.abs(x) - 0.34) / 0.20);
-    const anterior = smooth((z - 0.42) / 0.30);
-    const lowerExtent = smooth((y - (jaw.y - 1.45)) / 0.22);
-    const weight = lower * upperFade * lateral * anterior * lowerExtent;
+    // Only the lower lip, chin and lower mandible move. The upper lip and
+    // nose remain stationary; neck vertices are excluded by the y window.
+    const belowMouth = smooth((mouth.y - 0.035 - y) / 0.075);
+    const chinFade = smooth((y - 5.98) / 0.18);
+    const lateral = 1 - smooth((Math.abs(x) - 0.43) / 0.12);
+    const anterior = smooth((z - 0.82) / 0.18);
+    const weight = belowMouth * chinFade * lateral * anterior;
     if (weight < 0.01) return;
-    // Rotate the mandible-like lower-face region around an estimated hinge.
-    const angle = 0.18 * weight;
+    const angle = 0.28 * weight;
     const dy = y - jaw.y;
     const dz = z - jaw.z;
     out[i + 1] = jaw.y + dy * Math.cos(angle) - dz * Math.sin(angle);
     out[i + 2] = jaw.z + dy * Math.sin(angle) + dz * Math.cos(angle);
-    // Pull the lower lip down slightly to avoid a sealed-looking mouth.
-    const lip = gaussian(x - mouth.x, y - (mouth.y - 0.075), mouth.radiusX, mouth.radiusY);
-    out[i + 1] -= 0.035 * lip * weight;
+    const lowerLip = gaussian(x - mouth.x, y - (mouth.y - 0.055), mouth.radiusX, mouth.radiusY);
+    out[i + 1] -= 0.045 * lowerLip * weight;
   });
 
   add("inhale", (out, i, x, y, z) => {
     const chest = landmarks.chest;
     const band = smooth((y - chest.yMin) / 0.30) * (1 - smooth((y - chest.yMax) / 0.25));
-    const centerFade = 1 - smooth((Math.abs(x) - 1.25) / 0.25);
+    const centerFade = 1 - smooth((Math.abs(x) - 1.35) / 0.30);
     const weight = band * centerFade;
     if (weight < 0.01) return;
-    out[i] = x * (1 + 0.012 * weight);
-    out[i + 2] = chest.centerZ + (z - chest.centerZ) * (1 + 0.018 * weight);
+    out[i] = x * (1 + 0.045 * weight);
+    out[i + 1] += 0.018 * weight;
+    out[i + 2] = chest.centerZ + (z - chest.centerZ) * (1 + 0.055 * weight);
   });
 
   return targets;
