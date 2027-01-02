@@ -1,5 +1,5 @@
 import { createServer } from "node:http";
-import { readFile } from "node:fs/promises";
+import { readFile, mkdir } from "node:fs/promises";
 import { extname, resolve, sep } from "node:path";
 import { chromium } from "playwright";
 
@@ -35,7 +35,7 @@ try {
     headless: true,
     args: ["--enable-webgl", "--ignore-gpu-blocklist", "--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"]
   });
-  for (const route of ["/arka-procedural-model-studio.html", "/studio-auto-rig.html", "/index.html", "/studio-humanoid.html", "/studio-vehicles.html", "/studio-2d.html", "/studio-puppet.html"]) {
+  for (const route of ["/arka-anatomy-model.html", "/arka-procedural-model-studio.html", "/studio-auto-rig.html", "/index.html", "/studio-humanoid.html", "/studio-vehicles.html", "/studio-2d.html", "/studio-puppet.html"]) {
     const page = await browser.newPage({ viewport: { width: 412, height: 915 }, deviceScaleFactor: 1 });
     const errors = [];
     page.on("pageerror", error => errors.push(error.stack || error.message));
@@ -79,11 +79,120 @@ try {
       await page.waitForFunction(() => window.__ARKA_ANATOMY_DIAGNOSTICS__?.ready === true, null, { timeout: 30000 });
       const model = await page.evaluate(() => window.__ARKA_ANATOMY_DIAGNOSTICS__);
       if (model.meshCount < 45 || Math.abs(model.height - 1.75) > 0.001 || model.rigged) throw new Error("Arka anatomy model metadata invalid: " + JSON.stringify(model));
+      const proportions = await page.evaluate(async () => {
+        const THREE = await import("three");
+        const { buildArkaAnatomyModel } = await import("/src/characters/arka-anatomy-model.js");
+        const character = buildArkaAnatomyModel(THREE);
+        const byName = name => character.getObjectByName(name);
+        const leftForearm = byName("left_forearm");
+        const leftHand = byName("left_hand");
+        const leftThumb = byName("left_thumb");
+        const box = new THREE.Box3().setFromObject(leftForearm);
+        const forearmLength = box.getSize(new THREE.Vector3()).length();
+        const handPos = leftHand.position.clone();
+        const thumbPos = leftThumb.position.clone();
+        return {forearmLength,handY:handPos.y,thumbOutward:(thumbPos.x-handPos.x)<0,thumbForward:thumbPos.z>handPos.z,thumbX:thumbPos.x,handX:handPos.x,thumbZ:thumbPos.z,handZ:handPos.z};
+      });
+      if (proportions.forearmLength < 0.24) throw new Error("Arka forearm geometry is still too short: "+JSON.stringify(proportions));
+      if (proportions.handY > 0.95) throw new Error("Arka hand position is too high: "+JSON.stringify(proportions));
+      if (!proportions.thumbOutward || !proportions.thumbForward) throw new Error("Arka thumb orientation is not outward/forward: "+JSON.stringify(proportions));
+      console.log("ARKA ARM PROPORTION CHECK PASS "+JSON.stringify(proportions));
+      const skinResult = await page.evaluate(async () => {
+        const THREE = await import("three");
+        const { buildArkaAnatomyModel } = await import("/src/characters/arka-anatomy-model.js");
+        const { createArkaAnatomicalAutoRig } = await import("/src/characters/arka-anatomical-auto-rig.js");
+        const character = buildArkaAnatomyModel(THREE);
+        const original = [];
+        character.traverse(o => { if (o.isMesh) original.push(o); });
+        const originalVertices = new Map();
+        for (const mesh of original) {
+          mesh.updateMatrix();
+          const p = mesh.geometry.attributes.position;
+          const v = new THREE.Vector3();
+          originalVertices.set(mesh.name, Array.from({length:p.count},(_,i)=>v.fromBufferAttribute(p,i).applyMatrix4(mesh.matrix).toArray()));
+        }
+        const rig = createArkaAnatomicalAutoRig(THREE, character);
+        character.updateMatrixWorld(true);
+        if (rig.report.jointCount !== 19 || rig.report.skinnedMeshCount !== original.length) throw new Error("Rig did not skin all Arka mesh parts");
+        if (!rig.meshes.every(m => m.isSkinnedMesh && m.skeleton === rig.skeleton)) throw new Error("Arka meshes do not share one skin skeleton");
+        let invalidWeights=0, maxBindPoseError=0;
+        for (const mesh of rig.meshes) {
+          const si=mesh.geometry.getAttribute("skinIndex"), sw=mesh.geometry.getAttribute("skinWeight");
+          for(let i=0;i<sw.count;i++){
+            const sum=sw.getX(i)+sw.getY(i)+sw.getZ(i)+sw.getW(i);
+            if(!Number.isFinite(sum)||Math.abs(sum-1)>1e-5) invalidWeights++;
+            for(let k=0;k<4;k++) if(sw.getComponent(i,k)>0 && si.getComponent(i,k)>=rig.skeleton.bones.length) invalidWeights++;
+          }
+          const p=mesh.geometry.attributes.position, v=new THREE.Vector3(), before=originalVertices.get(mesh.name);
+          for(let i=0;i<p.count;i++){
+            const got=mesh.getVertexPosition(i,v).toArray(), expected=before[i];
+            maxBindPoseError=Math.max(maxBindPoseError,Math.abs(got[0]-expected[0]),Math.abs(got[1]-expected[1]),Math.abs(got[2]-expected[2]));
+          }
+        }
+        if(invalidWeights || maxBindPoseError>1e-4) throw new Error("Skin weights or bind pose invalid: "+JSON.stringify({invalidWeights,maxBindPoseError}));
+        const head=rig.bones.get("head"), hair=rig.meshes.find(m=>m.name==="hair_cap");
+        const hairBefore=hair.getVertexPosition(0,new THREE.Vector3()).clone();
+        head.rotation.z=.3; character.updateMatrixWorld(true); rig.skeleton.update();
+        const hairMoved=hairBefore.distanceTo(hair.getVertexPosition(0,new THREE.Vector3()))>.001;
+        head.rotation.z=0;
+        const forearm=rig.meshes.find(m=>m.name==="left_forearm");
+        const forearmBefore=forearm.getVertexPosition(0,new THREE.Vector3()).clone();
+        rig.bones.get("leftLowerArm").rotation.z=.35; character.updateMatrixWorld(true); rig.skeleton.update();
+        const forearmMoved=forearmBefore.distanceTo(forearm.getVertexPosition(0,new THREE.Vector3()))>.001;
+        if(!hairMoved||!forearmMoved) throw new Error("Anatomical bones did not deform their weighted vertices");
+        return {jointCount:rig.report.jointCount,skinnedMeshCount:rig.report.skinnedMeshCount,invalidWeights,maxBindPoseError,hairMoved,forearmMoved};
+      });
+      console.log("ARKA ANATOMICAL SKINNING PASS "+JSON.stringify(skinResult));
+      const rigResult = await page.evaluate(async () => {
+        const THREE = await import("three");
+        const { buildArkaAnatomyModel } = await import("/src/characters/arka-anatomy-model.js");
+        const { createArkaSemanticRig } = await import("/src/characters/arka-semantic-rig.js");
+        const character = buildArkaAnatomyModel(THREE);
+        const meshes = [];
+        character.traverse(object => { if (object.isMesh) meshes.push(object); });
+        const before = new Map();
+        for (const mesh of meshes) { mesh.updateWorldMatrix(true, false); before.set(mesh.name, mesh.matrixWorld.clone()); }
+        const rig = createArkaSemanticRig(THREE, character);
+        character.updateMatrixWorld(true);
+        let maxWorldError = 0;
+        for (const mesh of meshes) for (let i = 0; i < 16; i++) maxWorldError = Math.max(maxWorldError, Math.abs(before.get(mesh.name).elements[i] - mesh.matrixWorld.elements[i]));
+        if (rig.report.jointCount !== 19) throw new Error("Expected 19 semantic joints, got " + rig.report.jointCount);
+        if (rig.report.attachedPartCount !== meshes.length) throw new Error("Not all mesh parts were attached to bones");
+        if (maxWorldError > 1e-5) throw new Error("Bind pose changed during attachment: " + maxWorldError);
+        const hair = meshes.find(mesh => mesh.name === "hair_cap");
+        const hairBefore = hair.matrixWorld.clone();
+        rig.bones.get("head").rotation.z = 0.25;
+        character.updateMatrixWorld(true);
+        const hairMoved = hairBefore.elements.some((v, i) => Math.abs(v - hair.matrixWorld.elements[i]) > 1e-4);
+        rig.bones.get("head").rotation.z = 0;
+        character.updateMatrixWorld(true);
+        const forearm = meshes.find(mesh => mesh.name === "left_forearm");
+        const forearmBefore = forearm.matrixWorld.clone();
+        rig.bones.get("leftLowerArm").rotation.z = 0.3;
+        character.updateMatrixWorld(true);
+        const armMoved = forearmBefore.elements.some((v, i) => Math.abs(v - forearm.matrixWorld.elements[i]) > 1e-4);
+        return {jointCount:rig.report.jointCount,attachedPartCount:rig.report.attachedPartCount,maxWorldError,hairMoved,armMoved,vertexSkinning:rig.report.vertexSkinning};
+      });
+      if (rigResult.maxWorldError > 1e-5 || !rigResult.hairMoved || !rigResult.armMoved || rigResult.vertexSkinning) throw new Error("Arka semantic rig validation failed: " + JSON.stringify(rigResult));
+      console.log("ARKA SEMANTIC RIG PASS " + JSON.stringify(rigResult));
       await page.locator("#side").click();
       await page.locator("#back").click();
       await page.locator("#front").click();
+      await page.locator("#rig").click();
+      await page.waitForFunction(() => window.__ARKA_ANATOMY_DIAGNOSTICS__?.rigged === true, null, {timeout:30000});
+      await page.evaluate(() => {
+        const rig = window.__ARKA_RIG__;
+        rig.bones.get("leftUpperArm").rotation.z = -0.85;
+        rig.bones.get("leftLowerArm").rotation.z = -0.45;
+        rig.bones.get("rightUpperArm").rotation.z = 0.25;
+        rig.bones.get("head").rotation.z = 0.08;
+        window.__ARKA_ANATOMY_DIAGNOSTICS__.visualPose = "asymmetric-arm-pose";
+      });
+      await page.waitForTimeout(500);
+      await mkdir("artifacts", {recursive:true});
+      await page.screenshot({path:"artifacts/arka-rig-posed.png",fullPage:true});
       const [download] = await Promise.all([page.waitForEvent("download", {timeout:30000}),page.locator("#export").click()]);
-      if (download.suggestedFilename() !== "Arka_CHAR-MC-001_Anatomy.glb") throw new Error("Arka anatomy GLB filename mismatch");
+      if (download.suggestedFilename() !== "Arka_CHAR-MC-001_Skinned.glb") throw new Error("Arka skinned GLB filename mismatch");
       const file = await download.path();
       const data = await readFile(file);
       if (data.length < 1000 || data.toString("ascii",0,4) !== "glTF") throw new Error("Arka anatomy export is not a valid GLB container");

@@ -29,12 +29,12 @@ export function buildArkaAnatomyModel(T) {
     loft(side+"_trouser_leg",pants,[[.105,x,0,.07,.078],[.2,x,0,.075,.083],[.34,x,0,.074,.08],[.49,x,0,.082,.09],[.63,x,0,.09,.1],[.8,x*.95,0,.1,.11],[.94,x*.9,0,.105,.115]],32);
     ball(side+"_knee",pants,[x,.51,0],[.083,.09,.09]);
     tube(side+"_crease",pantsDark,[[x,.16,.075],[x,.36,.078],[x,.55,.09],[x,.79,.105]],.003);
-    const shoulder=[s*.205,1.405,0],elbow=[s*.405,1.235,.005],mid=[s*.455,1.145,.018],wrist=[s*.505,1.035,.035];
+    const shoulder=[s*.205,1.405,0],elbow=[s*.405,1.235,.005],mid=[s*.455,1.145,.018],wrist=[s*.535,.925,.045];
     limb(side+"_sleeve",shirt,shoulder,elbow,.105,.083);
     limb(side+"_upper_arm",skin,elbow,mid,.066,.06);limb(side+"_forearm",skin,mid,wrist,.06,.043);
-    ball(side+"_hand",skin,[s*.515,1.005,.045],[.048,.075,.032]);
-    for(let f=0;f<4;f++){const spread=(f-1.5)*.018;limb(side+"_finger_"+f,skin,[s*(.515+spread),.99,.055],[s*(.52+spread*1.35),.925,.06],.012,.008);}
-    limb(side+"_thumb",skin,[s*.48,1.015,.055],[s*.455,.965,.075],.016,.01);
+    ball(side+"_hand",skin,[s*.545,.89,.055],[.048,.075,.032]);
+    for(let f=0;f<4;f++){const spread=(f-1.5)*.018;limb(side+"_finger_"+f,skin,[s*(.545+spread),.875,.065],[s*(.55+spread*1.35),.805,.07],.012,.008);}
+    limb(side+"_thumb",skin,[s*.545,.895,.065],[s*.585,.845,.09],.016,.01);
     tube(side+"_sleeve_cuff",shirtShade,[[s*.37,1.31,.04],[s*.40,1.29,.04],[s*.43,1.30,.04]],.004);
   }
   loft("pelvis",pants,[[.78,0,0,.17,.115],[.84,0,0,.205,.13],[.92,0,0,.22,.135],[1.0,0,0,.2,.125]],40);
