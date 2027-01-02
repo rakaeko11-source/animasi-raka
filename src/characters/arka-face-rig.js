@@ -67,13 +67,13 @@ export function buildArkaFaceMorphTargets(positions, landmarks = DEFAULT_LANDMAR
     const anterior = smooth((z - 0.82) / 0.18);
     const weight = belowMouth * chinFade * lateral * anterior;
     if (weight < 0.01) return;
-    const angle = 0.28 * weight;
+    const angle = 0.36 * weight;
     const dy = y - jaw.y;
     const dz = z - jaw.z;
     out[i + 1] = jaw.y + dy * Math.cos(angle) - dz * Math.sin(angle);
     out[i + 2] = jaw.z + dy * Math.sin(angle) + dz * Math.cos(angle);
     const lowerLip = gaussian(x - mouth.x, y - (mouth.y - 0.055), mouth.radiusX, mouth.radiusY);
-    out[i + 1] -= 0.045 * lowerLip * weight;
+    out[i + 1] -= 0.075 * lowerLip * weight;
   });
 
   add("inhale", (out, i, x, y, z) => {
@@ -82,9 +82,9 @@ export function buildArkaFaceMorphTargets(positions, landmarks = DEFAULT_LANDMAR
     const centerFade = 1 - smooth((Math.abs(x) - 1.35) / 0.30);
     const weight = band * centerFade;
     if (weight < 0.01) return;
-    out[i] = x * (1 + 0.045 * weight);
-    out[i + 1] += 0.018 * weight;
-    out[i + 2] = chest.centerZ + (z - chest.centerZ) * (1 + 0.055 * weight);
+    out[i] = x * (1 + 0.075 * weight);
+    out[i + 1] += 0.028 * weight;
+    out[i + 2] = chest.centerZ + (z - chest.centerZ) * (1 + 0.085 * weight);
   });
 
   return targets;
