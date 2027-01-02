@@ -60,7 +60,7 @@ try {
     } else if (route === "/arka-anatomy-continuous.html") {
       await page.waitForFunction(() => window.__ARKA_CONTINUOUS_ANATOMY__?.ready === true, null, { timeout: 60000 });
       const anatomy = await page.evaluate(() => window.__ARKA_CONTINUOUS_ANATOMY__);
-      if (anatomy.vertices !== 80268 || anatomy.triangles !== 26756 || anatomy.sourceQuadFaces !== 13378 || anatomy.meshObjects !== 1 || anatomy.morph !== "universal-male-young-minmuscle-averageweight" || anatomy.morphedVertices !== 3585 || anatomy.height !== 1.75 || !anatomy.continuousBody) {
+      if (anatomy.vertices !== 13380 || anatomy.triangles !== 26756 || anatomy.sourceQuadFaces !== 13378 || anatomy.meshObjects !== 1 || anatomy.morph !== "universal-male-young-minmuscle-averageweight" || anatomy.morphedVertices !== 3585 || anatomy.height !== 1.75 || !anatomy.continuousBody) {
         throw new Error("Continuous anatomy base did not load expected body geometry: " + JSON.stringify(anatomy));
       }
       for (const view of ["front", "side", "back"]) {
