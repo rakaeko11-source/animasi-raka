@@ -30,6 +30,7 @@ import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { GLTFExporter } from "three/addons/exporters/GLTFExporter.js";
 import { attachArkaFaceMorphTargets } from "./src/characters/arka-face-rig.js";
 import { attachArkaJawSkeleton, setArkaJawOpen } from "./src/characters/arka-jaw-rig.js";
+import { createArkaMouthGeometry } from "./src/characters/arka-mouth-geometry.js";
 const host=document.querySelector("#view"),status=document.querySelector("#status");
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x27364b);
 const camera=new THREE.PerspectiveCamera(32,1,.001,30);
@@ -41,7 +42,7 @@ const rim=new THREE.DirectionalLight(0x9dbbff,2);rim.position.set(-3,3,-4);scene
 const controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.enablePan=false;controls.minDistance=.35;controls.maxDistance=3;
 let body=null,mesh=null,mouthCavity=null,jawBone=null,rigReport=null,demo=false,demoStart=0;
 const ids=["blinkLeft","blinkRight","jawOpen","inhale"];
-function setValue(name,value){if(!mesh)return;const i=mesh.morphTargetDictionary[name];if(i===undefined)return;mesh.morphTargetInfluences[i]=value;if(name==="jawOpen"){setArkaJawOpen(jawBone,value);}const input=document.getElementById(name);input.value=String(value);document.getElementById(name+"Value").value=Number(value).toFixed(2);}
+function setValue(name,value){if(!mesh)return;const i=mesh.morphTargetDictionary[name];if(i===undefined)return;mesh.morphTargetInfluences[i]=value;if(name==="jawOpen"){setArkaJawOpen(jawBone,value);mouthCavity?.userData.setOpen(value);}const input=document.getElementById(name);input.value=String(value);document.getElementById(name+"Value").value=Number(value).toFixed(2);}
 function reset(){demo=false;for(const id of ids)setValue(id,0);}
 for(const id of ids)document.getElementById(id).addEventListener("input",e=>{demo=false;setValue(id,Number(e.target.value));});
 fetch("./assets/characters/arka-base-male-young.obj").then(r=>{if(!r.ok)throw new Error("HTTP "+r.status);return r.text();}).then(source=>{
@@ -61,29 +62,16 @@ fetch("./assets/characters/arka-base-male-young.obj").then(r=>{if(!r.ok)throw ne
  body=new THREE.Group();body.name="Arka_CHAR-MC-001_FaceBreathingReview";
  const box=geometry.boundingBox,size=box.getSize(new THREE.Vector3()),sourceCenter=box.getCenter(new THREE.Vector3()),scale=1.75/size.y;
  body.scale.setScalar(scale);body.position.set(-sourceCenter.x*scale,-box.min.y*scale,-sourceCenter.z*scale);body.add(mesh);
- // The source mesh has no oral-cavity topology. Use a shallow, oval inset
- // aligned to the measured anterior mouth vertices; it expands with the jaw.
- const cavityGeometry=new THREE.SphereGeometry(1,48,24);
- const cavityBase=cavityGeometry.getAttribute("position");
- const cavityOpen=Float32Array.from(cavityBase.array);
- for(let i=1;i<cavityOpen.length;i+=3)cavityOpen[i]*=1;
- const cavityTarget=new THREE.Float32BufferAttribute(cavityOpen,3);
- cavityTarget.name="jawOpen";
- cavityGeometry.morphAttributes.position=[cavityTarget];
- cavityGeometry.morphTargetsRelative=false;
- mouthCavity=new THREE.Mesh(
-   cavityGeometry,
-   new THREE.MeshStandardMaterial({color:0x241018,roughness:1,metalness:0,side:THREE.DoubleSide})
- );
- mouthCavity.name="Arka_MouthInterior_ReviewOnly";
- mouthCavity.updateMorphTargets();
- mouthCavity.position.set(0,6.645,1.185);
- mouthCavity.scale.set(0.13,0.035,0.018);
+ // The base OBJ has no open oral boundary. Add a recessed, contoured mouth
+ // insert fitted to the measured mouth region; upper lip stays fixed and lower
+ // lip / lower cavity boundary follow the jaw-open control.
+ mouthCavity=createArkaMouthGeometry(THREE,{x:0,y:6.645,z:1.222,halfWidth:0.145,upperHeight:0.027,lowerHeight:0.027,depth:0.052});
+ mouthCavity.name="Arka_MouthInterior_FittedGeometry";
  body.add(mouthCavity);scene.add(body);
  const faceY=(7.285+8.1676)*scale,faceZ=(1.02-sourceCenter.z)*scale;
  controls.target.set(0,faceY,faceZ);camera.position.set(0,faceY+.02,faceZ+1.25);controls.update();
  status.textContent="MORPH TARGET TERPASANG\nMesh: "+(vertices.length/3)+" vertex, "+faces.length+" quad sumber\nMorph: "+rigReport.names.join(", ")+"\nMetode wajah: "+rigReport.method+"\nMandibula: BONES + SKINNING ("+jawRig.weightedVertices+" vertex berbobot)\nRig kepala/leher: BELUM DIPASANG\nCatatan: uji visual diperlukan; lolosnya tes kode belum membuktikan gerakan anatomi sudah benar.";
- window.__ARKA_FACE_RIG__={ready:true,vertexCount:vertices.length/3,quadCount:faces.length,morphs:rigReport.names,rigged:true,jawBone, jawWeightedVertices:jawRig.weightedVertices,requiresVisualReview:true,mesh,mouthCavity,setValue,camera,controls,body};
+ window.__ARKA_FACE_RIG__={ready:true,vertexCount:vertices.length/3,quadCount:faces.length,morphs:rigReport.names,rigged:true,jawBone, jawWeightedVertices:jawRig.weightedVertices,mouthGeometry:mouthCavity.userData.mouthGeometry,requiresVisualReview:true,mesh,mouthCavity,setValue,camera,controls,body};
 }).catch(error=>{status.textContent="GAGAL: "+error.message;console.error(error)});
 document.querySelector("#reset").onclick=reset;
 document.querySelector("#demo").onclick=()=>{demo=true;demoStart=performance.now();};
