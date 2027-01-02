@@ -75,6 +75,19 @@ try {
         const count = await page.locator("#motion option").count();
         if (count < 2) throw new Error("Puppet motion profile missing: " + species);
       }
+    } else if (route === "/arka-anatomy-model.html") {
+      await page.waitForFunction(() => window.__ARKA_ANATOMY_DIAGNOSTICS__?.ready === true, null, { timeout: 30000 });
+      const model = await page.evaluate(() => window.__ARKA_ANATOMY_DIAGNOSTICS__);
+      if (model.meshCount < 45 || Math.abs(model.height - 1.75) > 0.001 || model.rigged) throw new Error("Arka anatomy model metadata invalid: " + JSON.stringify(model));
+      await page.locator("#side").click();
+      await page.locator("#back").click();
+      await page.locator("#front").click();
+      const [download] = await Promise.all([page.waitForEvent("download", {timeout:30000}),page.locator("#export").click()]);
+      if (download.suggestedFilename() !== "Arka_CHAR-MC-001_Anatomy.glb") throw new Error("Arka anatomy GLB filename mismatch");
+      const file = await download.path();
+      const data = await readFile(file);
+      if (data.length < 1000 || data.toString("ascii",0,4) !== "glTF") throw new Error("Arka anatomy export is not a valid GLB container");
+      console.log("ARKA ANATOMY MODEL + GLB EXPORT PASS (geometry only; rig not certified)");
     } else if (route === "/studio-auto-rig.html") {
       const fixtureBytes = await page.evaluate(async () => {
         const THREE = await import("three");
