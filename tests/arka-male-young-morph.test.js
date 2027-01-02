@@ -36,7 +36,8 @@ test("Arka young-male morph reproduces official MakeHuman target and remains a c
   for (const line of targetText.split(/\r?\n/)) {
     if (!/^\d+\s/.test(line)) continue;
     const [index, dx, dz, dy] = line.trim().split(/\s+/).map(Number);
-    target.set(index, [dx, -dy, dz]);
+    // Official MakeHuman parser preserves the three target vector values as x, y, z.
+    target.set(index, [dx, dz, dy]);
   }
   for (const index of target.keys()) if (index >= base.vertices.length) target.delete(index);
   const targetChangedVertices = [...target.values()].filter(delta => delta.some(value => Math.abs(value) > 1e-6)).length;
