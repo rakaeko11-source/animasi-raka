@@ -36,7 +36,7 @@ test("Arka first-stage facial and breathing morphs are present and localized", a
 
   const left = changedVertices(base, targets[0].positions, (x, y) => x < 0 && y > 6.8 && y < 7.5);
   const right = changedVertices(base, targets[1].positions, (x, y) => x > 0 && y > 6.8 && y < 7.5);
-  const jaw = changedVertices(base, targets[2].positions, (x, y) => Math.abs(x) < 0.71 && y < 6.655 && y > 5.78);
+  const jaw = changedVertices(base, targets[2].positions, (x, y) => Math.abs(x) < 0.89 && y < 6.655 && y > 5.78);
   const inhale = changedVertices(base, targets[3].positions, (x, y) => Math.abs(x) < 1.7 && y > 3.7 && y < 5.8);
 
   assert.ok(left.count >= 250 && left.maxDisplacement < 0.12, JSON.stringify(left));
@@ -84,8 +84,8 @@ test("Arka first-stage facial and breathing morphs are present and localized", a
     const x = base[i], y = base[i + 1], z = base[i + 2];
     const belowUpperLip = smooth01((6.655 - y) / 0.045);
     const lowerBoundary = smooth01((y - 5.78) / 0.22);
-    const lateral = 1 - smooth01((Math.abs(x) - 0.52) / 0.18);
-    const anterior = smooth01((z - 0.55) / 0.18);
+    const lateral = 1 - smooth01((Math.abs(x) - 0.66) / 0.22);
+    const anterior = smooth01((z - 0.08) / 0.28);
     const weight = belowUpperLip * lowerBoundary * lateral * anterior;
     if (weight < 0.01) continue;
     const angle = 0.52 * weight;
@@ -112,6 +112,17 @@ test("Arka first-stage facial and breathing morphs are present and localized", a
   }
   assert.ok(lowerLipDrop > 0.04, "lower lip is not following the jaw rotation");
   assert.ok(chinDrop > 0.08, "chin/mandible does not rotate visibly");
+  let lateralJawDrop = 0, lateralJawVertices = 0;
+  for (let i = 0; i < base.length; i += 3) {
+    const x = base[i], y = base[i + 1], z = base[i + 2];
+    const dy = targets[2].positions[i + 1] - y;
+    if (Math.abs(x) > 0.35 && Math.abs(x) < 0.62 && y > 6.0 && y < 6.55 && z > 0.15) {
+      lateralJawVertices++;
+      lateralJawDrop = Math.max(lateralJawDrop, -dy);
+    }
+  }
+  assert.ok(lateralJawVertices >= 50, "lateral jaw region was not sampled");
+  assert.ok(lateralJawDrop > 0.06, "lateral mandible does not follow jaw rotation");
 });
 
 test("Arka face landmarks are explicit and symmetric for eye controls", () => {
