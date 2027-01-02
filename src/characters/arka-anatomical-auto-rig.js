@@ -86,7 +86,9 @@ export function createArkaAnatomicalAutoRig(THREE, model) {
         } else if(source.name.includes("sleeve")) { low=1.25; high=1.405; }
         else if(source.name.includes("upper_arm")) { low=1.145; high=1.27; }
         else if(source.name.includes("forearm")) { low=1.005; high=1.145; }
+        const descendingLimb = source.name.includes("trouser") || source.name.includes("knee") || source.name.includes("crease") || source.name.includes("sleeve") || source.name.includes("upper_arm") || source.name.includes("forearm");
         t=Math.max(0,Math.min(1,(y-low)/Math.max(.001,high-low)));
+        if(descendingLimb) t=1-t;
         // Smoothstep prevents abrupt weight changes at the joint.
         t=t*t*(3-2*t);
       }
