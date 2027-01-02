@@ -23,7 +23,7 @@ for (const line of target.split(/\r?\n/)) {
   deltas.set(index, delta);
 }
 
-let vertexIndex = 0;
+let vertexIndex = 0;\nconst BODY_MIN_Y = -8.1676;\nconst BODY_HEIGHT = 16.6590;
 let changedVertices = 0;
 const output = [
   "# Arka continuous anatomy base: HM08 + official MakeHuman CC0 universal-male-young-minmuscle-averageweight target",
@@ -45,6 +45,23 @@ for (const line of base.split(/\r?\n/)) {
     for (let axis = 0; axis < 3; axis++) values[axis] += delta[axis];
     changedVertices++;
   }
+  // Provisional proportion correction, applied in source coordinates after the official morph.
+  // Y is vertical; X is lateral; +Z is anterior (front), -Z posterior (back).
+  const y = values[1];
+  const t = (y - BODY_MIN_Y) / BODY_HEIGHT;
+  const smooth = (a, c, v) => { const q = Math.max(0, Math.min(1, (v-a)/(c-a))); return q*q*(3-2*q); };
+  const pelvisBand = smooth(0.43, 0.54, t) * (1 - smooth(0.66, 0.76, t));
+  const legBand = 1 - smooth(0.43, 0.56, t);
+  const abdomenBand = smooth(0.51, 0.60, t) * (1 - smooth(0.72, 0.80, t));
+  const posteriorBand = smooth(0.44, 0.53, t) * (1 - smooth(0.66, 0.75, t));
+  const upperPosture = smooth(0.57, 0.88, t);
+  // Narrow the stance below the pelvis and reduce excessive pelvic breadth.
+  values[0] *= 1 - 0.13 * legBand - 0.11 * pelvisBand;
+  // Reduce posterior gluteal projection and anterior abdominal projection.
+  if (values[2] < 0) values[2] *= 1 - 0.19 * posteriorBand;
+  if (values[2] > 0) values[2] *= 1 - 0.14 * abdomenBand;
+  // Bring upper torso/head slightly back to reduce the forward-slumped silhouette.
+  if (Math.abs(values[0]) < 1.35) values[2] -= 0.38 * upperPosture;
   output.push("v " + values.map(value => value.toFixed(6)).join(" "));
   vertexIndex++;
 }
