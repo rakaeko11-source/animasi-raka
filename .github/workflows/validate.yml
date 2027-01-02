@@ -21,5 +21,5 @@ jobs:
         if: always()
         with:
           name: hm08-body-inspection
-          path: artifacts/hm08-*.png
+          path: artifacts/hm08-*.png\n            artifacts/arka-continuous-*.png
           if-no-files-found: ignore
