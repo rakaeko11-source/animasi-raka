@@ -15,11 +15,11 @@ export function createArkaAnatomicalAutoRig(THREE, model) {
     ["chest","spine",[0,1.39,0]], ["neck","chest",[0,1.54,0]],
     ["head","neck",[0,1.68,0]],
     ["leftClavicle","chest",[-.19,1.405,0]],
-    ["leftUpperArm","leftClavicle",[-.205,1.405,0]],
+    ["leftUpperArm","leftClavicle",[0,0,0]],
     ["leftLowerArm","leftUpperArm",[-.405,1.235,.005]],
     ["leftHand","leftLowerArm",[-.535,.925,.045]],
     ["rightClavicle","chest",[.19,1.405,0]],
-    ["rightUpperArm","rightClavicle",[.205,1.405,0]],
+    ["rightUpperArm","rightClavicle",[0,0,0]],
     ["rightLowerArm","rightUpperArm",[.405,1.235,.005]],
     ["rightHand","rightLowerArm",[.535,.925,.045]],
     ["leftUpperLeg","hips",[-.105,.51,0]],
@@ -52,8 +52,8 @@ export function createArkaAnatomicalAutoRig(THREE, model) {
     if (!side) return ["chest"];
     if (name.includes("shoe")) return [side+"Foot"];
     if (name.includes("trouser") || name.includes("knee") || name.includes("crease")) return [side+"UpperLeg",side+"LowerLeg"];
-    if (name.includes("sleeve")) return [side+"Clavicle",side+"UpperArm"];
-    if (name.includes("upper_arm")) return [side+"UpperArm",side+"LowerArm"];
+    if (name.includes("sleeve")) return [side+"UpperArm",side+"LowerArm"];
+    if (name.includes("upper_arm")) return [side+"LowerArm",side+"Hand"];
     if (name.includes("forearm")) return [side+"LowerArm",side+"Hand"];
     if (name.includes("hand") || name.includes("finger") || name.includes("thumb")) return [side+"Hand"];
     return ["chest"];
