@@ -98,3 +98,19 @@ test("Arka jaw control clamps and rotates the mandibular hinge", () => {
   assert.equal(setArkaJawOpen(bone, 4), 1);
   assert.ok(Math.abs(bone.rotation.x - 0.48) < 1e-9);
 });
+
+test("Arka jaw weights stay on the lower anterior mandible", () => {
+  const positions = [
+    0, 6.45, 1.15,  // anterior chin: jaw driven
+    0, 6.76, 1.18,  // upper lip: fixed
+    0, 6.45, 0.50,  // posterior neck: fixed
+    0.82, 6.45, 1.15 // lateral cheek: fixed
+  ];
+  const rig = buildArkaJawSkinAttributes(positions);
+  const weights = Array.from({length: 4}, (_, i) => rig.skinWeight[i * 4 + 1]);
+  assert.ok(weights[0] > 0.9, "anterior mandible should follow the jaw");
+  assert.equal(weights[1], 0, "upper lip must remain fixed");
+  assert.equal(weights[2], 0, "posterior neck must remain fixed");
+  assert.equal(weights[3], 0, "lateral cheek must remain fixed");
+  assert.deepEqual(rig.pivot, {x: 0, y: 6.80, z: 0.82});
+});
