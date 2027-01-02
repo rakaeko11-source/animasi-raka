@@ -72,29 +72,29 @@ export function createArkaAnatomicalAutoRig(THREE, model) {
     if (!choices.length) throw new Error("Missing anatomical bone mapping: "+source.name);
     const indices = new Uint16Array(pos.count*4);
     const weights = new Float32Array(pos.count*4);
+    let segmentA=null, segmentB=null, segmentLengthSq=0;
+    if(choices.length>1) {
+      // Work in character-local coordinates. Vertex influence follows the actual
+      // proximal-to-distal joint axis in 3D, not a hard-coded world/Y height band.
+      const worldA=bones.get(boneList[choices[0]].name).getWorldPosition(new THREE.Vector3());
+      const worldB=bones.get(boneList[choices[1]].name).getWorldPosition(new THREE.Vector3());
+      const inverseModel=model.matrixWorld.clone().invert();
+      segmentA=worldA.applyMatrix4(inverseModel);
+      segmentB=worldB.applyMatrix4(inverseModel);
+      segmentLengthSq=segmentA.distanceToSquared(segmentB);
+      if(segmentLengthSq<1e-8) throw new Error("Degenerate anatomical skin segment: "+source.name);
+    }
+    const vertex=new THREE.Vector3();
     for(let i=0;i<pos.count;i++) {
-      const y=pos.getY(i);
-      let a=choices[0], b=choices.length>1?choices[1]:choices[0], t=0;
-      // Blend along the length of paired anatomical segments, not across unrelated parts.
+      let t=0;
       if(choices.length>1) {
-        let low=0.0, high=1.0;
-        if(source.name==="shirt_torso" || source.name==="pelvis" || source.name.startsWith("shirt_") || source.name.startsWith("backpack_") || source.name==="belt") {
-          low=source.name==="pelvis"||source.name==="belt"?.82:1.05;
-          high=source.name==="pelvis"||source.name==="belt"?1.12:1.48;
-        } else if(source.name.includes("trouser")||source.name.includes("knee")||source.name.includes("crease")) {
-          low=.2; high=.52;
-        } else if(source.name.includes("sleeve")) { low=1.25; high=1.405; }
-        else if(source.name.includes("upper_arm")) { low=1.145; high=1.27; }
-        else if(source.name.includes("forearm")) { low=.89; high=1.145; }
-        const descendingLimb = source.name.includes("trouser") || source.name.includes("knee") || source.name.includes("crease") || source.name.includes("sleeve") || source.name.includes("upper_arm") || source.name.includes("forearm");
-        t=Math.max(0,Math.min(1,(y-low)/Math.max(.001,high-low)));
-        if(descendingLimb) t=1-t;
-        // Smoothstep prevents abrupt weight changes at the joint.
+        vertex.fromBufferAttribute(pos,i);
+        t=Math.max(0,Math.min(1,vertex.sub(segmentA).dot(segmentB.clone().sub(segmentA))/segmentLengthSq));
+        // Smooth transition along the actual joint-to-joint axis.
         t=t*t*(3-2*t);
       }
       indices[i*4]=a; weights[i*4]=1-t;
       indices[i*4+1]=b; weights[i*4+1]=t;
-      if(choices.length===1) weights[i*4]=1;
     }
     geometry.setAttribute("skinIndex",new THREE.Uint16BufferAttribute(indices,4));
     geometry.setAttribute("skinWeight",new THREE.Float32BufferAttribute(weights,4));
