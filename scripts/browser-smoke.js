@@ -1,5 +1,5 @@
 import { createServer } from "node:http";
-import { readFile } from "node:fs/promises";
+import { readFile, mkdir } from "node:fs/promises";
 import { extname, resolve, sep } from "node:path";
 import { chromium } from "playwright";
 
@@ -162,6 +162,17 @@ try {
       await page.locator("#front").click();
       await page.locator("#rig").click();
       await page.waitForFunction(() => window.__ARKA_ANATOMY_DIAGNOSTICS__?.rigged === true, null, {timeout:30000});
+      await page.evaluate(() => {
+        const rig = window.__ARKA_RIG__;
+        rig.bones.get("leftUpperArm").rotation.z = -0.85;
+        rig.bones.get("leftLowerArm").rotation.z = -0.45;
+        rig.bones.get("rightUpperArm").rotation.z = 0.25;
+        rig.bones.get("head").rotation.z = 0.08;
+        window.__ARKA_ANATOMY_DIAGNOSTICS__.visualPose = "asymmetric-arm-pose";
+      });
+      await page.waitForTimeout(500);
+      await mkdir("artifacts", {recursive:true});
+      await page.screenshot({path:"artifacts/arka-rig-posed.png",fullPage:true});
       const [download] = await Promise.all([page.waitForEvent("download", {timeout:30000}),page.locator("#export").click()]);
       if (download.suggestedFilename() !== "Arka_CHAR-MC-001_Skinned.glb") throw new Error("Arka skinned GLB filename mismatch");
       const file = await download.path();
