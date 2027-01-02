@@ -12,7 +12,7 @@
 <header>
 <h1>ARKA — PROCEDURAL BASE MESH</h1>
 <p>Rekonstruksi awal berdasarkan lembar karakter asli. Front + side + back menjadi acuan proporsi; bentuk ini masih blockout terstruktur, bukan model final siap animasi.</p>
-<div class="bar"><button id="reset">BANGUN ULANG</button><button id="export">EKSPOR GLB</button></div>
+<div class="bar"><button id="reset">BANGUN ULANG</button><button id="rig">PASANG RIG</button><button id="idle">IDLE</button><button id="walk">WALK</button><button id="wave">WAVE</button><button id="export">EKSPOR GLB + ANIMASI</button></div>
 <p class="warn">Status: mesh prosedural multi-bagian. Belum ada skeleton, skin weights, ekspresi wajah, tekstur PBR, atau validasi anatomi profesional.</p>
 </header>
 <div id="view"></div><div id="status">Membangun geometri Arka…</div>
@@ -20,6 +20,7 @@
 import * as THREE from "three";
 import {OrbitControls} from "three/addons/controls/OrbitControls.js";
 import {GLTFExporter} from "three/addons/exporters/GLTFExporter.js";
+import {createAutoRiggedModel} from "./src/characters/procedural-auto-rig.js";
 const host=document.querySelector("#view"),status=document.querySelector("#status");
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x26364d);
 const camera=new THREE.PerspectiveCamera(35,1,.01,100);camera.position.set(2.7,1.75,4.6);
@@ -29,7 +30,8 @@ const key=new THREE.DirectionalLight(0xffffff,2.5);key.position.set(3,5,4);scene
 const fill=new THREE.DirectionalLight(0xb9d2ff,1);fill.position.set(-4,2,-3);scene.add(fill);
 const controls=new OrbitControls(camera,renderer.domElement);controls.target.set(0,0.9,0);controls.enableDamping=true;
 const floor=new THREE.GridHelper(4,20,0x8193ad,0x40516a);scene.add(floor);
-let character;
+let character, rigged=null, mixer=null, activeAction=null;
+const actions={};
 const mat=(color,roughness=.72)=>new THREE.MeshStandardMaterial({color,roughness});
 const skin=mat(0xc98e70),shirt=mat(0xf1f0ed),tie=mat(0x243b68),pants=mat(0x35445f),shoe=mat(0x171b22,.48),hair=mat(0x11151e,.42),hairHi=mat(0x202938,.48),eye=mat(0x17131a,.25),white=mat(0xffffff),badge=mat(0x512c32),gold=mat(0xc7a45d,.5),bag=mat(0x171d28);
 function mesh(g,m,n,parent){const o=new THREE.Mesh(g,m);o.name=n;o.castShadow=true;o.receiveShadow=true;parent.add(o);return o}
@@ -91,14 +93,56 @@ function build(){
  const pack=mesh(new THREE.BoxGeometry(.31,.40,.13),bag,"backpack_body",character);pack.position.set(0,1.25,-.205);
  for(const s of [-1,1]){const strap=capsule(character,s<0?"backpack_strap_left":"backpack_strap_right",bag,[s*.17,1.43,.04],[s*.19,1.10,.045],.025);strap.material=bag}
  character.scale.setScalar(.902);
- scene.add(character);character.position.y=0;
+ scene.add(character);character.position.y=0;rigged=null;mixer=null;Object.keys(actions).forEach(k=>delete actions[k]);activeAction=null;
  const box=new THREE.Box3().setFromObject(character),size=box.getSize(new THREE.Vector3());status.textContent="Mesh berhasil dibangun secara prosedural.\nTinggi bounding box: "+size.y.toFixed(3)+" unit (target 1.75).\nBagian terpisah: "+character.children.length+" objek.\nPemeriksaan: geometri dan penamaan tersedia; anatomi, siluet samping/belakang, sambungan sendi, dan kualitas wajah masih perlu koreksi sebelum rigging.";
  controls.target.set(0,.9,0);controls.update();
 }
 function resize(){const w=host.clientWidth,h=host.clientHeight;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h)}new ResizeObserver(resize).observe(host);resize();
-function frame(){requestAnimationFrame(frame);controls.update();renderer.render(scene,camera)}frame();
+function frame(){requestAnimationFrame(frame);if(mixer)mixer.update(1/60);controls.update();renderer.render(scene,camera)}frame();
+
+function makeClip(name,tracks,duration){return new THREE.AnimationClip(name,duration,tracks)}
+function rigCharacter(){
+ if(!character)throw new Error("Model belum dibangun");
+ if(rigged){status.textContent="Rig sudah terpasang pada sesi ini.";return}
+ const result=createAutoRiggedModel(THREE,character,"humanoid",{influenceCount:4});
+ rigged=result;mixer=new THREE.AnimationMixer(character);
+ const bone=n=>result.skeleton.bones.find(b=>b.name===n);
+ const track=(name,axis,values,times)=>new THREE.VectorKeyframeTrack(name+".rotation["+axis+"]",times,values);
+ // Rotasi bone disimpan sebagai quaternion track, bukan Euler property track.
+ const qtrack=(b,angles,times)=>{const vals=[];for(const a of angles){const q=new THREE.Quaternion().setFromEuler(new THREE.Euler(a[0],a[1],a[2]));vals.push(q.x,q.y,q.z,q.w)}return new THREE.QuaternionKeyframeTrack(b+".quaternion",times,vals)};
+ const idle=makeClip("Arka_Idle_Breathing",[
+  new THREE.NumberKeyframeTrack(".scale[y]",[0,1.5,3],[1,1.012,1]),
+  qtrack("spine",[[0,0,0],[.025,0,0],[0,0,0]],[0,1.5,3]),
+  qtrack("chest",[[0,0,0],[-.018,0,0],[0,0,0]],[0,1.5,3]),
+  qtrack("head",[[0,0,0],[.012,.015,0],[0,0,0]],[0,1.5,3])
+ ],3);
+ const walk=makeClip("Arka_Walk_Cycle",[
+  qtrack("leftUpperLeg",[[.48,0,0],[-.48,0,0],[.48,0,0]],[0,.5,1]),
+  qtrack("rightUpperLeg",[[-.48,0,0],[.48,0,0],[-.48,0,0]],[0,.5,1]),
+  qtrack("leftLowerLeg",[[0,0,0],[.55,0,0],[0,0,0]],[0,.5,1]),
+  qtrack("rightLowerLeg",[[.55,0,0],[0,0,0],[.55,0,0]],[0,.5,1]),
+  qtrack("leftUpperArm",[[-.25,0,0],[.25,0,0],[-.25,0,0]],[0,.5,1]),
+  qtrack("rightUpperArm",[[.25,0,0],[-.25,0,0],[.25,0,0]],[0,.5,1]),
+  qtrack("spine",[[.035,0,0],[-.035,0,0],[.035,0,0]],[0,.5,1])
+ ],1);
+ const wave=makeClip("Arka_Wave",[
+  qtrack("rightUpperArm",[[0,0,0],[0,0,-1.15],[0,0,-1.15],[0,0,0]],[0,.35,1.1,1.5]),
+  qtrack("rightLowerArm",[[0,0,0],[-1.05,0,0],[-.45,0,0],[0,0,0]],[0,.35,.75,1.5]),
+  qtrack("rightHand",[[0,0,0],[0,.45,0],[0,-.45,0],[0,0,0]],[0,.35,.75,1.5]),
+  qtrack("head",[[0,0,0],[0,.12,0],[0,.12,0],[0,0,0]],[0,.35,1.1,1.5])
+ ],1.5);
+ actions.idle=mixer.clipAction(idle);actions.walk=mixer.clipAction(walk);actions.wave=mixer.clipAction(wave);
+ actions.idle.play();activeAction=actions.idle;
+ status.textContent="Rig humanoid prosedural terpasang. Joint: "+result.report.jointCount+"; mesh: "+result.report.meshCount+"; vertex: "+result.report.vertexCount+". Skinning berbasis jarak template — perlu inspeksi deformasi nyata.";
+}
+function play(name){if(!rigged)rigCharacter();if(activeAction)activeAction.fadeOut(.15);activeAction=actions[name];activeAction.reset().fadeIn(.15).play();status.textContent="Memutar klip "+activeAction.getClip().name+". Periksa deformasi pada bahu, siku, pinggul dan lutut; ini masih rig template otomatis."}
+document.querySelector("#rig").onclick=()=>{try{rigCharacter()}catch(e){status.textContent="Rig gagal: "+e.message;console.error(e)}};
+document.querySelector("#idle").onclick=()=>{try{play("idle")}catch(e){status.textContent=e.message}};
+document.querySelector("#walk").onclick=()=>{try{play("walk")}catch(e){status.textContent=e.message}};
+document.querySelector("#wave").onclick=()=>{try{play("wave")}catch(e){status.textContent=e.message}};
+
 document.querySelector("#reset").onclick=build;
-document.querySelector("#export").onclick=async()=>{if(!character)return;const exporter=new GLTFExporter();try{const data=await exporter.parseAsync(character,{binary:true,onlyVisible:true});const blob=new Blob([data],{type:"model/gltf-binary"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="arka_base_mesh_prototype.glb";a.click();setTimeout(()=>URL.revokeObjectURL(url),3000);status.textContent+="\nEkspor GLB selesai pada browser. File adalah PROTOTIPE mesh tanpa rig; bukan aset final."; }catch(e){status.textContent+="\nEkspor gagal: "+e.message;console.error(e)}};
+document.querySelector("#export").onclick=async()=>{if(!character)return;const exporter=new GLTFExporter();try{if(!rigged)rigCharacter();const clips=Object.values(actions).map(a=>a.getClip());const data=await exporter.parseAsync(character,{binary:true,onlyVisible:true,animations:clips});const blob=new Blob([data],{type:"model/gltf-binary"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="arka_base_mesh_prototype.glb";a.click();setTimeout(()=>URL.revokeObjectURL(url),3000);status.textContent+="\nEkspor GLB selesai pada browser. File adalah PROTOTIPE mesh tanpa rig; bukan aset final."; }catch(e){status.textContent+="\nEkspor gagal: "+e.message;console.error(e)}};
 build();
 </script>
 </body></html>
