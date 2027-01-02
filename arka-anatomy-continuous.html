@@ -10,7 +10,7 @@
 </head>
 <body>
 <header><h1>ARKA — CONTINUOUS HUMAN ANATOMY BASE</h1>
-<p>Fondasi tubuh diganti dengan satu mesh humanoid berkesinambungan, bukan susunan kapsul dan silinder terpisah.</p>
+<p>Fondasi tubuh: satu mesh HM08 berkesinambungan dengan morph resmi MakeHuman universal male-young, minimum muscle, average weight.</p>
 <div class="actions"><button id="front">DEPAN</button><button id="side">SAMPING</button><button id="back">BELAKANG</button><button id="wire" aria-pressed="false">WIREFRAME</button><button id="solid" aria-pressed="true">SOLID</button></div>
 <p class="note">Tahap anatomi dasar. Proporsi remaja Arka, edge-loop persendian, fitting pakaian, skinning, dan deformasi masih harus divalidasi sebelum model final.</p></header>
 <div id="view"></div><div id="status">Memuat mesh anatomi…</div>
@@ -28,14 +28,14 @@ const rim=new THREE.DirectionalLight(0x9dbbff,2);rim.position.set(-3,3,-4);scene
 scene.add(new THREE.GridHelper(4,20,0x8291a8,0x40516a));
 const controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;
 let body=null,center=new THREE.Vector3(),wire=false;
-new OBJLoader().load("./assets/characters/humanoid-base-hm08.obj",object=>{
+new OBJLoader().load("./assets/characters/arka-base-male-young.obj",object=>{
  body=object;const meshes=[];let vertices=0,triangles=0;
  object.traverse(o=>{if(!o.isMesh)return;const g=o.geometry;g.computeVertexNormals();o.material=new THREE.MeshStandardMaterial({color:0xb9c1cc,roughness:.88,metalness:0,side:THREE.DoubleSide});vertices+=g.attributes.position.count;triangles+=g.index?g.index.count/3:g.attributes.position.count/3;meshes.push(o);});
  const box=new THREE.Box3().setFromObject(object),size=box.getSize(new THREE.Vector3()),sourceCenter=box.getCenter(new THREE.Vector3()),scale=1.75/size.y;
  object.scale.setScalar(scale);object.position.set(-sourceCenter.x*scale,-box.min.y*scale,-sourceCenter.z*scale);object.updateMatrixWorld(true);
  scene.add(object);center.set(0,.875,0);controls.target.copy(center);camera.position.set(0,.92,3.5);camera.near=.001;camera.far=30;camera.updateProjectionMatrix();controls.update();
- status.textContent="MESH ANATOMI DIMUAT\nMesh objects: "+meshes.length+"\nVertex loader: "+vertices+"\nTriangles saat runtime: "+triangles+"\nSumber OBJ: 13.380 vertex / 13.378 quad faces.\nTinggi normalisasi: 1,75 m.\nCatatan: proporsi remaja Arka dan deformasi belum disertifikasi.";
- window.__ARKA_CONTINUOUS_ANATOMY__={ready:true,meshObjects:meshes.length,vertices,triangles,height:1.75,sourceQuadFaces:13378,continuousBody:true,rigged:false};
+ status.textContent="MESH ANATOMI DIMUAT\nMesh objects: "+meshes.length+"\nVertex loader: "+vertices+"\nTriangles saat runtime: "+triangles+"\nSumber OBJ: 13.380 vertex / 13.378 quad faces. Morph: male-young / min-muscle / average-weight (3.585 vertex offsets).\nTinggi normalisasi: 1,75 m.\nCatatan: proporsi remaja Arka dan deformasi belum disertifikasi.";
+ window.__ARKA_CONTINUOUS_ANATOMY__={ready:true,meshObjects:meshes.length,vertices,triangles,height:1.75,sourceQuadFaces:13378,morph:'universal-male-young-minmuscle-averageweight',morphedVertices:3585,continuousBody:true,rigged:false};
 },undefined,error=>{status.textContent="GAGAL MEMUAT MESH: "+error.message;console.error(error)});
 function resize(){const w=host.clientWidth,h=host.clientHeight;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h)}new ResizeObserver(resize).observe(host);resize();
 function frame(){requestAnimationFrame(frame);controls.update();renderer.render(scene,camera)}frame();
