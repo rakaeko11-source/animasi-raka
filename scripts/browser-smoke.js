@@ -71,16 +71,16 @@ try {
       await page.addStyleTag({ content: "header,#status,#review{display:none!important}#view{height:100vh!important;min-height:100vh!important}body{margin:0;background:#27364b!important}" });
       await page.evaluate(() => window.dispatchEvent(new Event("resize")));
       for (const view of ["front", "side", "back", "threeQuarter"]) {
-        await page.locator("#" + view).click();
+        await page.evaluate(view => document.querySelector("#" + view).click(), view);
         await page.waitForTimeout(300);
         await page.screenshot({ path: "artifacts/arka-review-" + view + ".png", fullPage: false });
       }
-      await page.locator("#wire").click();
+      await page.evaluate(() => document.querySelector("#wire").click());
       await page.waitForTimeout(300);
       await page.screenshot({ path: "artifacts/arka-review-wireframe.png", fullPage: false });
+      await page.evaluate(() => document.querySelector("#solid").click());
       await page.locator("#solid").click();
-      await page.locator("#solid").click();
-      const [anatomyDownload] = await Promise.all([page.waitForEvent("download", { timeout: 30000 }), page.locator("#export").click()]);
+      const [anatomyDownload] = await Promise.all([page.waitForEvent("download", { timeout: 30000 }), page.evaluate(() => document.querySelector("#export").click())]);
       if (anatomyDownload.suggestedFilename() !== "Arka_CHAR-MC-001_AnatomyBase.glb") throw new Error("Continuous anatomy GLB filename mismatch");
       const anatomyPath = await anatomyDownload.path();
       const anatomyBytes = await readFile(anatomyPath);
