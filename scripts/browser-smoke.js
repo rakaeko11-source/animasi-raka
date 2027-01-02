@@ -91,7 +91,7 @@ try {
         const forearmLength = box.getSize(new THREE.Vector3()).length();
         const handPos = leftHand.position.clone();
         const thumbPos = leftThumb.position.clone();
-        return {forearmLength,handY:handPos.y,thumbOutward:(thumbPos.x-handPos.x)<0,thumbForward:thumbPos.z>handPos.z};
+        return {forearmLength,handY:handPos.y,thumbOutward:(thumbPos.x-handPos.x)<0,thumbForward:thumbPos.z>handPos.z,thumbX:thumbPos.x,handX:handPos.x,thumbZ:thumbPos.z,handZ:handPos.z};
       });
       if (proportions.forearmLength < 0.24) throw new Error("Arka forearm geometry is still too short: "+JSON.stringify(proportions));
       if (proportions.handY > 0.95) throw new Error("Arka hand position is too high: "+JSON.stringify(proportions));
