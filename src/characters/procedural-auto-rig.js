@@ -233,6 +233,11 @@ export function createAutoRiggedModel(THREE, model, type="humanoid", options={})
   const skeleton=new THREE.Skeleton([...boneMap.values()]);
   const rootBone=boneMap.get(definition.joints.find(joint=>!joint.parent).name);
   model.add(rootBone);
+  // Skeleton was constructed before its root bone was attached to the model.
+  // Recalculate inverse bind matrices only after the complete bone hierarchy
+  // has valid world matrices; otherwise the bind pose can be offset or distorted.
+  model.updateMatrixWorld(true);
+  skeleton.calculateInverses();
   const riggedMeshes=[];
   for(const {source,geometry} of sources) {
     const position=geometry.getAttribute("position");
