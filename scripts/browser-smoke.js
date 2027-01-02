@@ -79,6 +79,24 @@ try {
       await page.waitForFunction(() => window.__ARKA_ANATOMY_DIAGNOSTICS__?.ready === true, null, { timeout: 30000 });
       const model = await page.evaluate(() => window.__ARKA_ANATOMY_DIAGNOSTICS__);
       if (model.meshCount < 45 || Math.abs(model.height - 1.75) > 0.001 || model.rigged) throw new Error("Arka anatomy model metadata invalid: " + JSON.stringify(model));
+      const proportions = await page.evaluate(async () => {
+        const THREE = await import("three");
+        const { buildArkaAnatomyModel } = await import("/src/characters/arka-anatomy-model.js");
+        const character = buildArkaAnatomyModel(THREE);
+        const byName = name => character.getObjectByName(name);
+        const leftForearm = byName("left_forearm");
+        const leftHand = byName("left_hand");
+        const leftThumb = byName("left_thumb");
+        const box = new THREE.Box3().setFromObject(leftForearm);
+        const forearmLength = box.getSize(new THREE.Vector3()).length();
+        const handPos = leftHand.position.clone();
+        const thumbPos = leftThumb.position.clone();
+        return {forearmLength,handY:handPos.y,thumbOutward:(thumbPos.x-handPos.x)<0,thumbForward:thumbPos.z>handPos.z};
+      });
+      if (proportions.forearmLength < 0.24) throw new Error("Arka forearm geometry is still too short: "+JSON.stringify(proportions));
+      if (proportions.handY > 0.95) throw new Error("Arka hand position is too high: "+JSON.stringify(proportions));
+      if (!proportions.thumbOutward || !proportions.thumbForward) throw new Error("Arka thumb orientation is not outward/forward: "+JSON.stringify(proportions));
+      console.log("ARKA ARM PROPORTION CHECK PASS "+JSON.stringify(proportions));
       const skinResult = await page.evaluate(async () => {
         const THREE = await import("three");
         const { buildArkaAnatomyModel } = await import("/src/characters/arka-anatomy-model.js");
