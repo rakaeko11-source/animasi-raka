@@ -11,13 +11,12 @@
 <body>
 <header><h1>ARKA — CONTINUOUS HUMAN ANATOMY BASE</h1>
 <p>Fondasi tubuh: satu mesh HM08 berkesinambungan dengan morph resmi MakeHuman universal male-young, minimum muscle, average weight.</p>
-<div class="actions"><button id="front">DEPAN</button><button id="side">SAMPING</button><button id="back">BELAKANG</button><button id="wire" aria-pressed="false">WIREFRAME QUAD</button><button id="solid" aria-pressed="true">SOLID</button><button id="rig">PASANG RIG</button><button id="pose" disabled>UJI POSE</button><button id="reset" disabled>RESET POSE</button><button id="export" disabled>EKSPOR GLB</button></div>
+<div class="actions"><button id="front">DEPAN</button><button id="side">SAMPING</button><button id="back">BELAKANG</button><button id="wire" aria-pressed="false">WIREFRAME QUAD</button><button id="solid" aria-pressed="true">SOLID</button></div>
 <p class="note">Tahap anatomi dasar. Proporsi remaja Arka, edge-loop persendian, fitting pakaian, skinning, dan deformasi masih harus divalidasi sebelum model final.</p></header>
 <div id="view"></div><div id="status">Memuat mesh anatomi…</div>
 <script type="module">
 import * as THREE from "three";
 import {OrbitControls} from "three/addons/controls/OrbitControls.js";
-import {GLTFExporter} from "three/addons/exporters/GLTFExporter.js";
 const host=document.querySelector("#view"),status=document.querySelector("#status");
 window.__THREE__=THREE;
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x27364b);
@@ -28,7 +27,7 @@ const key=new THREE.DirectionalLight(0xfff2e4,3);key.position.set(3,5,4);scene.a
 const rim=new THREE.DirectionalLight(0x9dbbff,2);rim.position.set(-3,3,-4);scene.add(rim);
 scene.add(new THREE.GridHelper(4,20,0x8291a8,0x40516a));
 const controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;
-let body=null,center=new THREE.Vector3(),wireLines=null,mesh=null,rigResult=null,skeletonHelper=null;
+let body=null,center=new THREE.Vector3(),wireLines=null,mesh=null,wire=false;
 fetch("./assets/characters/arka-base-male-young.obj").then(r=>{if(!r.ok)throw new Error("HTTP "+r.status);return r.text();}).then(source=>{
  const vertices=[],faces=[],edges=new Set();let inBody=true;
  for(const line of source.split(/\r?\n/)){
@@ -60,42 +59,6 @@ function view(axis){if(axis==="front")camera.position.set(0,.92,3.5);if(axis==="
 document.querySelector("#front").onclick=()=>view("front");document.querySelector("#side").onclick=()=>view("side");document.querySelector("#back").onclick=()=>view("back");
 document.querySelector("#wire").onclick=()=>{wire=true;if(wireLines)wireLines.visible=true;document.querySelector("#wire").setAttribute("aria-pressed","true");document.querySelector("#solid").setAttribute("aria-pressed","false");};
 document.querySelector("#solid").onclick=()=>{wire=false;if(wireLines)wireLines.visible=false;document.querySelector("#wire").setAttribute("aria-pressed","false");document.querySelector("#solid").setAttribute("aria-pressed","true");};
-document.querySelector("#rig").onclick=async()=>{
- try{
-  const data=await fetch("./assets/characters/arka-hm08-game-engine-rig.json").then(r=>{if(!r.ok)throw new Error("Rig data HTTP "+r.status);return r.json();});
-  const {createMakeHumanSkinnedMesh}=await import("./src/characters/makehuman-rig-adapter.js");
-  rigResult=createMakeHumanSkinnedMesh(THREE,mesh,data,scene);mesh=rigResult.mesh;
-  skeletonHelper=rigResult.helper;scene.add(skeletonHelper);skeletonHelper.visible=false;
-  document.querySelector("#rig").disabled=true;document.querySelector("#pose").disabled=false;document.querySelector("#reset").disabled=false;document.querySelector("#export").disabled=false;
-  window.__ARKA_CONTINUOUS_ANATOMY__.mesh=mesh;window.__ARKA_CONTINUOUS_ANATOMY__.rigged=true;window.__ARKA_CONTINUOUS_ANATOMY__.jointCount=rigResult.report.jointCount;window.__ARKA_CONTINUOUS_ANATOMY__.maxBindPoseError=rigResult.report.maxBindPoseError;
-  status.textContent="RIG TERPASANG\nJoint: "+rigResult.report.jointCount+"\nVertex terskinning: "+rigResult.report.skinnedVertexCount+"\nBind-pose error maksimum: "+rigResult.report.maxBindPoseError.toExponential(3)+"\nBobot: empat influence per vertex, dinormalisasi. Uji pose tetap diperlukan.";
- }catch(error){status.textContent="GAGAL MEMASANG RIG: "+error.message;console.error(error);}
-};
-document.querySelector("#pose").onclick=()=>{
- if(!rigResult)return;
- const b=rigResult.bones;
- for(const bone of b.values())bone.rotation.set(0,0,0);
- const left=b.get("upperarm_l"),leftLower=b.get("lowerarm_l"),right=b.get("upperarm_r"),rightLower=b.get("lowerarm_r");
- if(!left||!leftLower||!right||!rightLower){status.textContent="Tulang lengan tidak lengkap pada rig.";return;}
- left.rotation.z=-0.55;leftLower.rotation.z=-0.35;right.rotation.z=0.45;rightLower.rotation.z=0.25;
- scene.updateMatrixWorld(true);rigResult.skeleton.update();skeletonHelper.update();
- window.__ARKA_CONTINUOUS_ANATOMY__.poseApplied=true;
- status.textContent="POSE ASIMETRIS DITERAPKAN. Periksa sambungan bahu, siku, dan lengan dengan memutar kamera.";
-};
-document.querySelector("#reset").onclick=()=>{
- if(!rigResult)return;
- for(const bone of rigResult.bones.values())bone.rotation.set(0,0,0);
- scene.updateMatrixWorld(true);rigResult.skeleton.update();skeletonHelper.update();
- window.__ARKA_CONTINUOUS_ANATOMY__.poseApplied=false;
- status.textContent="Pose direset ke bind pose.";
-};
-document.querySelector("#export").onclick=async()=>{
- try{
-  const data=await new GLTFExporter().parseAsync(scene,{binary:true,onlyVisible:true});
-  const blob=new Blob([data],{type:"model/gltf-binary"}),url=URL.createObjectURL(blob),a=document.createElement("a");
-  a.href=url;a.download="Arka_Anatomy_Skinned_Experimental.glb";a.click();setTimeout(()=>URL.revokeObjectURL(url),5000);
-  status.textContent="GLB eksperimental berhasil diekspor. Wajib diperiksa kembali di viewer GLB eksternal sebelum digunakan.";
- }catch(error){status.textContent="EKSPOR GLB GAGAL: "+error.message;console.error(error);}
-};
+
 
 </script></body></html>
