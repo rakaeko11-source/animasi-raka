@@ -72,6 +72,7 @@ export function createArkaAnatomicalAutoRig(THREE, model) {
     if (!choices.length) throw new Error("Missing anatomical bone mapping: "+source.name);
     const indices = new Uint16Array(pos.count*4);
     const weights = new Float32Array(pos.count*4);
+    const a=choices[0], b=choices.length>1?choices[1]:choices[0];
     let segmentA=null, segmentB=null, segmentLengthSq=0;
     if(choices.length>1) {
       // Work in character-local coordinates. Vertex influence follows the actual
