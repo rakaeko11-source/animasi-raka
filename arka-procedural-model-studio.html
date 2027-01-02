@@ -12,8 +12,8 @@
 <header>
 <h1>ARKA — PROCEDURAL BASE MESH</h1>
 <p>Rekonstruksi awal berdasarkan lembar karakter asli. Front + side + back menjadi acuan proporsi; bentuk ini masih blockout terstruktur, bukan model final siap animasi.</p>
-<div class="bar"><button id="reset">BANGUN ULANG</button><button id="rig">PASANG RIG</button><button id="idle">IDLE</button><button id="walk">WALK</button><button id="wave">WAVE</button><button id="export">EKSPOR GLB + ANIMASI</button></div>
-<p class="warn">Status: mesh prosedural multi-bagian. Belum ada skeleton, skin weights, ekspresi wajah, tekstur PBR, atau validasi anatomi profesional.</p>
+<div class="bar"><button id="reset">BANGUN ULANG</button><button id="rig">PASANG RIG</button><button id="idle">IDLE</button><button id="walk">WALK</button><button id="wave">WAVE</button><button id="run">RUN</button><button id="jump">JUMP</button><button id="turn">TURN</button><button id="export">EKSPOR GLB + ANIMASI</button></div>
+<p class="warn">Status: prototipe mesh prosedural. Rig otomatis dan klip gerak tersedia untuk pengujian; belum divalidasi sebagai deformasi manusia natural.</p>
 </header>
 <div id="view"></div><div id="status">Membangun geometri Arka…</div>
 <script type="module">
@@ -131,7 +131,33 @@ function rigCharacter(){
   qtrack("rightHand",[[0,0,0],[0,.45,0],[0,-.45,0],[0,0,0]],[0,.35,.75,1.5]),
   qtrack("head",[[0,0,0],[0,.12,0],[0,.12,0],[0,0,0]],[0,.35,1.1,1.5])
  ],1.5);
+
+ const run=makeClip("Arka_Run_Cycle",[
+  qtrack("leftUpperLeg",[[.78,0,0],[-.78,0,0],[.78,0,0]],[0,.36,.72]),
+  qtrack("rightUpperLeg",[[-.78,0,0],[.78,0,0],[-.78,0,0]],[0,.36,.72]),
+  qtrack("leftLowerLeg",[[.05,0,0],[1.0,0,0],[.05,0,0]],[0,.36,.72]),
+  qtrack("rightLowerLeg",[[1.0,0,0],[.05,0,0],[1.0,0,0]],[0,.36,.72]),
+  qtrack("leftUpperArm",[[-.72,0,0],[.72,0,0],[-.72,0,0]],[0,.36,.72]),
+  qtrack("rightUpperArm",[[.72,0,0],[-.72,0,0],[.72,0,0]],[0,.36,.72]),
+  qtrack("spine",[[.12,0,0],[.04,0,0],[.12,0,0]],[0,.36,.72])
+ ],.72);
+ const jump=makeClip("Arka_Jump_Land",[
+  new THREE.NumberKeyframeTrack(".position[y]",[0,.22,.55,.8],[0,.10,.10,0]),
+  qtrack("leftUpperLeg",[[0,0,0],[.5,0,0],[.15,0,0],[0,0,0]],[0,.22,.55,.8]),
+  qtrack("rightUpperLeg",[[0,0,0],[.5,0,0],[.15,0,0],[0,0,0]],[0,.22,.55,.8]),
+  qtrack("leftLowerLeg",[[0,0,0],[-.7,0,0],[-.2,0,0],[0,0,0]],[0,.22,.55,.8]),
+  qtrack("rightLowerLeg",[[0,0,0],[-.7,0,0],[-.2,0,0],[0,0,0]],[0,.22,.55,.8]),
+  qtrack("leftUpperArm",[[0,0,0],[0,0,-.8],[0,0,-.3],[0,0,0]],[0,.22,.55,.8]),
+  qtrack("rightUpperArm",[[0,0,0],[0,0,.8],[0,0,.3],[0,0,0]],[0,.22,.55,.8]),
+  qtrack("spine",[[0,0,0],[-.12,0,0],[.08,0,0],[0,0,0]],[0,.22,.55,.8])
+ ],.8);
+ const turn=makeClip("Arka_Turn",[
+  qtrack("hips",[[0,0,0],[0,Math.PI,0],[0,Math.PI*2,0]],[0,.7,1.4]),
+  qtrack("head",[[0,0,0],[0,-.12,0],[0,0,0]],[0,.7,1.4])
+ ],1.4);
+
  actions.idle=mixer.clipAction(idle);actions.walk=mixer.clipAction(walk);actions.wave=mixer.clipAction(wave);
+ actions.run=mixer.clipAction(run);actions.jump=mixer.clipAction(jump);actions.turn=mixer.clipAction(turn);
  actions.idle.play();activeAction=actions.idle;
  status.textContent="Rig humanoid prosedural terpasang. Joint: "+result.report.jointCount+"; mesh: "+result.report.meshCount+"; vertex: "+result.report.vertexCount+". Skinning berbasis jarak template — perlu inspeksi deformasi nyata.";
 }
@@ -140,9 +166,12 @@ document.querySelector("#rig").onclick=()=>{try{rigCharacter()}catch(e){status.t
 document.querySelector("#idle").onclick=()=>{try{play("idle")}catch(e){status.textContent=e.message}};
 document.querySelector("#walk").onclick=()=>{try{play("walk")}catch(e){status.textContent=e.message}};
 document.querySelector("#wave").onclick=()=>{try{play("wave")}catch(e){status.textContent=e.message}};
+document.querySelector("#run").onclick=()=>{try{play("run")}catch(e){status.textContent=e.message}};
+document.querySelector("#jump").onclick=()=>{try{play("jump")}catch(e){status.textContent=e.message}};
+document.querySelector("#turn").onclick=()=>{try{play("turn")}catch(e){status.textContent=e.message}};
 
 document.querySelector("#reset").onclick=build;
-document.querySelector("#export").onclick=async()=>{if(!character)return;const exporter=new GLTFExporter();try{if(!rigged)rigCharacter();const clips=Object.values(actions).map(a=>a.getClip());const data=await exporter.parseAsync(character,{binary:true,onlyVisible:true,animations:clips});const blob=new Blob([data],{type:"model/gltf-binary"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="arka_base_mesh_prototype.glb";a.click();setTimeout(()=>URL.revokeObjectURL(url),3000);status.textContent+="\nEkspor GLB selesai pada browser. File adalah PROTOTIPE mesh tanpa rig; bukan aset final."; }catch(e){status.textContent+="\nEkspor gagal: "+e.message;console.error(e)}};
+document.querySelector("#export").onclick=async()=>{if(!character)return;const exporter=new GLTFExporter();try{if(!rigged)rigCharacter();const clips=Object.values(actions).map(a=>a.getClip());const data=await exporter.parseAsync(character,{binary:true,onlyVisible:true,animations:clips});const blob=new Blob([data],{type:"model/gltf-binary"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="arka_rig_animation_test.glb";a.click();setTimeout(()=>URL.revokeObjectURL(url),3000);status.textContent+="\nEkspor GLB selesai pada browser. File berisi prototipe mesh, skeleton dan klip animasi; belum disahkan sebagai model final."; }catch(e){status.textContent+="\nEkspor gagal: "+e.message;console.error(e)}};
 build();
 </script>
 </body></html>
