@@ -17,7 +17,7 @@
 <script type="module">
 import * as THREE from "three";
 import {OrbitControls} from "three/addons/controls/OrbitControls.js";\nimport {GLTFExporter} from "three/addons/exporters/GLTFExporter.js";
-const host=document.querySelector("#view"),status=document.querySelector("#status");
+const host=document.querySelector("#view"),status=document.querySelector("#status");\nwindow.__THREE__=THREE;
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x27364b);
 const camera=new THREE.PerspectiveCamera(35,1,.01,100);
 const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1;host.appendChild(renderer.domElement);
@@ -65,7 +65,7 @@ document.querySelector("#rig").onclick=async()=>{
   rigResult=createMakeHumanSkinnedMesh(THREE,mesh,data,scene);mesh=rigResult.mesh;
   skeletonHelper=rigResult.helper;scene.add(skeletonHelper);skeletonHelper.visible=false;
   document.querySelector("#rig").disabled=true;document.querySelector("#pose").disabled=false;document.querySelector("#reset").disabled=false;document.querySelector("#export").disabled=false;
-  window.__ARKA_CONTINUOUS_ANATOMY__.rigged=true;window.__ARKA_CONTINUOUS_ANATOMY__.jointCount=rigResult.report.jointCount;window.__ARKA_CONTINUOUS_ANATOMY__.maxBindPoseError=rigResult.report.maxBindPoseError;
+  window.__ARKA_CONTINUOUS_ANATOMY__.mesh=mesh;window.__ARKA_CONTINUOUS_ANATOMY__.rigged=true;window.__ARKA_CONTINUOUS_ANATOMY__.jointCount=rigResult.report.jointCount;window.__ARKA_CONTINUOUS_ANATOMY__.maxBindPoseError=rigResult.report.maxBindPoseError;
   status.textContent="RIG TERPASANG\\nJoint: "+rigResult.report.jointCount+"\\nVertex terskinning: "+rigResult.report.skinnedVertexCount+"\\nBind-pose error maksimum: "+rigResult.report.maxBindPoseError.toExponential(3)+"\\nBobot: empat influence per vertex, dinormalisasi. Uji pose tetap diperlukan.";
  }catch(error){status.textContent="GAGAL MEMASANG RIG: "+error.message;console.error(error);}
 };
