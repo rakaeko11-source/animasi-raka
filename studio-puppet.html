@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>Studio Puppet Karakter</title>
+<title>Studio Puppet 2.5D — Karakter</title>
 <style>
 :root{color-scheme:dark;font-family:system-ui,Arial,sans-serif}*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101827;color:#f4f6fa}#view{position:fixed;inset:0}canvas{display:block;width:100%;height:100%;touch-action:none}
 header{position:fixed;top:8px;left:8px;right:8px;display:flex;justify-content:space-between;gap:8px;align-items:center;pointer-events:none}header>*{pointer-events:auto;background:#111d30e8;border-radius:9px;padding:9px 11px;color:white;text-decoration:none;font-size:12px}
@@ -14,7 +14,7 @@ header{position:fixed;top:8px;left:8px;right:8px;display:flex;justify-content:sp
 </head>
 <body>
 <div id="view"></div>
-<header><strong>STUDIO PUPPET KARAKTER</strong><a href="./studio-2d.html">Kembali ke Studio 2.5D</a></header>
+<header><strong>STUDIO PUPPET ANIME 2.5D</strong><a href="./studio-2d.html">Kembali ke Studio 2.5D</a></header>
 <section id="panel">
  <div class="row"><label class="button">+ PNG BAGIAN TUBUH<input id="partFile" type="file" accept="image/png,image/webp" multiple></label><button id="deletePart">HAPUS BAGIAN</button></div>
  <div class="row"><label for="species">ANATOMI / SPESIES</label><select id="species"><option value="humanoid">Manusia / humanoid</option><option value="quadruped">Hewan berkaki empat</option><option value="avian">Burung / bersayap</option><option value="serpentine">Ular / naga melata</option><option value="insectoid">Serangga</option><option value="plant">Tumbuhan / makhluk flora</option></select><label for="partSelect">BAGIAN AKTIF</label><select id="partSelect"><option value="">Belum ada bagian</option></select></div>
@@ -31,7 +31,7 @@ header{position:fixed;top:8px;left:8px;right:8px;display:flex;justify-content:sp
  <div class="row"><label class="field" style="flex:1">GERAKAN <select id="motion"><option value="idle">Diam / bernapas</option><option value="walk">Berjalan di tempat</option><option value="wave">Melambaikan tangan</option></select></label><button id="play" class="primary">PUTAR</button><button id="stop">BERHENTI</button></div>
  <div class="row"><button id="save">EKSPOR SETTING RIG</button><label class="button">IMPOR SETTING<input id="load" type="file" accept="application/json"></label></div>
  <div id="status">Unggah PNG transparan yang sudah dipisahkan per bagian tubuh. Atur peran, induk, posisi, dan engsel setiap bagian.</div>
- <p class="hint"><b>Input wajib:</b> PNG transparan terpisah untuk setiap bagian. Pilih profil anatomi manusia, quadruped, avian, serpentine, insectoid, atau tumbuhan. Gerak otomatis memakai pivot 2D per bagian; ini cutout puppet 2.5D, bukan deformasi otot atau animasi 3D penuh.</p>
+ <p class="hint"><b>Input wajib:</b> PNG transparan terpisah untuk setiap bagian. Pilih profil anatomi manusia, quadruped, avian, serpentine, insectoid, atau tumbuhan. Gerak otomatis memakai pivot 2D per bagian. Ini jalur utama animasi karakter 2.5D; gunakan pose-sequence atau aset 3D opsional untuk aksi yang membutuhkan deformasi/perspektif kompleks.</p>
 </section>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}</script>
 <script type="module">
