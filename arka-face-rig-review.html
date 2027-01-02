@@ -58,7 +58,7 @@ fetch("./assets/characters/arka-base-male-young.obj").then(r=>{if(!r.ok)throw ne
  body=new THREE.Group();body.name="Arka_CHAR-MC-001_FaceBreathingReview";
  const box=geometry.boundingBox,size=box.getSize(new THREE.Vector3()),sourceCenter=box.getCenter(new THREE.Vector3()),scale=1.75/size.y;
  body.scale.setScalar(scale);body.position.set(-sourceCenter.x*scale,-box.min.y*scale,-sourceCenter.z*scale);body.add(mesh);scene.add(body);
- const faceY=(7.13+8.1676)*scale,faceZ=(1.02-sourceCenter.z)*scale;
+ const faceY=(7.285+8.1676)*scale,faceZ=(1.02-sourceCenter.z)*scale;
  controls.target.set(0,faceY,faceZ);camera.position.set(0,faceY+.02,faceZ+1.25);controls.update();
  status.textContent="MORPH TARGET TERPASANG\nMesh: "+(vertices.length/3)+" vertex, "+faces.length+" quad sumber\nMorph: "+rigReport.names.join(", ")+"\nMetode: "+rigReport.method+"\nRig tulang kepala/leher: BELUM DIPASANG\nCatatan: uji visual diperlukan; lolosnya tes kode belum membuktikan gerakan anatomi sudah benar.";
  window.__ARKA_FACE_RIG__={ready:true,vertexCount:vertices.length/3,quadCount:faces.length,morphs:rigReport.names,rigged:false,requiresVisualReview:true,mesh};
@@ -67,6 +67,6 @@ document.querySelector("#reset").onclick=reset;
 document.querySelector("#demo").onclick=()=>{demo=true;demoStart=performance.now();};
 document.querySelector("#export").onclick=async()=>{try{if(!body)throw new Error("Mesh belum siap");const data=await new GLTFExporter().parseAsync(body,{binary:true,onlyVisible:true});const blob=new Blob([data],{type:"model/gltf-binary"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="Arka_CHAR-MC-001_FaceBreathingRig.glb";a.click();setTimeout(()=>URL.revokeObjectURL(url),4000);status.textContent="GLB morf wajah dan napas diekspor. Ini belum termasuk tulang kepala/leher."; }catch(error){status.textContent="Ekspor gagal: "+error.message;console.error(error)}};
 function resize(){const w=host.clientWidth,h=host.clientHeight;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h)}new ResizeObserver(resize).observe(host);resize();
-function animate(now){requestAnimationFrame(animate);if(demo&&mesh){const t=(now-demoStart)/1000;const breath=(Math.sin(t*Math.PI*2/4)+1)/2;const blink=(t%3.8)<.18?Math.sin((t%3.8)/.18*Math.PI):0;const jaw=(t%2.8)<.7?Math.sin((t%2.8)/.7*Math.PI)*.65:0;setValue("inhale",breath*.75);setValue("blinkLeft",blink);setValue("blinkRight",blink);setValue("jawOpen",jaw);}controls.update();renderer.render(scene,camera)}requestAnimationFrame(animate);
+function animate(now){requestAnimationFrame(animate);if(demo&&mesh){const t=(now-demoStart)/1000;const breath=Math.max(0,Math.sin(t*Math.PI*2/4));const blink=(t%3.8)<.18?Math.sin((t%3.8)/.18*Math.PI):0;const jaw=(t%2.8)<.7?Math.sin((t%2.8)/.7*Math.PI)*.65:0;setValue("inhale",breath);setValue("blinkLeft",blink);setValue("blinkRight",blink);setValue("jawOpen",jaw);}controls.update();renderer.render(scene,camera)}requestAnimationFrame(animate);
 </script>
 </body></html>
