@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Arka — Procedural Base Mesh Studio</title>
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;background:#101827;color:#edf3ff;font:14px system-ui}header{padding:14px;background:#17243a;position:sticky;top:0;z-index:2}h1{font-size:18px;margin:0 0 6px}p{margin:5px 0;color:#c5d2e4;line-height:1.45}.bar{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}button{border:1px solid #47617f;border-radius:9px;padding:12px;background:#28558b;color:white;font-weight:700}button:disabled{opacity:.5}#view{height:62vh;min-height:360px}#status{padding:12px;white-space:pre-wrap;background:#1a2a41}.warn{color:#ffd58a;font-size:12px}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+</head>
+<body>
+<header>
+<h1>ARKA — PROCEDURAL BASE MESH</h1>
+<p>Rekonstruksi awal berdasarkan lembar karakter asli. Front + side + back menjadi acuan proporsi; bentuk ini masih blockout terstruktur, bukan model final siap animasi.</p>
+<div class="bar"><button id="reset">BANGUN ULANG</button><button id="export">EKSPOR GLB</button></div>
+<p class="warn">Status: mesh prosedural multi-bagian. Belum ada skeleton, skin weights, ekspresi wajah, tekstur PBR, atau validasi anatomi profesional.</p>
+</header>
+<div id="view"></div><div id="status">Membangun geometri Arka…</div>
+<script type="module">
+import * as THREE from "three";
+import {OrbitControls} from "three/addons/controls/OrbitControls.js";
+import {GLTFExporter} from "three/addons/exporters/GLTFExporter.js";
+const host=document.querySelector("#view"),status=document.querySelector("#status");
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x26364d);
+const camera=new THREE.PerspectiveCamera(35,1,.01,100);camera.position.set(2.7,1.75,4.6);
+const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false});renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;host.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xffffff,0x66738b,2.1));
+const key=new THREE.DirectionalLight(0xffffff,2.5);key.position.set(3,5,4);scene.add(key);
+const fill=new THREE.DirectionalLight(0xb9d2ff,1);fill.position.set(-4,2,-3);scene.add(fill);
+const controls=new OrbitControls(camera,renderer.domElement);controls.target.set(0,0.9,0);controls.enableDamping=true;
+const floor=new THREE.GridHelper(4,20,0x8193ad,0x40516a);scene.add(floor);
+let character;
+const mat=(color,roughness=.72)=>new THREE.MeshStandardMaterial({color,roughness});
+const skin=mat(0xc98e70),shirt=mat(0xf1f0ed),tie=mat(0x243b68),pants=mat(0x35445f),shoe=mat(0x171b22,.48),hair=mat(0x11151e,.42),hairHi=mat(0x202938,.48),eye=mat(0x17131a,.25),white=mat(0xffffff),badge=mat(0x512c32),gold=mat(0xc7a45d,.5),bag=mat(0x171d28);
+function mesh(g,m,n,parent){const o=new THREE.Mesh(g,m);o.name=n;o.castShadow=true;o.receiveShadow=true;parent.add(o);return o}
+function ell(parent,n,m,pos,scale,seg=32){const o=mesh(new THREE.SphereGeometry(1,seg,24),m,n,parent);o.position.set(...pos);o.scale.set(...scale);return o}
+function capsule(parent,n,m,a,b,r1,r2=r1){const A=new THREE.Vector3(...a),B=new THREE.Vector3(...b),d=B.clone().sub(A);const o=mesh(new THREE.CapsuleGeometry(r1,Math.max(.001,d.length()-2*r1),8,16),m,n,parent);o.position.copy(A.add(B).multiplyScalar(.5));o.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());if(Math.abs(r1-r2)>.001)o.scale.x=r2/r1;return o}
+function limb(parent,n,m,a,b,r){return capsule(parent,n,m,a,b,r)}
+function build(){
+ if(character)scene.remove(character);character=new THREE.Group();character.name="Arka_CHAR-MC-001";
+ // Body proportions from approved sheet: 17 y/o, 175 cm; normalized to 1.75 units.
+ // Leg / shoes
+ ell(character,"shoe_left",shoe,[-.115,.065,.045],[.105,.065,.19]);ell(character,"shoe_right",shoe,[.115,.065,.045],[.105,.065,.19]);
+ capsule(character,"left_lower_leg",pants,[-.115,.14,0],[-.115,.49,0],.075);
+ capsule(character,"right_lower_leg",pants,[.115,.14,0],[.115,.49,0],.075);
+ ell(character,"left_knee",pants,[-.115,.49,0],[.082,.09,.082]);ell(character,"right_knee",pants,[.115,.49,0],[.082,.09,.082]);
+ capsule(character,"left_thigh",pants,[-.115,.49,0],[-.115,.91,0],.105);
+ capsule(character,"right_thigh",pants,[.115,.49,0],[.115,.91,0],.105);
+ ell(character,"pelvis",pants,[0,.91,0],[.235,.16,.135]);
+ // shirt torso, shaped tapered chest
+ const torsoPts=[new THREE.Vector2(.16,0),new THREE.Vector2(.205,.12),new THREE.Vector2(.225,.34),new THREE.Vector2(.19,.48),new THREE.Vector2(.12,.52),new THREE.Vector2(0,.52)];
+ const torsoGeo=new THREE.LatheGeometry(torsoPts,40);torsoGeo.rotateX(Math.PI/2);
+ const torso=mesh(torsoGeo,shirt,"shirt_torso",character);torso.position.set(0,1.12,0);torso.scale.set(1,1,1.0);
+ ell(character,"shirt_chest",shirt,[0,1.36,0],[.235,.23,.145]);
+ // collar and tie
+ const collarL=mesh(new THREE.ConeGeometry(.095,.13,4),shirt,"collar_left",character);collarL.position.set(-.09,1.54,.105);collarL.rotation.z=-.55;collarL.rotation.x=Math.PI;
+ const collarR=mesh(new THREE.ConeGeometry(.095,.13,4),shirt,"collar_right",character);collarR.position.set(.09,1.54,.105);collarR.rotation.z=.55;collarR.rotation.x=Math.PI;
+ ell(character,"tie_knot",tie,[0,1.49,.151],[.045,.05,.025]);
+ const tieBody=mesh(new THREE.ConeGeometry(.075,.34,4),tie,"navy_tie",character);tieBody.position.set(0,1.29,.145);tieBody.rotation.x=Math.PI;
+ // sleeves and arms in a mild A-pose
+ capsule(character,"left_sleeve",shirt,[-.20,1.43,0],[-.37,1.37,0],.105);
+ capsule(character,"right_sleeve",shirt,[.20,1.43,0],[.37,1.37,0],.105);
+ limb(character,"left_upper_arm",skin,[-.37,1.37,0],[-.53,1.18,.005],.065);
+ limb(character,"right_upper_arm",skin,[.37,1.37,0],[.53,1.18,.005],.065);
+ limb(character,"left_forearm",skin,[-.53,1.18,.005],[-.64,1.00,.025],.052);
+ limb(character,"right_forearm",skin,[.53,1.18,.005],[.64,1.00,.025],.052);
+ ell(character,"left_hand",skin,[-.65,.96,.025],[.055,.09,.035]);ell(character,"right_hand",skin,[.65,.96,.025],[.055,.09,.035]);
+ // Neck, head and ears
+ capsule(character,"neck",skin,[0,1.48,0],[0,1.59,0],.075);
+ ell(character,"head",skin,[0,1.665,.005],[.155,.205,.135],48);
+ ell(character,"ear_left",skin,[-.151,1.66,0],[.035,.055,.03]);ell(character,"ear_right",skin,[.151,1.66,0],[.035,.055,.03]);
+ ell(character,"nose",skin,[0,1.65,.137],[.025,.035,.025]);
+ // eyes, iris, brows oriented toward +Z
+ for(const s of [-1,1]){
+  ell(character,s<0?"eye_left":"eye_right",white,[s*.063,1.69,.119],[.043,.031,.018]);
+  ell(character,s<0?"iris_left":"iris_right",eye,[s*.063,1.69,.137],[.019,.024,.009]);
+  ell(character,s<0?"pupil_left":"pupil_right",mat(0x050609),[s*.063,1.69,.144],[.009,.015,.006]);
+  capsule(character,s<0?"brow_left":"brow_right",hair,[s*.11,1.738,.12],[s*.025,1.748,.135],.012);
+ }
+ // Mouth line
+ capsule(character,"mouth",mat(0x7f4a43),[-.035,1.59,.13],[.035,1.59,.13],.006);
+ // Hair cap and layered fringe clumps
+ const cap=mesh(new THREE.SphereGeometry(1,40,24,0,Math.PI*2,0,Math.PI*.58),hair,"hair_cap",character);cap.position.set(0,1.79,-.005);cap.scale.set(.17,.15,.15);
+ ell(character,"hair_back",hair,[0,1.70,-.105],[.15,.18,.105]);
+ const bangs=[[-.12,1.78,.105,.075,.12,.055],[-.055,1.80,.125,.07,.13,.055],[.02,1.81,.13,.07,.13,.05],[.09,1.78,.11,.075,.12,.05],[.135,1.75,.07,.045,.10,.05]];
+ bangs.forEach((v,i)=>{const o=ell(character,"fringe_"+i,hairHi,[v[0],v[1],v[2]],[v[3],v[4],v[5]]);o.rotation.z=(i-2)*-.18});
+ // side locks
+ ell(character,"side_lock_left",hair,[-.14,1.70,.04],[.045,.12,.065]);ell(character,"side_lock_right",hair,[.14,1.70,.04],[.045,.12,.065]);
+ // OSIS patch: maroon rectangular patch and gold simple emblem (not claiming exact crest geometry)
+ const patch=mesh(new THREE.BoxGeometry(.075,.09,.008),badge,"osis_patch",character);patch.position.set(-.155,1.37,.139);
+ ell(character,"osis_emblem_center",gold,[-.155,1.375,.146],[.012,.025,.005]);
+ // Backpack: separate named assembly attached behind shoulders
+ const pack=mesh(new THREE.BoxGeometry(.31,.40,.13),bag,"backpack_body",character);pack.position.set(0,1.25,-.205);
+ for(const s of [-1,1]){const strap=capsule(character,s<0?"backpack_strap_left":"backpack_strap_right",bag,[s*.17,1.43,.04],[s*.19,1.10,.045],.025);strap.material=bag}
+ scene.add(character);character.position.y=0;
+ const box=new THREE.Box3().setFromObject(character),size=box.getSize(new THREE.Vector3());status.textContent="Mesh berhasil dibangun secara prosedural.\nTinggi bounding box: "+size.y.toFixed(3)+" unit (target 1.75).\nBagian terpisah: "+character.children.length+" objek.\nPemeriksaan: geometri dan penamaan tersedia; anatomi, siluet samping/belakang, sambungan sendi, dan kualitas wajah masih perlu koreksi sebelum rigging.";
+ controls.target.set(0,.9,0);controls.update();
+}
+function resize(){const w=host.clientWidth,h=host.clientHeight;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h)}new ResizeObserver(resize).observe(host);resize();
+function frame(){requestAnimationFrame(frame);controls.update();renderer.render(scene,camera)}frame();
+document.querySelector("#reset").onclick=build;
+document.querySelector("#export").onclick=async()=>{if(!character)return;const exporter=new GLTFExporter();try{const data=await exporter.parseAsync(character,{binary:true,onlyVisible:true});const blob=new Blob([data],{type:"model/gltf-binary"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="arka_base_mesh_prototype.glb";a.click();setTimeout(()=>URL.revokeObjectURL(url),3000);status.textContent+="\nEkspor GLB selesai pada browser. File adalah PROTOTIPE mesh tanpa rig; bukan aset final."; }catch(e){status.textContent+="\nEkspor gagal: "+e.message;console.error(e)}};
+build();
+</script>
+</body></html>
