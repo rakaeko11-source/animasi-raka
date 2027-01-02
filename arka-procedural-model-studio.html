@@ -90,7 +90,8 @@ function build(){
  // Backpack: separate named assembly attached behind shoulders
  const pack=mesh(new THREE.BoxGeometry(.31,.40,.13),bag,"backpack_body",character);pack.position.set(0,1.25,-.205);
  for(const s of [-1,1]){const strap=capsule(character,s<0?"backpack_strap_left":"backpack_strap_right",bag,[s*.17,1.43,.04],[s*.19,1.10,.045],.025);strap.material=bag}
- character.scale.setScalar(.902);\n scene.add(character);character.position.y=0;
+ character.scale.setScalar(.902);
+ scene.add(character);character.position.y=0;
  const box=new THREE.Box3().setFromObject(character),size=box.getSize(new THREE.Vector3());status.textContent="Mesh berhasil dibangun secara prosedural.\nTinggi bounding box: "+size.y.toFixed(3)+" unit (target 1.75).\nBagian terpisah: "+character.children.length+" objek.\nPemeriksaan: geometri dan penamaan tersedia; anatomi, siluet samping/belakang, sambungan sendi, dan kualitas wajah masih perlu koreksi sebelum rigging.";
  controls.target.set(0,.9,0);controls.update();
 }
