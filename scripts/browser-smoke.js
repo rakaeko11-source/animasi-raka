@@ -63,14 +63,22 @@ try {
       if (anatomy.vertices !== 13380 || anatomy.triangles !== 26756 || anatomy.sourceQuadFaces !== 13378 || anatomy.meshObjects !== 1 || anatomy.morph !== "universal-male-young-minmuscle-averageweight" || anatomy.morphedVertices !== 3585 || anatomy.height !== 1.75 || !anatomy.continuousBody) {
         throw new Error("Continuous anatomy base did not load expected body geometry: " + JSON.stringify(anatomy));
       }
-      for (const view of ["front", "side", "back"]) {
+      const expectedGirths = { chest: 91.9457, waist: 77.8002, hip: 95.9873 };
+      for (const [name, target] of Object.entries(expectedGirths)) {
+        if (Math.abs(anatomy.referenceGirthsCm[name] - target) > 0.02) throw new Error("Anthropometric reference metadata mismatch: " + name);
+      }
+      await page.setViewportSize({ width: 1000, height: 1000 });
+      await page.addStyleTag({ content: "header,#status,#review{display:none!important}#view{height:100vh!important;min-height:100vh!important}body{margin:0;background:#27364b!important}" });
+      await page.evaluate(() => window.dispatchEvent(new Event("resize")));
+      for (const view of ["front", "side", "back", "threeQuarter"]) {
         await page.locator("#" + view).click();
-        await page.waitForTimeout(250);
-        await page.screenshot({ path: "artifacts/arka-continuous-" + view + ".png", fullPage: false });
+        await page.waitForTimeout(300);
+        await page.screenshot({ path: "artifacts/arka-review-" + view + ".png", fullPage: false });
       }
       await page.locator("#wire").click();
-      await page.waitForTimeout(250);
-      await page.screenshot({ path: "artifacts/arka-continuous-wireframe.png", fullPage: false });
+      await page.waitForTimeout(300);
+      await page.screenshot({ path: "artifacts/arka-review-wireframe.png", fullPage: false });
+      await page.locator("#solid").click();
       await page.locator("#solid").click();
       const [anatomyDownload] = await Promise.all([page.waitForEvent("download", { timeout: 30000 }), page.locator("#export").click()]);
       if (anatomyDownload.suggestedFilename() !== "Arka_CHAR-MC-001_AnatomyBase.glb") throw new Error("Continuous anatomy GLB filename mismatch");
