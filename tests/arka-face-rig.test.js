@@ -82,7 +82,7 @@ test("Arka first-stage facial and breathing morphs are present and localized", a
   let maxRotationResidual = 0, checkedJawVertices = 0;
   for (let i = 0; i < base.length; i += 3) {
     const x = base[i], y = base[i + 1], z = base[i + 2];
-    const belowUpperLip = smooth01((6.68 - y) / 0.12);
+    const belowUpperLip = smooth01((6.655 - y) / 0.045);
     const lowerBoundary = smooth01((y - 5.78) / 0.22);
     const lateral = 1 - smooth01((Math.abs(x) - 0.52) / 0.18);
     const anterior = smooth01((z - 0.55) / 0.18);
