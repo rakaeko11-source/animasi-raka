@@ -36,7 +36,7 @@ try {
     headless: true,
     args: ["--enable-webgl", "--ignore-gpu-blocklist", "--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"]
   });
-  for (const route of ["/arka-procedural-model-studio.html", "/studio-auto-rig.html", "/arka-anatomy-continuous.html", "/index.html", "/studio-humanoid.html", "/studio-vehicles.html", "/studio-2d.html", "/studio-puppet.html"]) {
+  for (const route of ["/arka-procedural-model-studio.html", "/studio-auto-rig.html", "/humanoid-base-mesh.html", "/arka-anatomy-model.html", "/arka-anatomy-continuous.html", "/index.html", "/studio-humanoid.html", "/studio-vehicles.html", "/studio-2d.html", "/studio-puppet.html"]) {
     const page = await browser.newPage({ viewport: { width: 412, height: 915 }, deviceScaleFactor: 1 });
     const errors = [];
     page.on("pageerror", error => errors.push(error.stack || error.message));
