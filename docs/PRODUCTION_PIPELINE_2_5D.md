@@ -3,6 +3,26 @@
 ## Status
 Approved production direction: hybrid 2.5D. This document defines the target architecture; it does not claim the application has already been converted.
 
+## Primary visual direction — cinematic Pixar-inspired anime 2.5D
+
+The target is an original cinematic animated look combining expressive anime design with the dimensional lighting, appealing shapes, readable acting, and polished staging associated with high-end family animation. “Pixar-inspired” is a quality/style direction, not a claim of Pixar production quality or an attempt to reproduce a specific film or character.
+
+### Production priority
+- 2.5D layered artwork and articulated cutout puppets are the default character method.
+- Full anatomical topology, muscle simulation, detailed 3D facial topology, and universal full-body 3D rigging are not prerequisites for ordinary shots.
+- The existing anatomical/GLB work is retained as an optional reference and specialist-shot path; it must not dictate the everyday production workflow.
+- Face performance uses separate eye, brow, mouth, and expression layers or pose frames. Lip-sync uses authored mouth shapes/visemes; do not require a 3D oral cavity for 2.5D dialogue.
+- Full-body movement must use articulated pivots, deformation/mesh-warp where available, or authored pose sequences. Sliding one complete character image is not accepted as walking or acting.
+- Use 3D only when the shot needs perspective rotation, complex contact, strong foreshortening, or spatial interaction that the 2.5D puppet cannot credibly provide.
+
+### Visual acceptance direction
+- Consistent approved character identity and silhouette across shots.
+- Expressive facial acting and clear readable poses.
+- Anime-informed linework, controlled cel shading, soft cinematic lighting, atmospheric depth, and intentional color grading.
+- Layered foreground/midground/background with correct occlusion and restrained parallax.
+- Living environments whose motion supports the scene mood rather than moving randomly.
+- Smooth timing, anticipation, follow-through, and contact-aware character motion.
+
 ## Production responsibilities
 
 1. ChatGPT creates and revises visual source assets: character reference sheets, location reference sheets, storyboard panels, and scene artwork.
