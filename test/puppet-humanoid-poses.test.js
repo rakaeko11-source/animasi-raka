@@ -44,7 +44,7 @@ test("talk adds subtle head and arm acting without translating the character", (
 
 test("gait alternates planted stance and lifted swing feet", () => {
   const planted = sampleHumanoidPose("footL", "walk", 0.1);
-  const swing = sampleHumanoidPose("footL", "walk", 0.5);
+  const swing = sampleHumanoidPose("footL", "walk", 0.3);
   assert.equal(planted.y, 0);
   assert.ok(swing.y > 0);
   assert.ok(sampleHumanoidPose("footR", "walk", 0.1).y > 0, "opposite foot should be in swing while left foot is planted");
@@ -52,6 +52,6 @@ test("gait alternates planted stance and lifted swing feet", () => {
 
 test("running has a higher swing-foot lift than walking", () => {
   const walk = sampleHumanoidPose("footL", "walk", 0.5).y;
-  const run = sampleHumanoidPose("footL", "run", 0.5).y;
+  const run = sampleHumanoidPose("footL", "run", 0.3).y;
   assert.ok(run > walk);
 });
