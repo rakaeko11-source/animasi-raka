@@ -39,6 +39,7 @@ test("Arka young-male morph reproduces official MakeHuman target and remains a c
     target.set(index, [dx, -dy, dz]);
   }
   assert.equal(target.size, 7321);
+  const targetChangedVertices = [...target.values()].filter(delta => delta.some(value => Math.abs(value) > 1e-6)).length;
 
   let changedVertices = 0;
   for (let i = 0; i < base.vertices.length; i++) {
@@ -53,7 +54,7 @@ test("Arka young-male morph reproduces official MakeHuman target and remains a c
     }
     if (vertexChanged) changedVertices++;
   }
-  assert.equal(changedVertices, target.size);
+  assert.equal(changedVertices, targetChangedVertices);
 
   const topology = diagnoseMeshTopology({
     attributes: {
