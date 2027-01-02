@@ -62,7 +62,7 @@ export function buildArkaFaceMorphTargets(positions, landmarks = DEFAULT_LANDMAR
     // Rotate the whole lower mandible, including the lower lip and chin.
     // The transition starts just below the upper lip and fades toward the
     // upper face/neck; broader lateral and depth masks include jaw volume.
-    const belowUpperLip = smooth((6.68 - y) / 0.12);
+    const belowUpperLip = smooth((6.655 - y) / 0.045);
     const lowerBoundary = smooth((y - 5.78) / 0.22);
     const lateral = 1 - smooth((Math.abs(x) - 0.52) / 0.18);
     const anterior = smooth((z - 0.55) / 0.18);
