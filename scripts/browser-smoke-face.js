@@ -47,10 +47,11 @@ try {
   const jsonLength=bytes.readUInt32LE(12);
   const json=JSON.parse(bytes.toString("utf8",20,20+jsonLength).trim());
   const targetCount=json.meshes?.[0]?.primitives?.[0]?.targets?.length??0;
-  if(targetCount!==4)throw new Error("GLB did not preserve all four morph targets: "+targetCount);
-  const cavityMesh=json.meshes?.find(mesh=>mesh.name==="Arka_MouthInterior_ReviewOnly");
-  if(!cavityMesh||cavityMesh.primitives?.[0]?.targets?.length!==1)throw new Error("GLB did not preserve the animated mouth cavity morph target");
+  if(targetCount!==4)throw new Error("GLB did not preserve all four face morph targets: "+targetCount);
+  const cavityNode=json.nodes?.find(node=>node.name==="Arka_MouthInterior_ReviewOnly");
+  const cavityMesh=cavityNode?.mesh===undefined?null:json.meshes?.[cavityNode.mesh];
   await copyFile(file,"artifacts/Arka_CHAR-MC-001_FaceBreathingRig.glb");
+  if(!cavityMesh||cavityMesh.primitives?.[0]?.targets?.length!==1)throw new Error("GLB did not preserve the animated mouth cavity morph target; node="+JSON.stringify(cavityNode)+" mesh="+JSON.stringify(cavityMesh));
   if(errors.length)throw new Error("Browser errors: "+errors.join(" | "));
   console.log("ARKA FACE/BREATHING BROWSER PASS "+JSON.stringify({meta,glbBytes:bytes.length,targetCount}));
 } finally {
