@@ -1,0 +1,116 @@
+/**
+ * First-stage facial and breathing morphs for Arka CHAR-MC-001.
+ *
+ * This is deliberately separate from the generic distance-weighted body auto-rig.
+ * The current HM08 base is a single continuous mesh; facial zones are spatially
+ * calibrated against its source coordinates (X lateral, Y vertical, +Z anterior).
+ * The resulting morphs are provisional until the browser review passes.
+ */
+const DEFAULT_LANDMARKS = Object.freeze({
+  leftEye:  { x: -0.34, y: 7.13, z: 1.02, radiusX: 0.205, radiusY: 0.105 },
+  rightEye: { x:  0.34, y: 7.13, z: 1.02, radiusX: 0.205, radiusY: 0.105 },
+  jaw: { x: 0, y: 6.27, z: 0.72 },
+  mouth: { x: 0, y: 6.48, z: 1.12, radiusX: 0.30, radiusY: 0.13 },
+  chest: { yMin: 3.75, yMax: 5.45, centerY: 4.65, centerZ: 0.02 }
+});
+
+const clamp = (v, lo = 0, hi = 1) => Math.max(lo, Math.min(hi, v));
+const smooth = t => { t = clamp(t); return t * t * (3 - 2 * t); };
+const gaussian = (x, y, rx, ry) => Math.exp(-2.6 * ((x / rx) ** 2 + (y / ry) ** 2));
+
+function validatePositions(positions) {
+  if (!positions || typeof positions.length !== "number" || positions.length < 9 || positions.length % 3) {
+    throw new Error("Arka morph generation requires a flat xyz position array.");
+  }
+  for (let i = 0; i < positions.length; i++) {
+    if (!Number.isFinite(positions[i])) throw new Error("Non-finite vertex coordinate at " + i);
+  }
+}
+
+function copyPositions(positions) {
+  return Float32Array.from(positions);
+}
+
+export function buildArkaFaceMorphTargets(positions, landmarks = DEFAULT_LANDMARKS) {
+  validatePositions(positions);
+  const targets = [];
+  const add = (name, mutate) => {
+    const result = copyPositions(positions);
+    for (let i = 0; i < result.length; i += 3) mutate(result, i, positions[i], positions[i + 1], positions[i + 2]);
+    targets.push({ name, positions: result });
+  };
+
+  for (const side of ["left", "right"]) {
+    const eye = landmarks[side + "Eye"];
+    add("blink" + (side === "left" ? "Left" : "Right"), (out, i, x, y, z) => {
+      // Restrict the deformation to the anterior eye aperture, not the whole skull.
+      const front = smooth((z - (eye.z - 0.32)) / 0.16);
+      const mask = gaussian(x - eye.x, y - eye.y, eye.radiusX, eye.radiusY) * front;
+      if (mask < 0.015) return;
+      const vertical = y >= eye.y ? -1 : 1;
+      out[i + 1] += vertical * eye.radiusY * 0.82 * mask;
+      // A small inward compression closes the outer and inner corners naturally.
+      out[i] += (eye.x - x) * 0.045 * mask;
+      out[i + 2] += 0.018 * mask;
+    });
+  }
+
+  add("jawOpen", (out, i, x, y, z) => {
+    const jaw = landmarks.jaw;
+    const mouth = landmarks.mouth;
+    const lower = smooth((jaw.y + 0.42 - y) / 0.18);
+    const upperFade = 1 - smooth((jaw.y + 0.04 - y) / 0.12);
+    const lateral = 1 - smooth((Math.abs(x) - 0.34) / 0.20);
+    const anterior = smooth((z - 0.42) / 0.30);
+    const weight = lower * upperFade * lateral * anterior;
+    if (weight < 0.01) return;
+    // Rotate the mandible-like lower-face region around an estimated hinge.
+    const angle = 0.22 * weight;
+    const dy = y - jaw.y;
+    const dz = z - jaw.z;
+    out[i + 1] = jaw.y + dy * Math.cos(angle) - dz * Math.sin(angle);
+    out[i + 2] = jaw.z + dy * Math.sin(angle) + dz * Math.cos(angle);
+    // Pull the lower lip down slightly to avoid a sealed-looking mouth.
+    const lip = gaussian(x - mouth.x, y - (mouth.y - 0.075), mouth.radiusX, mouth.radiusY);
+    out[i + 1] -= 0.035 * lip * weight;
+  });
+
+  add("inhale", (out, i, x, y, z) => {
+    const chest = landmarks.chest;
+    const band = smooth((y - chest.yMin) / 0.30) * (1 - smooth((y - chest.yMax) / 0.25));
+    const centerFade = 1 - smooth((Math.abs(x) - 1.25) / 0.25);
+    const weight = band * centerFade;
+    if (weight < 0.01) return;
+    out[i] = x * (1 + 0.012 * weight);
+    out[i + 2] = chest.centerZ + (z - chest.centerZ) * (1 + 0.018 * weight);
+  });
+
+  return targets;
+}
+
+export function attachArkaFaceMorphTargets(THREE, mesh, landmarks = DEFAULT_LANDMARKS) {
+  if (!THREE?.Float32BufferAttribute || !mesh?.isMesh || !mesh.geometry?.getAttribute("position")) {
+    throw new Error("Three.js Mesh and BufferAttribute are required to attach Arka morph targets.");
+  }
+  const geometry = mesh.geometry;
+  const position = geometry.getAttribute("position");
+  const targets = buildArkaFaceMorphTargets(position.array, landmarks);
+  geometry.morphAttributes.position = targets.map(target => new THREE.Float32BufferAttribute(target.positions, 3));
+  geometry.morphTargetsRelative = false;
+  mesh.updateMorphTargets();
+  mesh.userData = {
+    ...mesh.userData,
+    arkaFaceMorphs: targets.map(target => target.name),
+    rigStage: "face-and-breathing-morph-review",
+    requiresVisualReview: true
+  };
+  return {
+    names: targets.map(target => target.name),
+    indices: { blinkLeft: 0, blinkRight: 1, jawOpen: 2, inhale: 3 },
+    count: targets.length,
+    method: "localized-spatial-morph-targets",
+    requiresVisualReview: true
+  };
+}
+
+export const ARKA_FACE_LANDMARKS = DEFAULT_LANDMARKS;
