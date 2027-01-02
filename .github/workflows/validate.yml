@@ -1,7 +1,7 @@
 name: Validate animation modules
 on:
   push:
-    branches: [main, architecture/separate-body-clothing-assets]
+    branches: [main, architecture/separate-body-clothing-assets, rig/arka-face-and-breathing]
   pull_request:
     branches: [main]
 jobs:
@@ -16,7 +16,7 @@ jobs:
       - run: npm test
       - run: npm install --no-save playwright
       - run: npx playwright install --with-deps chromium
-      - run: node scripts/browser-smoke.js
+      - run: node scripts/browser-smoke.js\n      - run: node scripts/browser-smoke-face.js
       - uses: actions/upload-artifact@v4
         if: always()
         with:
