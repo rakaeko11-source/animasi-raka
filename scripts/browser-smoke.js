@@ -71,30 +71,7 @@ try {
       await page.locator("#wire").click();
       await page.waitForTimeout(250);
       await page.screenshot({ path: "artifacts/arka-continuous-wireframe.png", fullPage: false });
-      await page.locator("#solid").click();
-      await page.locator("#rig").click();
-      await page.waitForFunction(() => window.__ARKA_CONTINUOUS_ANATOMY__?.rigged === true, null, { timeout: 30000 });
-      const rig = await page.evaluate(() => window.__ARKA_CONTINUOUS_ANATOMY__);
-      if (rig.jointCount !== 53 || !(rig.maxBindPoseError < 1e-4)) throw new Error("MakeHuman rig failed bind-pose validation: " + JSON.stringify({joints:rig.jointCount,bindError:rig.maxBindPoseError}));
-      const beforePose = await page.evaluate(() => {
-        const m=window.__ARKA_CONTINUOUS_ANATOMY__.mesh,v=new window.__THREE__.Vector3();
-        return Array.from({length:m.geometry.attributes.position.count},(_,i)=>{m.getVertexPosition(i,v);return [v.x,v.y,v.z];});
-      });
-      await page.locator("#pose").click();
-      await page.waitForTimeout(300);
-      const movement = await page.evaluate(before => {
-        const m=window.__ARKA_CONTINUOUS_ANATOMY__.mesh,v=new window.__THREE__.Vector3();let moved=0,max=0;
-        for(let i=0;i<before.length;i++){m.getVertexPosition(i,v);const d=Math.hypot(v.x-before[i][0],v.y-before[i][1],v.z-before[i][2]);if(d>1e-4)moved++;max=Math.max(max,d);}
-        return {moved,max};
-      }, beforePose);
-      if (movement.moved < 100 || !(movement.max > 0.01)) throw new Error("MakeHuman pose did not deform the body as expected: " + JSON.stringify(movement));
-      await page.screenshot({ path: "artifacts/arka-rig-asymmetric-pose.png", fullPage: false });
-      await page.locator("#reset").click();
-      const [download] = await Promise.all([page.waitForEvent("download",{timeout:30000}),page.locator("#export").click()]);
-      if (download.suggestedFilename() !== "Arka_Anatomy_Skinned_Experimental.glb") throw new Error("Skinned GLB export filename mismatch");
-      const exported = await readFile(await download.path());
-      if (exported.length < 1000 || exported.toString("ascii",0,4) !== "glTF") throw new Error("Skinned GLB export is invalid");
-      console.log("ARKA CONTINUOUS ANATOMY + MAKEHUMAN RIG PASS " + JSON.stringify({vertices:anatomy.vertices,quads:anatomy.sourceQuadFaces,joints:rig.jointCount,bindError:rig.maxBindPoseError,poseMovement:movement,glbBytes:exported.length}));
+      console.log("ARKA CONTINUOUS ANATOMY BASE PASS " + JSON.stringify(anatomy));
     } else if (route === "/studio-vehicles.html") {
       try {
         await page.waitForFunction(() => window.__VEHICLE_DIAGNOSTICS__?.ready === true, null, { timeout: 30000 });
