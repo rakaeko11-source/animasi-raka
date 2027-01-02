@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { diagnoseMeshTopology } from "../src/characters/mesh-topology-diagnostics.js";
+import { correctArkaTorsoProportions, ARKA_ANTHROPOMETRY_REFERENCE } from "../src/characters/arka-proportion-correction.js";
 
 function parseObj(source) {
   const vertices = [];
@@ -59,6 +60,8 @@ test("Arka young-male morph reproduces official MakeHuman target and remains a c
     if (expected[2] < 0) expected[2] *= 1 - 0.19 * posterior;
     if (expected[2] > 0) expected[2] *= 1 - 0.14 * abdomen;
     if (Math.abs(expected[0]) < 1.35) expected[2] -= 0.38 * upper;
+    const normalizedHeight = ((expected[1] + 8.1676) / 16.6590) * 1.75;
+    correctArkaTorsoProportions(expected, normalizedHeight, 1.75 / 16.6590);
     let vertexChanged = false;
     for (let axis = 0; axis < 3; axis++) {
       const actual = morphed.vertices[i][axis];
@@ -89,4 +92,70 @@ test("Arka young-male morph reproduces official MakeHuman target and remains a c
   assert.equal(topology.degenerateTriangleCount, 0);
   assert.equal(topology.duplicateTriangleCount, 0);
   assert.equal(topology.isClosedManifold, true);
+});
+
+function largestHorizontalContour(vertices, faces, heightMeters) {
+  const planeY = -8.1676 + (heightMeters / 1.75) * 16.6590;
+  const scale = 1.75 / 16.6590;
+  const segments = [];
+  for (const face of faces) {
+    const q = face.map(token => Number(token.split("/")[0]) - 1);
+    for (const tri of [[q[0], q[1], q[2]], [q[0], q[2], q[3]]]) {
+      const intersections = [];
+      for (let edge = 0; edge < 3; edge++) {
+        const a = vertices[tri[edge]], b = vertices[tri[(edge + 1) % 3]];
+        if ((a[1] <= planeY && b[1] > planeY) || (b[1] <= planeY && a[1] > planeY)) {
+          const t = (planeY - a[1]) / (b[1] - a[1]);
+          intersections.push([a[0] + (b[0] - a[0]) * t, a[2] + (b[2] - a[2]) * t]);
+        }
+      }
+      if (intersections.length === 2) segments.push(intersections);
+    }
+  }
+  const key = point => point.map(value => Math.round(value * 1e5)).join(",");
+  const adjacency = new Map();
+  segments.forEach((segment, index) => segment.forEach(point => {
+    const id = key(point);
+    if (!adjacency.has(id)) adjacency.set(id, []);
+    adjacency.get(id).push(index);
+  }));
+  const visited = new Set();
+  const lengths = [];
+  for (let start = 0; start < segments.length; start++) {
+    if (visited.has(start)) continue;
+    const stack = [start];
+    visited.add(start);
+    let length = 0;
+    while (stack.length) {
+      const index = stack.pop();
+      const [a, b] = segments[index];
+      length += Math.hypot(b[0] - a[0], b[1] - a[1]) * scale * 100;
+      for (const point of [a, b]) {
+        for (const next of adjacency.get(key(point))) {
+          if (!visited.has(next)) { visited.add(next); stack.push(next); }
+        }
+      }
+    }
+    lengths.push(length);
+  }
+  return Math.max(...lengths);
+}
+
+test("Arka torso girths match the normalized 17-year-old male reference profile", async () => {
+  const source = await readFile(new URL("../assets/characters/arka-base-male-young.obj", import.meta.url), "utf8");
+  const { vertices, faces } = parseObj(source);
+  const measurements = [
+    { name: "chest", height: 1.297, expected: ARKA_ANTHROPOMETRY_REFERENCE.chestCm },
+    { name: "waist", height: 1.061, expected: ARKA_ANTHROPOMETRY_REFERENCE.waistCm },
+    { name: "hip", height: 0.874, expected: ARKA_ANTHROPOMETRY_REFERENCE.hipCm }
+  ];
+  const result = {};
+  for (const item of measurements) {
+    const actual = largestHorizontalContour(vertices, faces, item.height);
+    result[item.name] = actual;
+    assert.ok(Math.abs(actual - item.expected) < 0.45,
+      item.name + " girth should match reference: expected " + item.expected.toFixed(2) + " cm, got " + actual.toFixed(2) + " cm");
+  }
+  assert.ok(result.chest > result.waist, "chest should be broader than waist");
+  assert.ok(result.hip > result.waist, "hip should be broader than waist");
 });
