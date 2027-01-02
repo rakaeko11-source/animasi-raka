@@ -1,5 +1,5 @@
 import { createServer } from "node:http";
-import { mkdir, readFile } from "node:fs/promises";
+import { mkdir, readFile, copyFile } from "node:fs/promises";
 import { extname, resolve, sep } from "node:path";
 import { chromium } from "playwright";
 
@@ -71,6 +71,14 @@ try {
       await page.locator("#wire").click();
       await page.waitForTimeout(250);
       await page.screenshot({ path: "artifacts/arka-continuous-wireframe.png", fullPage: false });
+      await page.locator("#solid").click();
+      const [anatomyDownload] = await Promise.all([page.waitForEvent("download", { timeout: 30000 }), page.locator("#export").click()]);
+      if (anatomyDownload.suggestedFilename() !== "Arka_CHAR-MC-001_AnatomyBase.glb") throw new Error("Continuous anatomy GLB filename mismatch");
+      const anatomyPath = await anatomyDownload.path();
+      const anatomyBytes = await readFile(anatomyPath);
+      if (anatomyBytes.length < 100000 || anatomyBytes.toString("ascii", 0, 4) !== "glTF") throw new Error("Continuous anatomy export is not a valid GLB container");
+      await copyFile(anatomyPath, "artifacts/Arka_CHAR-MC-001_AnatomyBase.glb");
+      console.log("ARKA CONTINUOUS ANATOMY GLB EXPORT PASS " + anatomyBytes.length + " bytes");
       console.log("ARKA CONTINUOUS ANATOMY BASE PASS " + JSON.stringify(anatomy));
     } else if (route === "/studio-vehicles.html") {
       try {
