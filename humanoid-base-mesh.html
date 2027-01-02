@@ -39,6 +39,7 @@ new OBJLoader().load("./assets/characters/humanoid-base-hm08.obj",object=>{
  let totalVertices=0,totalTriangles=0,reports=[];
  for(const mesh of meshes){const g=mesh.geometry;const report=diagnoseMeshTopology(g,{weldTolerance:1e-7});reports.push(report);totalVertices+=g.attributes.position.count;totalTriangles+=g.index?g.index.count/3:g.attributes.position.count/3;}
  status.textContent="Mesh dimuat. Geometri: "+meshes.length+"; vertex loader: "+totalVertices+"; triangle: "+totalTriangles+"; bounds tinggi: "+(box.max.y-box.min.y).toFixed(3)+" unit.\nDiagnostik permukaan: "+JSON.stringify(reports,null,2)+"\nCatatan: diagnosa mesh runtime bergantung pada hasil triangulasi OBJLoader; file sumber dipertahankan dalam quad.";
+window.__HM08_DIAGNOSTICS__={ready:true,vertices:totalVertices,triangles:totalTriangles,height:box.max.y-box.min.y,meshCount:meshes.length,reports};
 },undefined,error=>{status.textContent="Gagal memuat OBJ: "+error.message;});
 function resize(){const w=host.clientWidth,h=host.clientHeight;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h)}new ResizeObserver(resize).observe(host);resize();
 function frame(){requestAnimationFrame(frame);controls.update();renderer.render(scene,camera)}frame();
