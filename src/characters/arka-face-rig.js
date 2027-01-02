@@ -59,22 +59,21 @@ export function buildArkaFaceMorphTargets(positions, landmarks = DEFAULT_LANDMAR
   add("jawOpen", (out, i, x, y, z) => {
     const jaw = landmarks.jaw;
     const mouth = landmarks.mouth;
-    // Only the lower lip, chin and lower mandible move. The upper lip and
-    // nose remain stationary; neck vertices are excluded by the y window.
-    const belowMouth = smooth((mouth.y - 0.035 - y) / 0.075);
-    const chinFade = smooth((y - 5.98) / 0.18);
-    const lateral = 1 - smooth((Math.abs(x) - 0.43) / 0.12);
-    const anterior = smooth((z - 0.82) / 0.18);
-    const weight = belowMouth * chinFade * lateral * anterior;
+    // Rotate the whole lower mandible, including the lower lip and chin.
+    // The transition starts just below the upper lip and fades toward the
+    // upper face/neck; broader lateral and depth masks include jaw volume.
+    const belowUpperLip = smooth((6.68 - y) / 0.12);
+    const lowerBoundary = smooth((y - 5.78) / 0.22);
+    const lateral = 1 - smooth((Math.abs(x) - 0.52) / 0.18);
+    const anterior = smooth((z - 0.55) / 0.18);
+    const weight = belowUpperLip * lowerBoundary * lateral * anterior;
     if (weight < 0.01) return;
-    const angle = 0.36 * weight;
+    // Hinge-like rotation: mandible drops and moves slightly backward.
+    const angle = 0.52 * weight;
     const dy = y - jaw.y;
     const dz = z - jaw.z;
     out[i + 1] = jaw.y + dy * Math.cos(angle) - dz * Math.sin(angle);
     out[i + 2] = jaw.z + dy * Math.sin(angle) + dz * Math.cos(angle);
-    // Do not add a separate downward pull to the lower lip. It must follow
-    // the mandible rotation above; an extra lip-only offset causes a detached,
-    // stretched lower-lip appearance during mouth opening.
   });
 
   add("inhale", (out, i, x, y, z) => {
