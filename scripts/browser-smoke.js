@@ -1,5 +1,5 @@
 import { createServer } from "node:http";
-import { readFile } from "node:fs/promises";
+import { mkdir, readFile } from "node:fs/promises";
 import { extname, resolve, sep } from "node:path";
 import { chromium } from "playwright";
 
@@ -27,6 +27,7 @@ const server = createServer(async (req, res) => {
     res.end("Not found");
   }
 });
+await mkdir("artifacts", { recursive: true });
 await new Promise(resolveListen => server.listen(4173, "127.0.0.1", resolveListen));
 
 let browser;
