@@ -72,6 +72,36 @@ test("Arka first-stage facial and breathing morphs are present and localized", a
   }
   assert.ok(upperLipMovement < 1e-6, "upper lip moved during jaw opening");
   assert.ok(lowerJawCount >= 100 && lowerJawDown / lowerJawCount < -0.015, "lower jaw did not move down");
+
+  // Regression: the lower lip must follow the mandible rotation, not receive
+  // an independent downward offset that stretches or detaches it.
+  const clamp01 = value => Math.max(0, Math.min(1, value));
+  const smooth01 = value => { const t = clamp01(value); return t * t * (3 - 2 * t); };
+  const jawPivot = ARKA_FACE_LANDMARKS.jaw;
+  const mouth = ARKA_FACE_LANDMARKS.mouth;
+  let maxRotationResidual = 0, checkedJawVertices = 0;
+  for (let i = 0; i < base.length; i += 3) {
+    const x = base[i], y = base[i + 1], z = base[i + 2];
+    const belowMouth = smooth01((mouth.y - 0.035 - y) / 0.075);
+    const chinFade = smooth01((y - 5.98) / 0.18);
+    const lateral = 1 - smooth01((Math.abs(x) - 0.43) / 0.12);
+    const anterior = smooth01((z - 0.82) / 0.18);
+    const weight = belowMouth * chinFade * lateral * anterior;
+    if (weight < 0.01) continue;
+    const angle = 0.36 * weight;
+    const dy = y - jawPivot.y, dz = z - jawPivot.z;
+    const expectedY = jawPivot.y + dy * Math.cos(angle) - dz * Math.sin(angle);
+    const expectedZ = jawPivot.z + dy * Math.sin(angle) + dz * Math.cos(angle);
+    const actual = targets[2].positions;
+    maxRotationResidual = Math.max(
+      maxRotationResidual,
+      Math.abs(actual[i + 1] - expectedY),
+      Math.abs(actual[i + 2] - expectedZ)
+    );
+    checkedJawVertices++;
+  }
+  assert.ok(checkedJawVertices >= 200, "jaw rotation region was not exercised");
+  assert.ok(maxRotationResidual < 1e-6, "lower lip/mandible has an extra non-rotational pull");
 });
 
 test("Arka face landmarks are explicit and symmetric for eye controls", () => {
