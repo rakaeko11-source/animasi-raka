@@ -141,3 +141,24 @@ A stage cannot be called complete merely because JavaScript syntax, unit tests, 
 - No automatic cloth simulation claim.
 - No claim that voxel/metaball remeshing alone yields production-ready deformation topology.
 - No rig/motion expansion before the base body passes geometry and deformation gates.
+
+## 11. HM08 base-mesh candidate imported for inspection
+
+A body-only copy of the MakeHuman HM08 base mesh is now stored at `assets/characters/humanoid-base-hm08.obj`. The extraction retains only the source OBJ `body` group and its referenced UV coordinates. It deliberately excludes helper geometry, joint cubes, helper-tights, helper-skirt, helper-hair, eye helpers, teeth helpers, and other non-body groups.
+
+Measured directly from the upstream source OBJ during extraction:
+- 13,380 body vertices (source vertex indices 1–13,380);
+- 13,378 body faces;
+- all 13,378 source body faces are quads;
+- source body face edges form one connected component;
+- no boundary edges and no edges shared by more than two body faces in the source quad topology;
+- 14,517 referenced UV coordinates retained in the extracted OBJ.
+
+The upstream MakeHuman documentation explicitly distinguishes the visible body vertices from helper geometry and documents the stable vertex ranges. It also states that the HM08 basemesh is shared by MakeHuman and MPFB and that the same topology is retained when reshaping. The bundled base mesh and other bundled graphical assets are CC0 1.0; the MakeHuman application source code has a separate AGPL license. See:
+- https://static.makehumancommunity.org/about/concepts/basemesh.html
+- https://static.makehumancommunity.org/mpfb/docs/assets/basemesh_and_helpers.html
+- https://github.com/makehumancommunity/makehuman/blob/master/LICENSE.md
+
+The browser inspection page is `humanoid-base-mesh.html`. It loads the extracted OBJ and provides front, side, back, and wireframe inspection. The automated regression test checks the source body counts and converts the quads to triangles for the current topology diagnostics.
+
+**Important limits:** these structural counts do not prove anatomical accuracy, correct edge-loop placement for every deformation, absence of self-intersections, or good visual proportions. This is a neutral humanoid base candidate, not a verified adolescent body. Do not change its vertex/face count or ordering while using the source MakeHuman rig/targets/weights. Arka's age-appropriate proportions must be introduced as a compatible shape/profile deformation that preserves the required topology and vertex correspondence, then visually reviewed. No rig is approved by this import alone.
