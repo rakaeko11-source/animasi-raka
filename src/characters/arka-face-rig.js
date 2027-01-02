@@ -72,8 +72,9 @@ export function buildArkaFaceMorphTargets(positions, landmarks = DEFAULT_LANDMAR
     const dz = z - jaw.z;
     out[i + 1] = jaw.y + dy * Math.cos(angle) - dz * Math.sin(angle);
     out[i + 2] = jaw.z + dy * Math.sin(angle) + dz * Math.cos(angle);
-    const lowerLip = gaussian(x - mouth.x, y - (mouth.y - 0.055), mouth.radiusX, mouth.radiusY);
-    out[i + 1] -= 0.075 * lowerLip * weight;
+    // Do not add a separate downward pull to the lower lip. It must follow
+    // the mandible rotation above; an extra lip-only offset causes a detached,
+    // stretched lower-lip appearance during mouth opening.
   });
 
   add("inhale", (out, i, x, y, z) => {
