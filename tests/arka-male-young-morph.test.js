@@ -21,16 +21,18 @@ test("Arka young-male morph preserves HM08 body topology and changes only vertex
   assert.equal(morphed.vertices.length, base.vertices.length);
   assert.equal(base.faces.length, 13378);
   assert.deepEqual(morphed.faces, base.faces);
-  let changed = 0;
+  let changedVertices = 0;
   let maxDelta = 0;
   for (let i = 0; i < base.vertices.length; i++) {
+    let vertexChanged = false;
     for (let axis = 0; axis < 3; axis++) {
       const delta = morphed.vertices[i][axis] - base.vertices[i][axis];
       assert.ok(Number.isFinite(delta));
       maxDelta = Math.max(maxDelta, Math.abs(delta));
-      if (Math.abs(delta) > 1e-6) changed++;
+      if (Math.abs(delta) > 1e-6) vertexChanged = true;
     }
+    if (vertexChanged) changedVertices++;
   }
-  assert.equal(changed, 3585);
+  assert.equal(changedVertices, 3585);
   assert.ok(maxDelta < 1, "morph deltas must remain within plausible source target bounds");
 });
