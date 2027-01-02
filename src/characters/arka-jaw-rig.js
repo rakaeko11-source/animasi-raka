@@ -11,20 +11,22 @@ export function buildArkaJawSkinAttributes(positions, pivot = { x: 0, y: 6.58, z
   if (!positions || positions.length < 9 || positions.length % 3) {
     throw new Error("Arka jaw skinning requires a flat xyz position array.");
   }
-  const skinIndex = new Uint16Array(positions.length);
-  const skinWeight = new Float32Array(positions.length);
+  const vertexCount = positions.length / 3;
+  const skinIndex = new Uint16Array(vertexCount * 4);
+  const skinWeight = new Float32Array(vertexCount * 4);
   let weightedVertices = 0;
   for (let i = 0; i < positions.length; i += 3) {
+    const vertex = i / 3, offset = vertex * 4;
     const x = positions[i], y = positions[i + 1], z = positions[i + 2];
-    if (![x, y, z].every(Number.isFinite)) throw new Error("Non-finite jaw skin coordinate at vertex " + i / 3);
+    if (![x, y, z].every(Number.isFinite)) throw new Error("Non-finite jaw skin coordinate at vertex " + vertex);
     const belowMouth = smooth((6.665 - y) / 0.075);
     const chinToNeck = smooth((y - 5.72) / 0.28);
     const lateral = 1 - smooth((Math.abs(x) - 0.69) / 0.24);
     const anterior = smooth((z - 0.04) / 0.30);
     const jaw = clamp(belowMouth * chinToNeck * lateral * anterior);
-    skinIndex[i] = 0; skinIndex[i + 1] = 1; skinIndex[i + 2] = 0; skinIndex[i + 3] = 0;
-    skinWeight[i] = 1 - jaw; skinWeight[i + 1] = jaw;
-    skinWeight[i + 2] = 0; skinWeight[i + 3] = 0;
+    skinIndex[offset] = 0; skinIndex[offset + 1] = 1; skinIndex[offset + 2] = 0; skinIndex[offset + 3] = 0;
+    skinWeight[offset] = 1 - jaw; skinWeight[offset + 1] = jaw;
+    skinWeight[offset + 2] = 0; skinWeight[offset + 3] = 0;
     if (jaw > 0.05) weightedVertices++;
   }
   return { skinIndex, skinWeight, weightedVertices, pivot: { ...pivot } };
