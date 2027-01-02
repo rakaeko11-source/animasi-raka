@@ -59,7 +59,7 @@ test("detects non-manifold edges shared by more than two faces", () => {
 test("detects degenerate triangles", () => {
   const result = diagnoseMeshTopology(geometry([
     0,0,0, 1,0,0, 0,1,0, 1,0,0
-  ], [0,1,2, 0,3,2]));
+  ], [0,1,2, 0,1,3]));
   assert.equal(result.degenerateTriangleCount, 1);
   assert.equal(result.duplicateTriangleCount, 0);
   assert.equal(result.isClosedManifold, false);
