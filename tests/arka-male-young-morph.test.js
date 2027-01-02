@@ -1,15 +1,17 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
+import { diagnoseMeshTopology } from "../src/characters/mesh-topology-diagnostics.js";
 
 function parseObj(source) {
   const vertices = [];
   const faces = [];
+  const indices = [];
   for (const line of source.split(/\r?\n/)) {
     if (line.startsWith("v ")) vertices.push(line.trim().split(/\s+/).slice(1,4).map(Number));
     else if (line.startsWith("f ")) faces.push(line.trim().split(/\s+/).slice(1));
   }
-  return { vertices, faces };
+  return { vertices, faces, indices };
 }
 
 test("Arka young-male morph preserves HM08 body topology and changes only vertex positions", async () => {
@@ -34,5 +36,5 @@ test("Arka young-male morph preserves HM08 body topology and changes only vertex
     if (vertexChanged) changedVertices++;
   }
   assert.equal(changedVertices, 3585);
-  assert.ok(maxDelta < 1, "morph deltas must remain within plausible source target bounds");
+  assert.ok(maxDelta < 1, "morph deltas must remain within plausible source target bounds");\n  const topology = diagnoseMeshTopology({\n    attributes: { position: { count: morphed.vertices.length, itemSize: 3, array: new Float32Array(morphed.vertices.flat()) } },\n    index: { array: new Uint16Array(morphed.indices) }\n  }, { weldTolerance: 1e-7 });\n  assert.equal(topology.connectedSurfaceCount, 1);\n  assert.equal(topology.boundaryEdgeCount, 0);\n  assert.equal(topology.nonManifoldEdgeCount, 0);\n  assert.equal(topology.orientationConflictCount, 0);\n  assert.equal(topology.degenerateTriangleCount, 0);\n  assert.equal(topology.duplicateTriangleCount, 0);\n  assert.equal(topology.isClosedManifold, true);
 });
