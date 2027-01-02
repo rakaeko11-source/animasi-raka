@@ -30,7 +30,7 @@ try {
   for(const name of ["blinkLeft","blinkRight","jawOpen","inhale"])if(meta.dict[name]===undefined)throw new Error("Missing named morph: "+name);
   await page.addStyleTag({content:"header,#panel,#status{display:none!important}#view{height:100vh!important;min-height:100vh!important}body{margin:0;background:#27364b!important}"});
   await page.evaluate(()=>window.dispatchEvent(new Event("resize")));
-  for(const [name,value] of [["neutral",0],["blinkLeft",1],["jawOpen",1],["inhale",1]]) {
+  for(const [name,value] of [["neutral",0],["blinkLeft",1],["blinkRight",1],["jawOpen",1],["inhale",1]]) {
     await page.evaluate(({name,value})=>{
       const m=window.__ARKA_FACE_RIG__.mesh;
       for(const k of ["blinkLeft","blinkRight","jawOpen","inhale"])m.morphTargetInfluences[m.morphTargetDictionary[k]]=0;
