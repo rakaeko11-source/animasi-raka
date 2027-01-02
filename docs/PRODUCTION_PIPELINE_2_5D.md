@@ -94,6 +94,15 @@ The first proof-of-pipeline is one short Arka scene. It passes only if:
 5. Add shot timeline and audio cue integration.
 6. Build and evaluate the Arka proof scene before migrating the whole project.
 
+
+## Humanoid 2.5D puppet motion increment
+
+- `src/animation/puppet-humanoid-poses.js` provides a reusable additive pose sampler for idle/breathing, walk-in-place, run-in-place, jump, wave, and talk gestures.
+- `studio-puppet.html` uses this sampler for humanoid parts and keeps the other species motion profiles separate.
+- `test/puppet-humanoid-poses.test.js` checks preset coverage, finite transforms, distinct walk/run leg motion, jump lift, wave articulation, and talk gestures.
+- The motion sampler drives authored 2D pivots only. It does not yet provide planted-foot IK, ground-contact solving, mesh deformation, root travel, facial visemes, or a visually approved Arka puppet.
+- The new motion presets are an implementation increment, not proof of natural or production-quality acting. Visual review with correctly separated character artwork is still required.
+
 ## Articulated 2D puppet editor\n\nA separate mobile-first editor is available at `/studio-puppet.html`. It accepts individual transparent PNG body-part images, provides per-part pivot points, parent-child transforms, manual placement and procedural idle/walk/wave motion. It is a 2D cutout puppet, not a 3D character. It does not segment a whole-character image automatically, generate missing limbs, or synthesize natural motion from a single flat image. Exported JSON stores rig metadata only; the source PNG files must be uploaded again with the same filenames before re-importing the rig.\n\n## First playable prototype
 
 A mobile-first proof-of-pipeline page is available at `/studio-2d.html`.
