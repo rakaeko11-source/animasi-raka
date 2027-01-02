@@ -79,6 +79,52 @@ try {
       await page.waitForFunction(() => window.__ARKA_ANATOMY_DIAGNOSTICS__?.ready === true, null, { timeout: 30000 });
       const model = await page.evaluate(() => window.__ARKA_ANATOMY_DIAGNOSTICS__);
       if (model.meshCount < 45 || Math.abs(model.height - 1.75) > 0.001 || model.rigged) throw new Error("Arka anatomy model metadata invalid: " + JSON.stringify(model));
+      const skinResult = await page.evaluate(async () => {
+        const THREE = await import("three");
+        const { buildArkaAnatomyModel } = await import("/src/characters/arka-anatomy-model.js");
+        const { createArkaAnatomicalAutoRig } = await import("/src/characters/arka-anatomical-auto-rig.js");
+        const character = buildArkaAnatomyModel(THREE);
+        const original = [];
+        character.traverse(o => { if (o.isMesh) original.push(o); });
+        const originalVertices = new Map();
+        for (const mesh of original) {
+          mesh.updateMatrix();
+          const p = mesh.geometry.attributes.position;
+          const v = new THREE.Vector3();
+          originalVertices.set(mesh.name, Array.from({length:p.count},(_,i)=>v.fromBufferAttribute(p,i).applyMatrix4(mesh.matrix).toArray()));
+        }
+        const rig = createArkaAnatomicalAutoRig(THREE, character);
+        character.updateMatrixWorld(true);
+        if (rig.report.jointCount !== 19 || rig.report.skinnedMeshCount !== original.length) throw new Error("Rig did not skin all Arka mesh parts");
+        if (!rig.meshes.every(m => m.isSkinnedMesh && m.skeleton === rig.skeleton)) throw new Error("Arka meshes do not share one skin skeleton");
+        let invalidWeights=0, maxBindPoseError=0;
+        for (const mesh of rig.meshes) {
+          const si=mesh.geometry.getAttribute("skinIndex"), sw=mesh.geometry.getAttribute("skinWeight");
+          for(let i=0;i<sw.count;i++){
+            const sum=sw.getX(i)+sw.getY(i)+sw.getZ(i)+sw.getW(i);
+            if(!Number.isFinite(sum)||Math.abs(sum-1)>1e-5) invalidWeights++;
+            for(let k=0;k<4;k++) if(sw.getComponent(i,k)>0 && si.getComponent(i,k)>=rig.skeleton.bones.length) invalidWeights++;
+          }
+          const p=mesh.geometry.attributes.position, v=new THREE.Vector3(), before=originalVertices.get(mesh.name);
+          for(let i=0;i<p.count;i++){
+            const got=mesh.getVertexPosition(i,v).toArray(), expected=before[i];
+            maxBindPoseError=Math.max(maxBindPoseError,Math.abs(got[0]-expected[0]),Math.abs(got[1]-expected[1]),Math.abs(got[2]-expected[2]));
+          }
+        }
+        if(invalidWeights || maxBindPoseError>1e-4) throw new Error("Skin weights or bind pose invalid: "+JSON.stringify({invalidWeights,maxBindPoseError}));
+        const head=rig.bones.get("head"), hair=rig.meshes.find(m=>m.name==="hair_cap");
+        const hairBefore=hair.getVertexPosition(0,new THREE.Vector3()).clone();
+        head.rotation.z=.3; character.updateMatrixWorld(true); rig.skeleton.update();
+        const hairMoved=hairBefore.distanceTo(hair.getVertexPosition(0,new THREE.Vector3()))>.001;
+        head.rotation.z=0;
+        const forearm=rig.meshes.find(m=>m.name==="left_forearm");
+        const forearmBefore=forearm.getVertexPosition(0,new THREE.Vector3()).clone();
+        rig.bones.get("leftLowerArm").rotation.z=.35; character.updateMatrixWorld(true); rig.skeleton.update();
+        const forearmMoved=forearmBefore.distanceTo(forearm.getVertexPosition(0,new THREE.Vector3()))>.001;
+        if(!hairMoved||!forearmMoved) throw new Error("Anatomical bones did not deform their weighted vertices");
+        return {jointCount:rig.report.jointCount,skinnedMeshCount:rig.report.skinnedMeshCount,invalidWeights,maxBindPoseError,hairMoved,forearmMoved};
+      });
+      console.log("ARKA ANATOMICAL SKINNING PASS "+JSON.stringify(skinResult));
       const rigResult = await page.evaluate(async () => {
         const THREE = await import("three");
         const { buildArkaAnatomyModel } = await import("/src/characters/arka-anatomy-model.js");
