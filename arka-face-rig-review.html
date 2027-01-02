@@ -71,7 +71,7 @@ fetch("./assets/characters/arka-base-male-young.obj").then(r=>{if(!r.ok)throw ne
  const faceY=(7.285+8.1676)*scale,faceZ=(1.02-sourceCenter.z)*scale;
  controls.target.set(0,faceY,faceZ);camera.position.set(0,faceY+.02,faceZ+1.25);controls.update();
  status.textContent="MORPH TARGET TERPASANG\nMesh: "+(vertices.length/3)+" vertex, "+faces.length+" quad sumber\nMorph: "+rigReport.names.join(", ")+"\nMetode: "+rigReport.method+"\nRig tulang kepala/leher: BELUM DIPASANG\nCatatan: uji visual diperlukan; lolosnya tes kode belum membuktikan gerakan anatomi sudah benar.";
- window.__ARKA_FACE_RIG__={ready:true,vertexCount:vertices.length/3,quadCount:faces.length,morphs:rigReport.names,rigged:false,requiresVisualReview:true,mesh,mouthCavity};
+ window.__ARKA_FACE_RIG__={ready:true,vertexCount:vertices.length/3,quadCount:faces.length,morphs:rigReport.names,rigged:false,requiresVisualReview:true,mesh,mouthCavity,setValue};
 }).catch(error=>{status.textContent="GAGAL: "+error.message;console.error(error)});
 document.querySelector("#reset").onclick=reset;
 document.querySelector("#demo").onclick=()=>{demo=true;demoStart=performance.now();};
